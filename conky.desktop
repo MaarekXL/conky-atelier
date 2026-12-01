@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Conky
+Comment=Afficher le tableau de bord système à l’ouverture de session
+TryExec=/usr/bin/conky
+Exec=/usr/bin/conky --unique
+Terminal=false
