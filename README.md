@@ -35,3 +35,7 @@ install -D -m 0644 conky.desktop "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/co
 - `ac_interval` et `battery_interval` règlent la fréquence de rafraîchissement, en secondes.
 
 Le modèle de l’ordinateur et la distribution sont identifiés au lancement. Les indicateurs se rafraîchissent toutes les 2 secondes sur secteur et toutes les 4 secondes sur batterie avec les réglages par défaut. Un tiret indique une mesure indisponible.
+
+La jauge **Disque système** additionne les capacités et l’espace disponible des systèmes de fichiers locaux montés sur des périphériques de stockage. Chaque volume est compté une seule fois. L’agrégat est recalculé environ toutes les 10 secondes à l’aide de GNU `df`.
+
+La température du processeur est lue via les sondes exposées par Linux. Le panneau reconnaît `coretemp` pour Intel et `k10temp`, `k8temp` et `zenpower` pour AMD. Pour les pilotes AMD Zen, il privilégie `Tdie` et indique `Tctl` ou `CCD` à l’écran quand cette mesure sert de repli.

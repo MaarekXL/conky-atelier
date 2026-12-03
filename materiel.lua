@@ -86,6 +86,49 @@ local function uptime()
     return tonumber((line('/proc/uptime') or ''):match('^%S+'))
 end
 
+local storage, next_storage_scan = nil, 0
+
+function system.storage()
+    local now = uptime() or os.time()
+    if now < next_storage_scan then return storage end
+    next_storage_scan = now + 10
+    local input = io.popen('LC_ALL=C df --local --block-size=1 --output=size,used,avail,source 2>/dev/null', 'r')
+    if not input then
+        storage = nil
+        return nil
+    end
+
+    local total, used, available = 0, 0, 0
+    local seen = {}
+    for row in input:lines() do
+        local size, occupied, free, device = row:match('^%s*(%d+)%s+(%d+)%s+(-?%d+)%s+(/dev/.+)$')
+        if device and not seen[device] and not device:match('^/dev/loop%d+')
+            and not device:match('^/dev/z?ram%d+') then
+            seen[device] = true
+            total = total + tonumber(size)
+            used = used + tonumber(occupied)
+            available = available + math.max(0, tonumber(free))
+        end
+    end
+    input:close()
+    storage = total > 0 and {total = total, available = available, percent = 100 * used / total} or nil
+    return storage
+end
+
+local amd_drivers = {k10temp = true, zenpower = true}
+
+local function temperature_priority(driver, label, channel)
+    if amd_drivers[driver] then
+        if label == 'tdie' then return 5 end
+        if label == 'tctl' or (label == '' and channel == 'temp1') then return 4, 'Tctl' end
+        if label:match('^tccd%d+$') then return 3, 'CCD' end
+        return nil
+    end
+    if driver == 'coretemp' and label:match('^package id') then return 5 end
+    if driver == 'coretemp' or driver == 'k8temp' or driver == 'cpu_thermal'
+        or label == 'cpu' or label:match('^cpu[%s_%-]*temp') then return 2 end
+end
+
 local function scan_hardware()
     local now = uptime() or os.time()
     if now < next_scan then return end
@@ -93,7 +136,6 @@ local function scan_hardware()
     local entries = io.popen([[printf '%s\n' /sys/class/power_supply/* /sys/class/hwmon/*/temp*_input /sys/class/thermal/thermal_zone*]], 'r')
     if not entries then return end
     batteries, adapters, sensors = {}, {}, {}
-    local cpu_drivers = {coretemp = true, k10temp = true, zenpower = true, cpu_thermal = true}
     for path in entries:lines() do
         if path:match('^/sys/class/power_supply/') then
             local kind = line(path .. '/type')
@@ -106,12 +148,8 @@ local function scan_hardware()
             local folder, prefix = path:match('^(.*)/(temp%d+)_input$')
             local driver = line(folder .. '/name')
             local label = (line(folder .. '/' .. prefix .. '_label') or ''):lower()
-            local priority
-            if driver == 'coretemp' and label:match('^package id') then priority = 5
-            elseif cpu_drivers[driver] and label == 'tdie' then priority = 5
-            elseif cpu_drivers[driver] and label == 'tctl' then priority = 4
-            elseif cpu_drivers[driver] or label == 'cpu' or label:match('^cpu[%s_%-]*temp') then priority = 2 end
-            if priority then sensors[#sensors + 1] = {file = path, rank = priority} end
+            local priority, kind = temperature_priority(driver, label, prefix)
+            if priority then sensors[#sensors + 1] = {file = path, rank = priority, kind = kind} end
         elseif path:match('^/sys/class/thermal/') then
             local kind = (line(path .. '/type') or ''):lower()
             if kind == 'x86_pkg_temp' or kind:match('^cpu[%s_%-]?thermal$') or kind:match('^tcpu$')
@@ -125,15 +163,15 @@ end
 
 function system.temperature()
     scan_hardware()
-    local best, rank = nil, 0
+    local best, rank, kind = nil, 0, nil
     for _, sensor in ipairs(sensors) do
         local raw = number(sensor.file)
         if raw and raw >= -40000 and raw <= 150000 and sensor.rank >= rank then
             local value = raw / 1000
-            if sensor.rank > rank or value > best then best, rank = value, sensor.rank end
+            if sensor.rank > rank or value > best then best, rank, kind = value, sensor.rank, sensor.kind end
         end
     end
-    return best
+    return best, kind
 end
 
 function system.power()

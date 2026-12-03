@@ -18,7 +18,7 @@ local battery_states = {
     Full = 'Chargée', ['Not charging'] = 'Charge en pause',
 }
 local history, last_update = {}, nil
-local power, network, temperature, refresh_interval
+local power, network, temperature, temperature_kind, storage, refresh_interval
 local max_samples = 26
 local tau = 2 * math.pi
 local extents = cairo_text_extents_t:create()
@@ -150,15 +150,15 @@ local function bytes(expression)
     return (metric(expression):gsub('(%d)([KMGTPE]?i?)B$', '%1 %2o'))
 end
 
-local function rate(value)
+local function format_bytes(value, suffix)
     if not value then return '—' end
-    local units = {'o/s', 'Kio/s', 'Mio/s', 'Gio/s', 'Tio/s'}
+    local units = {'o', 'Kio', 'Mio', 'Gio', 'Tio', 'Pio'}
     local unit = 1
     while value >= 1024 and unit < #units do
         value, unit = value / 1024, unit + 1
     end
     local format = unit > 1 and '%.1f %s' or '%.0f %s'
-    return string.format(format, value, units[unit]):gsub('%.', ',')
+    return (string.format(format, value, units[unit] .. (suffix or '')):gsub('%.', ','))
 end
 
 local function draw_clock(cr)
@@ -291,7 +291,8 @@ end
 local function draw_processor(cr, cpu)
     divider(cr, 341)
     label(cr, 'PROCESSEUR', left, 366)
-    label(cr, 'TEMPÉRATURE', right, 366, 'right')
+    local caption = temperature_kind and ('TEMP. ' .. temperature_kind:upper()) or 'TEMPÉRATURE'
+    label(cr, caption, right, 366, 'right')
     text(cr, percent(cpu), left, 400, {size = 32, bold = true, color = ink.accent})
     local temp_text = temperature and string.format('%.0f °C', temperature) or '—'
     text(cr, temp_text, right, 400, {size = 25, align = 'right', bold = true})
@@ -302,7 +303,7 @@ local function draw_usage(cr, title, detail, value, x, span)
     label(cr, title, x, 521)
     text(cr, percent(value), x, 553, {size = 27, bold = true})
     segments(cr, x, 565, span, 13, value, ink.accent)
-    text(cr, detail, x, 591, {size = 13, color = ink.muted})
+    text(cr, detail, x, 591, {size = 12, color = ink.muted})
 end
 
 local function draw_resources(cr)
@@ -310,8 +311,9 @@ local function draw_resources(cr)
     line(cr, width / 2 + 0.5, 513, width / 2 + 0.5, 592, ink.rule)
     draw_usage(cr, 'MÉMOIRE', bytes('mem') .. ' / ' .. bytes('memmax'),
         tonumber(metric('memperc')), left, 150)
-    draw_usage(cr, 'DISQUE SYSTÈME', bytes('fs_free /') .. ' libres / ' .. bytes('fs_size /'),
-        tonumber(metric('fs_used_perc /')), right - 150, 150)
+    local disk_detail = storage and (format_bytes(storage.available) .. ' libres / ' .. format_bytes(storage.total))
+        or 'Espace indisponible'
+    draw_usage(cr, 'DISQUE SYSTÈME', disk_detail, storage and storage.percent, right - 150, 150)
 end
 
 local function draw_network(cr)
@@ -334,8 +336,8 @@ local function draw_network(cr)
 
     text(cr, '↓  Réception', left, 654, {size = 12, color = ink.muted})
     text(cr, '↑  Envoi', right - 150, 654, {size = 12, color = ink.muted})
-    text(cr, rate(network and network.down), left, 679, {size = 21, bold = true})
-    text(cr, rate(network and network.up), right - 150, 679, {size = 21, bold = true})
+    text(cr, format_bytes(network and network.down, '/s'), left, 679, {size = 21, bold = true})
+    text(cr, format_bytes(network and network.up, '/s'), right - 150, 679, {size = 21, bold = true})
 end
 
 function conky_draw_dashboard(scale, ac_interval, battery_interval)
@@ -346,7 +348,8 @@ function conky_draw_dashboard(scale, ac_interval, battery_interval)
     local cpu = tonumber(metric('cpu'))
     if not power or updates ~= last_update then
         last_update = updates
-        power, network, temperature = hardware.power(), hardware.network(), hardware.temperature()
+        power, network, storage = hardware.power(), hardware.network(), hardware.storage()
+        temperature, temperature_kind = hardware.temperature()
         local interval = tonumber(power.status == 'Discharging' and battery_interval or ac_interval)
         if interval and refresh_interval ~= interval then
             refresh_interval = interval
