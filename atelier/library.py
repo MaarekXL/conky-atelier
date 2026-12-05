@@ -154,9 +154,11 @@ def prepare_conkyforge(root, configs):
         config.write_text(source, encoding="utf-8", errors="surrogateescape")
         data = config.with_name("conky_datos.conf")
         data_rel = str(data.relative_to(root))
-        if config.name == "conky_anim.conf" and data_rel in configs:
+        if config.name == "conky_anim.conf":
+            if data_rel not in configs:
+                raise ValueError(tr("The ConkyForge export is missing conky_datos.conf. Export the theme again."))
             pairs.append([rel, data_rel])
-        for conf in (config, data) if data_rel in configs else (config,):
+        for conf in (config, data) if config.name == "conky_anim.conf" else (config,):
             if conf.with_name("weather.sh").is_file() or conf.with_name("mail.py").is_file():
                 text = conf.read_text(encoding="utf-8", errors="surrogateescape")
                 if conf.with_name("weather.sh").is_file():
@@ -236,21 +238,33 @@ def start_part(uid, theme, index):
         "--unit", unit(uid, index), "--working-directory", str(cfg.parent), *args_env, "--", *args)
 
 
+def invocation_log(name):
+    invocation = run("systemctl", "--user", "show", "-p", "InvocationID", "--value", name, check=False)
+    if not re.fullmatch(r"[a-f0-9]{32}", invocation):
+        return ""
+    return run("journalctl", "--user", f"_SYSTEMD_INVOCATION_ID={invocation}", "-o", "cat", "--no-pager", check=False)
+
+
 def ensure_theme(uid, theme):
     existing = active_units()
     started = []
     try:
-        for index, rel in enumerate(theme["configs"]):
+        for index, _ in enumerate(theme["configs"]):
             name = unit(uid, index)
             if name not in existing:
                 start_part(uid, theme, index)
                 started.append(name)
         if started:
             time.sleep(0.45)
-            missing = set(started) - active_units()
-            if missing:
-                log = run("journalctl", "--user", "-u", sorted(missing)[0], "-n", "8", "-o", "cat", "--no-pager")
-                raise RuntimeError(tr("Conky exited during startup.") + "\n" + log)
+            live = active_units()
+            for name in started:
+                if name not in live:
+                    log = run("journalctl", "--user", "-b", "-u", name, "-n", "8", "-o", "cat", "--no-pager", check=False)
+                    raise RuntimeError(tr("Conky exited during startup.") + "\n" + log)
+                errors = [line for line in invocation_log(name).splitlines()
+                          if re.match(r"conky: (?:Syntax error .*while reading config file|llua_load:|llua_do_call: .*execution failed)", line)]
+                if errors:
+                    raise RuntimeError(tr("Conky could not load the theme.") + "\n" + "\n".join(dict.fromkeys(errors)))
     except Exception:
         for name in started:
             stop_unit(name)
@@ -263,9 +277,7 @@ def stop_theme(uid, theme):
 
 
 def window_rect(uid, index):
-    name = unit(uid, index)
-    invocation = run("systemctl", "--user", "show", "-p", "InvocationID", "--value", name)
-    log = run("journalctl", "--user", f"_SYSTEMD_INVOCATION_ID={invocation}", "-o", "cat", "--no-pager")
+    log = invocation_log(unit(uid, index))
     ids = re.findall(r"created window \((0x[0-9a-fA-F]+)\)", log)
     if not ids:
         raise ValueError(tr("Drag placement requires a running theme with an X11 window."))

@@ -78,6 +78,7 @@ class Window(QMainWindow):
     def __init__(self, state):
         super().__init__()
         self.state = state
+        self.displayed = set()
         self.worker = None
         self.setWindowTitle("Conky Atelier")
         self.setWindowIcon(QIcon(ICON))
@@ -192,7 +193,7 @@ class Window(QMainWindow):
         tray.addAction(tr("Open Conky Atelier"), self.present)
         tray.addSeparator()
         for uid, theme in self.state["themes"].items():
-            active = uid in self.state["active"]
+            active = uid in self.displayed
             item = QListWidgetItem(self.icon_for(uid), theme["name"] + ("  •" if active else ""))
             item.setData(ROLE, uid)
             self.list.addItem(item)
@@ -211,7 +212,7 @@ class Window(QMainWindow):
         self.details()
 
     def populate_replace(self, menu, uid):
-        others = [u for u in self.state["active"] if u != uid]
+        others = [u for u in self.state["active"] if u in self.displayed and u != uid]
         for u in others:
             menu.addAction(self.state["themes"][u]["name"], lambda checked=False, old=u: self.activate(uid, [old]))
         if others:
@@ -223,8 +224,8 @@ class Window(QMainWindow):
         uid = self.selected()
         self.replacements.clear()
         self.more.setEnabled(bool(uid))
-        self.add.setEnabled(bool(uid) and uid not in self.state["active"])
-        self.replace.setEnabled(bool(set(self.state["active"]) - {uid}) and bool(uid))
+        self.add.setEnabled(bool(uid) and uid not in self.displayed)
+        self.replace.setEnabled(bool(self.displayed - {uid}) and bool(uid))
         if not uid:
             self.name.setText(tr("No themes"))
             self.meta.setText(tr("Import a theme to get started."))
@@ -233,7 +234,7 @@ class Window(QMainWindow):
         theme = self.state["themes"][uid]
         count = len(theme["configs"])
         self.name.setText(theme["name"])
-        self.meta.setText((tr("On the desktop") if uid in self.state["active"] else tr("In the library"))
+        self.meta.setText((tr("On the desktop") if uid in self.displayed else tr("In the library"))
                           + f"  ·  {count} configuration" + ("s" if count > 1 else ""))
         path = lib.SKINS / uid / theme["preview"] if theme["preview"] else None
         pic = QPixmap(str(path)) if path else QPixmap()
@@ -273,22 +274,47 @@ class Window(QMainWindow):
     def activate(self, uid, replace):
         if not uid:
             return
+        themes = self.state["themes"]
+        active = self.state["active"]
+        replaced = []
+        started = False
         try:
-            lib.ensure_theme(uid, self.state["themes"][uid])
-            active = self.state["active"]
-            if uid not in active:
-                active.append(uid)
+            lib.ensure_theme(uid, themes[uid])
+            started = uid not in self.displayed
             for old in replace:
-                if old != uid and old in active:
-                    lib.stop_theme(old, self.state["themes"][old])
-                    active.remove(old)
-            lib.save(self.state)
+                if old != uid and old in self.displayed:
+                    replaced.append(old)
+                    lib.stop_theme(old, themes[old])
+            updated = [u for u in active if u not in replaced]
+            if uid not in updated:
+                updated.append(uid)
+            lib.save({**self.state, "active": updated})
         except Exception as err:
-            self.error(err)
+            rollback_errors = []
+            for old in replaced:
+                try:
+                    lib.ensure_theme(old, themes[old])
+                except Exception as rollback_error:
+                    self.displayed.discard(old)
+                    rollback_errors.append(str(rollback_error))
+            if started:
+                try:
+                    lib.stop_theme(uid, themes[uid])
+                except Exception as rollback_error:
+                    rollback_errors.append(str(rollback_error))
+            message = str(err)
+            if rollback_errors:
+                message += "\n" + tr("Could not restore the previous desktop.") + "\n" + "\n".join(rollback_errors)
+            self.error(message)
+        else:
+            self.state["active"] = updated
+            self.displayed.difference_update(replaced)
+            self.displayed.add(uid)
         self.refresh(uid)
 
     def deactivate_uid(self, uid):
         lib.stop_theme(uid, self.state["themes"][uid])
+        self.displayed.discard(uid)
         if uid in self.state["active"]:
             self.state["active"].remove(uid)
         lib.save(self.state)
@@ -352,7 +378,7 @@ class Window(QMainWindow):
             lib.ensure_theme(uid, theme)
 
         apply(dlg.result_place)
-        if uid in self.state["active"]:
+        if uid in self.displayed:
             try:
                 restart()
                 if dlg.drag_target:
@@ -413,18 +439,18 @@ class Window(QMainWindow):
         wanted = self.state["active"][:]
         if session and self.state["mode"] != "last":
             wanted = self.state["fixed"][:] if self.state["mode"] == "fixed" else []
-        active = []
+        self.displayed.clear()
         errors = []
         for uid, theme in self.state["themes"].items():
             try:
                 if uid in wanted:
                     lib.ensure_theme(uid, theme)
-                    active.append(uid)
+                    self.displayed.add(uid)
                 else:
                     lib.stop_theme(uid, theme)
             except Exception as err:
                 errors.append(theme["name"] + " — " + str(err))
-        self.state["active"] = active
+        self.state["active"] = [uid for uid in wanted if uid in self.state["themes"]]
         lib.save(self.state)
         self.refresh()
         if errors:
@@ -472,6 +498,7 @@ def main():
         uid = previous.selected()
         configure_language()
         window = Window(state)
+        window.displayed = previous.displayed.copy()
         window.setGeometry(previous.geometry())
         window.refresh(uid)
         window.language_changed.connect(switch_language)
@@ -480,11 +507,16 @@ def main():
         previous.deleteLater()
         if visible:
             window.present()
-        for uid in state["active"]:
+        for uid in list(window.displayed):
             theme = state["themes"][uid]
             if theme.get("bundled"):
-                lib.stop_theme(uid, theme)
-                lib.ensure_theme(uid, theme)
+                try:
+                    lib.stop_theme(uid, theme)
+                    lib.ensure_theme(uid, theme)
+                except Exception as err:
+                    window.displayed.discard(uid)
+                    window.refresh()
+                    window.error(err)
     window.language_changed.connect(switch_language)
     def show_existing():
         while server.hasPendingConnections():

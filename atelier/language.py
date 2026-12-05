@@ -2,6 +2,9 @@
 import os
 
 FRENCH = {
+    "The ConkyForge export is missing conky_datos.conf. Export the theme again.": "Le fichier conky_datos.conf manque dans l’export ConkyForge. Exporte de nouveau le thème.",
+    "Conky could not load the theme.": "Conky n’a pas pu charger le thème.",
+    "Could not restore the previous desktop.": "Impossible de rétablir le bureau précédent.",
     "Import a ConkyForge theme": "Importer un thème ConkyForge",
     "Choose a theme ZIP exported by ConkyForge.": "Choisis le ZIP d’un thème exporté par ConkyForge.",
     "The ConkyForge export is missing visuals.lua. Export the theme again.": "Le fichier visuals.lua manque dans l’export ConkyForge. Exporte de nouveau le thème.",

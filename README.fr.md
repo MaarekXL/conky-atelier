@@ -4,10 +4,10 @@ Gestionnaire de thèmes Qt 6 et tableau de bord système pour Conky sous Debian 
 
 ## Installation
 
-Téléchargez le [paquet Debian](packages/conky-atelier_1.1.0-1_all.deb), puis exécutez cette commande depuis le dossier de téléchargement.
+Téléchargez le [paquet Debian](packages/conky-atelier_1.1.1-1_all.deb), puis exécutez cette commande depuis le dossier de téléchargement.
 
 ```sh
-sudo apt install ./conky-atelier_1.1.0-1_all.deb
+sudo apt install ./conky-atelier_1.1.1-1_all.deb
 ```
 
 Ouvrez **Conky Atelier** depuis le menu des applications. Le gestionnaire démarre aussi à l’ouverture de session et reste accessible depuis son icône dans le panneau. Au premier lancement, il ajoute le tableau de bord fourni à la bibliothèque. **Réglages → Langue** permet de choisir le français, l’anglais ou la langue du système.
@@ -27,5 +27,7 @@ Si Forge télécharge `weather.sh` séparément, décompressez le ZIP, placez le
 ## Construction du paquet
 
 À la racine du dépôt sous Debian, exécutez `./packaging/build-deb.sh`. Le paquet indépendant de l’architecture est créé dans `packages/`. Le tableau de bord autonome se configure dans `conky.conf`. Les paramètres `scale`, `gap_x`, `gap_y`, `ac_interval` et `battery_interval` règlent la taille, la position et la fréquence d’actualisation.
+
+Exécutez les tests de régression avec `PYTHONPATH=atelier /usr/bin/python3 -m unittest discover -s tests`.
 
 ![Tableau de bord Conky](apercu-conky.png)

@@ -4,10 +4,10 @@ Qt 6 theme manager and system dashboard for Conky on Debian 13 with X11. [Franç
 
 ## Install
 
-Download the [Debian package](packages/conky-atelier_1.1.0-1_all.deb) and run this command from the download directory.
+Download the [Debian package](packages/conky-atelier_1.1.1-1_all.deb) and run this command from the download directory.
 
 ```sh
-sudo apt install ./conky-atelier_1.1.0-1_all.deb
+sudo apt install ./conky-atelier_1.1.1-1_all.deb
 ```
 
 Open **Conky Atelier** from the applications menu. The manager also starts at sign-in and is available from the system tray. On first use, it adds the bundled dashboard to the library. Choose **Settings → Language** for English, French or the desktop language.
@@ -27,5 +27,7 @@ If Forge downloads `weather.sh` separately, extract the ZIP, put the script next
 ## Build the package
 
 From the repository root on Debian, run `./packaging/build-deb.sh`. The resulting architecture-independent package is written to `packages/`. The standalone dashboard configuration is in `conky.conf`. Its `scale`, `gap_x`, `gap_y`, `ac_interval` and `battery_interval` settings control size, position and refresh rate.
+
+Run the regression tests with `PYTHONPATH=atelier /usr/bin/python3 -m unittest discover -s tests`.
 
 ![Conky Dashboard](apercu-conky.png)
