@@ -1,41 +1,25 @@
-# Conky Dashboard
+# Conky Atelier
 
-Tableau de bord Conky pour Linux sous X11. Le cadran suit les secondes, la courbe affiche la charge du processeur et les jauges regroupent la batterie, la mémoire et le disque. La connexion active est détectée automatiquement.
+Qt 6 theme manager and system dashboard for Conky on Debian 13 with X11. [Français](README.fr.md)
 
-![Aperçu du tableau de bord sous Debian 13](apercu-conky.png)
+## Install
 
-## Installation
-
-Le thème utilise Conky avec les modules Lua Cairo et Cairo Xlib. Il a été vérifié avec `conky-all` sur Debian 13 et Cinnamon sous X11.
-
-Sur Debian, installe le paquet si nécessaire.
+Download the [Debian package](packages/conky-atelier_1.0.0-1_all.deb) and run this command from the download directory.
 
 ```sh
-sudo apt install conky-all
+sudo apt install ./conky-atelier_1.0.0-1_all.deb
 ```
 
-Depuis la racine du dépôt, installe les trois fichiers côte à côte et lance Conky.
+Open **Conky Atelier** from the applications menu. The manager also starts at sign-in and is available from the system tray. On first use, it adds the bundled dashboard to the library. Choose **Settings → Language** for English, French or the desktop language.
 
-```sh
-install -d "$HOME/.config/conky"
-install -m 0644 conky.conf dashboard.lua materiel.lua "$HOME/.config/conky/"
-conky --unique --config "$HOME/.config/conky/conky.conf"
-```
+## Themes
 
-Pour lancer Conky automatiquement à l’ouverture de session, installe aussi le lanceur.
+Import a folder, a ZIP or tar archive, or the URL of a public GitHub repository. The manager copies the files into your library and groups a theme’s configurations into one entry. Use **Add to desktop** or **Replace** to activate themes. Under **Options**, choose an anchor point and margins, or drag an active component into position. Settings can restore the last selection, start a fixed selection, or start without themes.
 
-```sh
-install -D -m 0644 conky.desktop "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/conky.desktop"
-```
+The bundled dashboard shows the clock, battery, CPU load and temperature, memory, local disk usage and network activity. It refreshes every second on AC and battery power. Disk totals refresh about every ten seconds and count each local storage device once. The dashboard reads Linux hardware sensors and labels fallback AMD temperature readings. Imported themes retain their own text.
 
-## Réglages
+## Build the package
 
-- `gap_x` et `gap_y` dans `conky.conf` règlent la position du panneau.
-- `scale` ajuste sa taille. Une valeur de `0.9` convient à un écran de 720 pixels de haut.
-- `ac_interval` et `battery_interval` règlent la fréquence de rafraîchissement, en secondes.
+From the repository root on Debian, run `./packaging/build-deb.sh`. The resulting architecture-independent package is written to `packages/`. The standalone dashboard configuration is in `conky.conf`. Its `scale`, `gap_x`, `gap_y`, `ac_interval` and `battery_interval` settings control size, position and refresh rate.
 
-Le modèle de l’ordinateur et la distribution sont identifiés au lancement. Les indicateurs se rafraîchissent toutes les 2 secondes sur secteur et toutes les 4 secondes sur batterie avec les réglages par défaut. Un tiret indique une mesure indisponible.
-
-La jauge **Disque système** additionne les capacités et l’espace disponible des systèmes de fichiers locaux montés sur des périphériques de stockage. Chaque volume est compté une seule fois. L’agrégat est recalculé environ toutes les 10 secondes à l’aide de GNU `df`.
-
-La température du processeur est lue via les sondes exposées par Linux. Le panneau reconnaît `coretemp` pour Intel et `k10temp`, `k8temp` et `zenpower` pour AMD. Pour les pilotes AMD Zen, il privilégie `Tdie` et indique `Tctl` ou `CCD` à l’écran quand cette mesure sert de repli.
+![Conky Dashboard](apercu-conky.png)

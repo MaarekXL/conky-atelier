@@ -1,0 +1,11 @@
+Package: conky-atelier
+Version: 1.0.0-1
+Architecture: all
+Section: x11
+Priority: optional
+Maintainer: MaarekXL <205324250+MaarekXL@users.noreply.github.com>
+Depends: python3 (>= 3.11), python3-pyqt6, qt6-translations-l10n, conky-all (>= 1.22), systemd (>= 257), dbus-user-session, x11-utils, ca-certificates
+Homepage: https://github.com/MaarekXL/conky-dashboard
+Description: Qt 6 manager for Conky desktop themes
+ Import, place and switch Conky themes in an X11 session.
+ Includes a system dashboard and English and French interfaces.

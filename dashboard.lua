@@ -10,12 +10,22 @@ local ink = {
     paper = 0xF2F5EB, muted = 0xAAB8A5, accent = 0xC8FB73,
     warm = 0xFFC980,
 }
-local weekdays = {'DIM.', 'LUN.', 'MAR.', 'MER.', 'JEU.', 'VEN.', 'SAM.'}
-local months = {'JANV.', 'FÉVR.', 'MARS', 'AVR.', 'MAI', 'JUIN',
+local locale = os.getenv('CONKY_ATELIER_LANGUAGE') or os.getenv('LANGUAGE')
+if not locale or locale == '' then
+    locale = os.getenv('LC_ALL') or os.getenv('LC_MESSAGES') or os.getenv('LANG') or 'en'
+end
+local french = locale:lower():match('^fr') ~= nil
+local function caption(en, fr)
+    return french and fr or en
+end
+
+local weekdays = not french and {'SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'} or {'DIM.', 'LUN.', 'MAR.', 'MER.', 'JEU.', 'VEN.', 'SAM.'}
+local months = not french and {'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN',
+                              'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'} or {'JANV.', 'FÉVR.', 'MARS', 'AVR.', 'MAI', 'JUIN',
                 'JUIL.', 'AOÛT', 'SEPT.', 'OCT.', 'NOV.', 'DÉC.'}
 local battery_states = {
-    Charging = 'En charge', Discharging = 'Sur batterie',
-    Full = 'Chargée', ['Not charging'] = 'Charge en pause',
+    Charging = caption('Charging', 'En charge'), Discharging = caption('On battery', 'Sur batterie'),
+    Full = caption('Fully charged', 'Chargée'), ['Not charging'] = caption('Charging paused', 'Charge en pause'),
 }
 local history, last_update = {}, nil
 local power, network, temperature, temperature_kind, storage, refresh_interval
@@ -147,18 +157,18 @@ local function percent(value)
 end
 
 local function bytes(expression)
-    return (metric(expression):gsub('(%d)([KMGTPE]?i?)B$', '%1 %2o'))
+    return (metric(expression):gsub('(%d)([KMGTPE]?i?)B$', caption('%1 %2B', '%1 %2o')))
 end
 
 local function format_bytes(value, suffix)
     if not value then return '—' end
-    local units = {'o', 'Kio', 'Mio', 'Gio', 'Tio', 'Pio'}
+    local units = not french and {'B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB'} or {'o', 'Kio', 'Mio', 'Gio', 'Tio', 'Pio'}
     local unit = 1
     while value >= 1024 and unit < #units do
         value, unit = value / 1024, unit + 1
     end
     local format = unit > 1 and '%.1f %s' or '%.0f %s'
-    return (string.format(format, value, units[unit] .. (suffix or '')):gsub('%.', ','))
+    return (string.format(format, value, units[unit] .. (suffix or '')):gsub('%.', caption('.', ',')))
 end
 
 local function draw_clock(cr)
@@ -209,11 +219,11 @@ end
 local function battery_detail(power)
     local capacity, status = power.capacity, power.status
     if not capacity then
-        return nil, power.present and 'Charge indisponible' or 'Aucune batterie détectée', ink.muted
+        return nil, power.present and caption('Charge unavailable', 'Charge indisponible') or caption('No battery detected', 'Aucune batterie détectée'), ink.muted
     end
 
     local shade = capacity <= 20 and not power.plugged and ink.warm or ink.accent
-    local detail = battery_states[status] or (power.plugged and 'Sur secteur' or 'État indisponible')
+    local detail = battery_states[status] or (power.plugged and caption('AC power', 'Sur secteur') or caption('Status unavailable', 'État indisponible'))
     if power.battery and (status == 'Discharging' or status == 'Charging') then
         local hours, minutes, seconds = metric('battery_time ' .. power.battery):match('^(%d+)h (%d+)m (%d+)s$')
         if hours then
@@ -223,7 +233,7 @@ local function battery_detail(power)
             elseif minutes > 0 then
                 detail = string.format('%s · ≈ %d min', detail, minutes)
             elseif seconds > 0 then
-                detail = detail .. ' · moins de 1 min'
+                detail = detail .. caption(' · less than 1 min', ' · moins de 1 min')
             end
         end
     end
@@ -233,7 +243,7 @@ end
 local function draw_battery(cr)
     local capacity, detail, shade = battery_detail(power)
     divider(cr, 258)
-    label(cr, 'BATTERIE', left, 280)
+    label(cr, caption('BATTERY', 'BATTERIE'), left, 280)
     text(cr, detail, left, 302, {size = 14})
     text(cr, percent(capacity), right, 303, {size = 31, color = shade, align = 'right', bold = true})
     segments(cr, left, 317, right - left, 34, capacity, shade)
@@ -290,9 +300,9 @@ end
 
 local function draw_processor(cr, cpu)
     divider(cr, 341)
-    label(cr, 'PROCESSEUR', left, 366)
-    local caption = temperature_kind and ('TEMP. ' .. temperature_kind:upper()) or 'TEMPÉRATURE'
-    label(cr, caption, right, 366, 'right')
+    label(cr, caption('PROCESSOR', 'PROCESSEUR'), left, 366)
+    local temp_label = temperature_kind and ('TEMP. ' .. temperature_kind:upper()) or caption('TEMPERATURE', 'TEMPÉRATURE')
+    label(cr, temp_label, right, 366, 'right')
     text(cr, percent(cpu), left, 400, {size = 32, bold = true, color = ink.accent})
     local temp_text = temperature and string.format('%.0f °C', temperature) or '—'
     text(cr, temp_text, right, 400, {size = 25, align = 'right', bold = true})
@@ -309,16 +319,16 @@ end
 local function draw_resources(cr)
     divider(cr, 496)
     line(cr, width / 2 + 0.5, 513, width / 2 + 0.5, 592, ink.rule)
-    draw_usage(cr, 'MÉMOIRE', bytes('mem') .. ' / ' .. bytes('memmax'),
+    draw_usage(cr, caption('MEMORY', 'MÉMOIRE'), bytes('mem') .. ' / ' .. bytes('memmax'),
         tonumber(metric('memperc')), left, 150)
-    local disk_detail = storage and (format_bytes(storage.available) .. ' libres / ' .. format_bytes(storage.total))
-        or 'Espace indisponible'
-    draw_usage(cr, 'DISQUE SYSTÈME', disk_detail, storage and storage.percent, right - 150, 150)
+    local disk_detail = storage and (format_bytes(storage.available) .. caption(' free / ', ' libres / ') .. format_bytes(storage.total))
+        or caption('Storage unavailable', 'Espace indisponible')
+    draw_usage(cr, caption('SYSTEM DISK', 'DISQUE SYSTÈME'), disk_detail, storage and storage.percent, right - 150, 150)
 end
 
 local function draw_network(cr)
     divider(cr, 610)
-    local title = network and (network.wifi and 'WI-FI' or network.wired and 'ETHERNET') or 'RÉSEAU'
+    local title = network and (network.wifi and 'WI-FI' or network.wired and 'ETHERNET') or caption('NETWORK', 'RÉSEAU')
     label(cr, title, left, 633)
     local signal = network and network.wifi and tonumber(metric('wireless_link_qual_perc ' .. network.name))
     if signal and signal > 0 then
@@ -330,12 +340,12 @@ local function draw_network(cr)
                 i <= bars and ink.accent or ink.track)
         end
     else
-        local detail = network and network.name or 'Déconnecté'
+        local detail = network and network.name or caption('Disconnected', 'Déconnecté')
         text(cr, detail, right, 633, {size = 12, align = 'right', color = ink.muted})
     end
 
-    text(cr, '↓  Réception', left, 654, {size = 12, color = ink.muted})
-    text(cr, '↑  Envoi', right - 150, 654, {size = 12, color = ink.muted})
+    text(cr, caption('↓  Download', '↓  Réception'), left, 654, {size = 12, color = ink.muted})
+    text(cr, caption('↑  Upload', '↑  Envoi'), right - 150, 654, {size = 12, color = ink.muted})
     text(cr, format_bytes(network and network.down, '/s'), left, 679, {size = 21, bold = true})
     text(cr, format_bytes(network and network.up, '/s'), right - 150, 679, {size = 21, bold = true})
 end
