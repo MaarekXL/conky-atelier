@@ -93,7 +93,8 @@ class Window(QMainWindow):
         header.addStretch()
         header.addWidget(button(tr("Settings"), self.settings))
         sources = QMenu(self)
-        for label, kind in ((tr("Local folder…"), "folder"), (tr("Archive…"), "archive"), (tr("Public GitHub repository…"), "github")):
+        for label, kind in ((tr("Local folder…"), "folder"), (tr("Archive…"), "archive"),
+                            ("ConkyForge ZIP…", "forge"), (tr("Public GitHub repository…"), "github")):
             sources.addAction(label, lambda checked=False, k=kind: self.import_dialog(k))
         self.importer = menu_button(tr("Import"), sources)
         self.importer.setObjectName("import")
@@ -246,6 +247,8 @@ class Window(QMainWindow):
             source = QFileDialog.getExistingDirectory(self, tr("Import a folder"))
         elif kind == "archive":
             source, _ = QFileDialog.getOpenFileName(self, tr("Import an archive"), "", "Archives (*.zip *.tar.gz *.tgz *.tar)")
+        elif kind == "forge":
+            source, _ = QFileDialog.getOpenFileName(self, tr("Import a ConkyForge theme"), "", "ZIP (*.zip)")
         else:
             source, ok = QInputDialog.getText(self, tr("Public GitHub repository"), tr("Repository URL (https://github.com/…)"))
             if not ok:
@@ -320,33 +323,48 @@ class Window(QMainWindow):
         uid = self.selected()
         theme = self.state["themes"][uid]
         configs = theme["configs"]
-        rel = configs[0]
-        if len(configs) > 1:
-            rel, ok = QInputDialog.getItem(self, tr("Placement"), tr("Theme component"), configs, 0, False)
+        groups = theme.get("placement_groups", [])
+        hidden = {part for group in groups for part in group[1:]}
+        choices = [part for part in configs if part not in hidden]
+        rel = choices[0]
+        if len(choices) > 1:
+            rel, ok = QInputDialog.getItem(self, tr("Placement"), tr("Theme component"), choices, 0, False)
             if not ok:
                 return
+        parts = next((group for group in groups if rel in group), [rel])
         index = configs.index(rel)
         dlg = Placement(uid, theme, index, self)
         if not dlg.exec():
             return
-        previous = theme["placements"].get(rel)
-        theme["placements"][rel] = dlg.result_place
+
+        previous = theme["placements"].copy()
+
+        def apply(place):
+            for part in parts:
+                if place is None:
+                    theme["placements"].pop(part, None)
+                else:
+                    theme["placements"][part] = place
+
+        def restart():
+            for part in parts:
+                lib.stop_unit(lib.unit(uid, configs.index(part)))
+            lib.ensure_theme(uid, theme)
+
+        apply(dlg.result_place)
         if uid in self.state["active"]:
             try:
-                lib.stop_unit(lib.unit(uid, index))
-                lib.ensure_theme(uid, theme)
+                restart()
                 if dlg.drag_target:
                     x, y, _, _ = lib.window_rect(uid, index)
                     dx, dy = dlg.drag_target[0] - x, dlg.drag_target[1] - y
                     if dx or dy:
-                        place = theme["placements"][rel]
-                        theme["placements"][rel] = [place[0], place[1] + dx, place[2] + dy]
-                        lib.stop_unit(lib.unit(uid, index))
-                        lib.ensure_theme(uid, theme)
+                        anchor, gap_x, gap_y = dlg.result_place
+                        apply([anchor, gap_x + dx, gap_y + dy])
+                        restart()
             except Exception:
-                lib.stop_unit(lib.unit(uid, index))
-                theme["placements"][rel] = previous
-                lib.ensure_theme(uid, theme)
+                theme["placements"] = previous
+                restart()
                 raise
         lib.save(self.state)
 

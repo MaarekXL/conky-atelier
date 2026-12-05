@@ -2,6 +2,10 @@
 import os
 
 FRENCH = {
+    "Import a ConkyForge theme": "Importer un thème ConkyForge",
+    "Choose a theme ZIP exported by ConkyForge.": "Choisis le ZIP d’un thème exporté par ConkyForge.",
+    "The ConkyForge export is missing visuals.lua. Export the theme again.": "Le fichier visuals.lua manque dans l’export ConkyForge. Exporte de nouveau le thème.",
+    "The ConkyForge export has an invalid Lua path.": "Le chemin Lua de l’export ConkyForge est invalide.",
     "Theme library": "Bibliothèque de thèmes",
     "Settings": "Réglages",
     "Local folder…": "Dossier local…",

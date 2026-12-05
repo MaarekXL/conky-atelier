@@ -128,6 +128,45 @@ def discover(root):
     return configs, min(images, key=lambda x: (x.count("/"), x), default="")
 
 
+def prepare_conkyforge(root, configs):
+    """Make Forge's generated paths relative to its exported theme folder."""
+    pairs = []
+    detected = False
+    for rel in configs:
+        config = root / rel
+        if config.name not in {"conky_anim.conf", "conky.conf"}:
+            continue
+        source = config.read_text(encoding="utf-8", errors="surrogateescape")
+        if not re.search(r"""(?m)^\s*lua_draw_hook_pre\s*=\s*['"]conky_main_visuals['"]""", source):
+            continue
+        detected = True
+        visuals = config.with_name("visuals.lua")
+        if not visuals.is_file() or not visuals.stat().st_size:
+            raise ValueError(tr("The ConkyForge export is missing visuals.lua. Export the theme again."))
+        source, count = re.subn(
+            r"""(?m)^([ \t]*lua_load[ \t]*=[ \t]*)['"][^\r\n]+['"](?=[ \t]*,?[ \t]*$)""",
+            r"\g<1>'./visuals.lua'",
+            source,
+            count=1,
+        )
+        if count != 1:
+            raise ValueError(tr("The ConkyForge export has an invalid Lua path."))
+        config.write_text(source, encoding="utf-8", errors="surrogateescape")
+        data = config.with_name("conky_datos.conf")
+        data_rel = str(data.relative_to(root))
+        if config.name == "conky_anim.conf" and data_rel in configs:
+            pairs.append([rel, data_rel])
+        for conf in (config, data) if data_rel in configs else (config,):
+            if conf.with_name("weather.sh").is_file() or conf.with_name("mail.py").is_file():
+                text = conf.read_text(encoding="utf-8", errors="surrogateescape")
+                if conf.with_name("weather.sh").is_file():
+                    text = text.replace("~/.config/conky/weather.sh ", "bash ./weather.sh ")
+                if conf.with_name("mail.py").is_file():
+                    text = text.replace("python3 ~/.config/conky/mail.py", "python3 ./mail.py")
+                conf.write_text(text, encoding="utf-8", errors="surrogateescape")
+    return detected, pairs
+
+
 def import_theme(kind, source):
     SKINS.mkdir(parents=True, exist_ok=True)
     uid = uuid.uuid4().hex
@@ -152,8 +191,14 @@ def import_theme(kind, source):
             root.mkdir()
             unpack(archive, root)
         configs, preview = discover(root)
+        is_forge, groups = prepare_conkyforge(root, configs)
+        if kind == "forge" and not is_forge:
+            raise ValueError(tr("Choose a theme ZIP exported by ConkyForge."))
+        theme = dict(name=name, configs=configs, preview=preview, placements={})
+        if groups:
+            theme["placement_groups"] = groups
         root.rename(SKINS / uid)
-    return uid, dict(name=name, configs=configs, preview=preview, placements={})
+    return uid, theme
 
 
 def unit(uid, index):
