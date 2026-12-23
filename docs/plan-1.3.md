@@ -1,6 +1,6 @@
 # Conky Atelier 1.3.0 — Plan d’action pour le Studio 3D
 
-**Statut** — Jalon 1.2.7 en développement. Les cases cochées correspondent aux vérifications du harness sous Debian 13.
+**Statut** — Jalon 1.2.8 en développement. Les cases cochées correspondent aux vérifications du harness sous Debian 13.
 
 **Point de départ** — [Conky Atelier 1.2.5](https://github.com/MaarekXL/conky-dashboard/releases/tag/v1.2.5), Debian 13 sous X11, PyQt6 et Qt Quick 3D.
 
@@ -86,6 +86,8 @@ La [spécification v1](format-atelier-v1.md) définit les sept fichiers accepté
 
 ## 5. Construire l’éditeur visuel sans programmation
 
+Le [guide du Studio 1.2.8](studio-1.2.8.md) décrit les commandes disponibles. Le tableau suivant présente la cible 1.3. Les sources de données et les animations prédéfinies relèvent des phases suivantes.
+
 ### Organisation du Studio 3D
 
 | Zone | Contenu |
@@ -98,19 +100,19 @@ La [spécification v1](format-atelier-v1.md) définit les sept fichiers accepté
 
 ### Actions à rendre accessibles à la souris
 
-- [ ] Sélectionner, déplacer, tourner et redimensionner un objet avec des poignées et des champs numériques synchronisés.
-- [ ] Dupliquer, supprimer, grouper, dégrouper, aligner et activer le magnétisme.
-- [ ] Annuler et rétablir les modifications.
-- [ ] Régler la caméra et l’éclairage, puis tester le résultat sur le bureau sans perdre le thème précédent.
-- [ ] Enregistrer, rouvrir, dupliquer et exporter une création.
+- [x] Sélectionner, déplacer, tourner et redimensionner un objet avec des poignées et des champs numériques synchronisés.
+- [x] Dupliquer, supprimer, grouper, dégrouper, aligner et activer le magnétisme.
+- [x] Annuler et rétablir les modifications.
+- [x] Régler la caméra et l’éclairage, puis tester le résultat sur le bureau sans perdre le thème précédent.
+- [x] Enregistrer, rouvrir, dupliquer et exporter une création.
 
 ### Objets, widgets et matériaux
 
-- [ ] Proposer des primitives 3D — cube, sphère, cylindre, anneau, cône et plan.
-- [ ] Ajouter des modèles importés, des sources lumineuses et des particules.
-- [ ] Combiner la 3D avec du texte, une horloge, une date, une image, une icône, une jauge, une barre de progression, un graphique ou un compteur.
-- [ ] Prévoir des matériaux de base — métal brossé, chrome, plastique, carbone et néon.
-- [ ] Exposer les couleurs, la transparence, la réflexion, la rugosité, l’aspect métallique, l’émission lumineuse, la texture et les ombres.
+- [x] Proposer des primitives 3D — cube, sphère, cylindre, anneau, cône et plan.
+- [x] Ajouter des modèles importés, des sources lumineuses et des particules.
+- [x] Combiner la 3D avec du texte, une horloge, une date, une image, une icône, une jauge, une barre de progression, un graphique ou un compteur.
+- [x] Prévoir des matériaux de base — métal brossé, chrome, plastique, carbone et néon.
+- [x] Exposer les couleurs, la transparence, la réflexion, la rugosité, l’aspect métallique, l’émission lumineuse, la texture et les ombres.
 - [ ] Réserver les effets plus coûteux, notamment le verre réfractif, le cristal, l’hologramme, l’énergie et la lave, aux essais de la 1.3.2.
 
 **Validation** — Créer une scène avec un modèle importé, une lumière et une valeur numérique. Annuler une modification, la rétablir, enregistrer puis vérifier le rendu après réouverture.

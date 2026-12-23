@@ -18,7 +18,7 @@ from PyQt6.QtGui import QImage
 from language import tr
 import model_import
 
-VERSION = "1.2.7"
+VERSION = "1.2.8"
 MODEL = "models/object.glb"
 LIMITS = {"theme.json": 16384, "scene.json": 16384, "animations.json": 4096,
           "bindings.json": 4096, "LICENSE": 65536, "preview.png": 2 << 20,
@@ -138,7 +138,7 @@ class Project:
         check_model(files[MODEL])
         hashes = {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}
         files["theme.json"] = encode(dict(self.meta, id=self.uid, formatVersion=1,
-                                          minAtelier=VERSION, resolution=self.resolution,
+                                          minAtelier="1.2.7", resolution=self.resolution,
                                           parameters={}, license="LICENSE", sha256=hashes))
         check(all(0 < len(data) <= LIMITS[key] for key, data in files.items()))
         return files
@@ -170,32 +170,32 @@ class Project:
         return project, target
 
 
-def check_entries(archive):
+def check_entries(archive, limits=LIMITS):
     items = archive.infolist()
-    check(len(items) == len(LIMITS) and set(archive.namelist()) == LIMITS.keys())
+    check(len(items) == len(limits) and set(archive.namelist()) == limits.keys())
     for item in items:
         check(item.filename == item.orig_filename and not item.flag_bits & 1)
         check(item.compress_type in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED))
         check(stat.S_IFMT(item.external_attr >> 16) in (0, stat.S_IFREG))
-        check(0 < item.file_size <= LIMITS[item.filename])
+        check(0 < item.file_size <= limits[item.filename])
 
 
-def manifest(archive):
+def manifest(archive, fmt=1, limits=LIMITS):
     data = decode(archive.read("theme.json"))
     check(isinstance(data, dict))
-    if (type(data.get("formatVersion")) is not int or data["formatVersion"] != 1
+    if (type(data.get("formatVersion")) is not int or data["formatVersion"] != fmt
             or version(data["minAtelier"]) > version(VERSION)):
         raise ValueError(tr("Unsupported .atelier version."))
     check(data.keys() == META.keys() | {"formatVersion", "minAtelier", "id", "resolution",
                                         "parameters", "license", "sha256"})
     check(data["parameters"] == {} and data["license"] == "LICENSE")
-    check(isinstance(data["sha256"], dict) and data["sha256"].keys() == LIMITS.keys() - {"theme.json"})
+    check(isinstance(data["sha256"], dict) and data["sha256"].keys() == limits.keys() - {"theme.json"})
     valid_id(data["id"])
     validate_meta({key: data[key] for key in META})
     return data
 
 
-def open_archive(path):
+def open_archive(path, max_entries=None):
     check(path.is_file() and not path.is_symlink() and path.stat().st_size <= 132 << 20)
     # Bound the central directory before zipfile builds its in-memory list.
     # Format v1 uses a single ordinary ZIP volume without an archive comment.
@@ -207,7 +207,8 @@ def open_archive(path):
         check(len(end) == 22)
         magic, disk, first, count, total, length, offset, comment = struct.unpack("<4s4H2IH", end)
         check(magic == b"PK\x05\x06" and disk == first == comment == 0
-              and count == total == len(LIMITS) and length <= 8192
+              and count == total and (count == len(LIMITS) if max_entries is None else count <= max_entries)
+              and length <= 8192
               and offset + length + 22 == size)
     return zipfile.ZipFile(path)
 

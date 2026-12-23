@@ -19,6 +19,7 @@ from language import tr
 import library
 import model_import
 import portable
+import scene_store
 from project_dialog import ProjectDialog
 
 
@@ -103,6 +104,8 @@ class Models(QDialog):
         left.addWidget(self.files, 1)
         self.details = button(tr("Project details"), self.show_details)
         left.addWidget(self.details)
+        self.edit = button(tr("Edit in Studio"), self.edit_in_studio)
+        left.addWidget(self.edit)
         self.remove = button(tr("Delete from library…"), self.delete)
         left.addWidget(self.remove)
         layout.addWidget(panel)
@@ -186,6 +189,7 @@ class Models(QDialog):
         self.saved = False
         self.project = self.exported = None
         self.details.hide()
+        self.edit.hide()
         self.export.hide()
         self.files.clearSelection()
         self.remove.setEnabled(False)
@@ -215,8 +219,35 @@ class Models(QDialog):
         if file:
             self.open_model(Path(file))
 
+    def edit_in_studio(self):
+        from visual_editor import Studio
+        editor = Studio(demo=False)
+        if self.project:
+            editor.open_path(self.source)
+        else:
+            editor.import_model(self.preview)
+            if editor.doc.items:
+                editor.doc.items[0]["name"] = self.source.stem[:120]
+        camera = {k: self.scene.property(k) for k in portable.CAMERA}
+        camera["yaw"] %= 360
+        editor.doc.data["camera"] = camera
+        editor.refresh()
+        self.present_editor(editor)
+
+    def present_editor(self, editor):
+        if not hasattr(self, "editors"):
+            self.editors = set()
+        self.editors.add(editor)
+        editor.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        editor.destroyed.connect(lambda: self.editors.discard(editor))
+        editor.show()
+
     def open_model(self, path, saved=False):
         if self.worker:
+            return
+        if Path(path).suffix.lower() == ".atelier" and scene_store.is_scene(Path(path)):
+            from visual_editor import Studio
+            self.present_editor(Studio(path))
             return
         self.reset()
         self.saved = saved
@@ -294,6 +325,7 @@ class Models(QDialog):
             self.deadline.stop()
             self.controls.show()
             self.details.setVisible(bool(self.project))
+            self.edit.show()
             self.export.show()
             self.save.setVisible(not self.saved)
             self.cancel.setVisible(not self.saved)
@@ -317,6 +349,7 @@ class Models(QDialog):
     def fail(self, message):
         self.deadline.stop()
         self.stack.setCurrentIndex(0)
+        self.edit.hide()
         self.export.hide()
         self.details.hide()
         self.placeholder.setText(message)
@@ -403,6 +436,12 @@ def main():
     translation = QTranslator()
     if code == "fr" and translation.load("qtbase_fr", QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)):
         qt.installTranslator(translation)
+    if (len(sys.argv) > 2 and sys.argv[2].lower().endswith(".atelier")
+            and scene_store.is_scene(Path(sys.argv[2]))):
+        from visual_editor import Studio
+        editor = Studio(sys.argv[2])
+        editor.show()
+        return qt.exec()
     viewer = Models()
     viewer.show()
     if len(sys.argv) > 2:

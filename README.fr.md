@@ -4,15 +4,21 @@ Gestionnaire de thèmes Qt 6 et tableau de bord système pour Conky sous Debian 
 
 ## Installation
 
-Téléchargez le [paquet Debian](packages/conky-atelier_1.2.7-1_all.deb), puis exécutez cette commande depuis le dossier de téléchargement.
+Téléchargez le [paquet Debian](packages/conky-atelier_1.2.8-1_all.deb), puis exécutez cette commande depuis le dossier de téléchargement.
 
 ```sh
-sudo apt install ./conky-atelier_1.2.7-1_all.deb
+sudo apt install ./conky-atelier_1.2.8-1_all.deb
 ```
 
 Ouvrez **Conky Atelier** depuis le menu des applications. Le gestionnaire démarre aussi à l’ouverture de session et reste accessible depuis son icône dans le panneau. Au premier lancement, il ajoute six thèmes officiels à la bibliothèque. **Réglages → Langue** permet de choisir le français, l’anglais ou la langue du système.
 
 En cas de mise à jour, quittez le gestionnaire depuis son icône puis relancez-le. La version 1.2 conserve les imports, les placements et la sélection de démarrage. Le tableau de bord 1.1.1 d’origine devient Canopée. Si vous avez modifié ses scripts ou sa configuration, il reste dans la bibliothèque à côté des six thèmes officiels.
+
+## Studio 3D · Nouveauté de la 1.2.8
+
+Choisissez **Studio 3D** pour modifier la planète de démonstration ou **Fichier → Nouvelle scène** pour partir de zéro. Ajoutez des formes, des fichiers GLB ou glTF, des lumières et des widgets. Sélectionnez un calque, choisissez **Déplacer**, **Tourner** ou **Échelle** et faites glisser une poignée colorée. Le panneau de droite permet d’affiner les valeurs et de changer les matériaux.
+
+**Tester sur le bureau** ouvre un aperçu temporaire. Appuyez sur **Échap** pour revenir au Studio. L’horloge et la date suivent le système. Les jauges, barres, compteurs et graphiques affichent les valeurs saisies à la main. Le Studio enregistre des projets multi-objets `.atelier` v2 qui nécessitent la 1.2.8. Pour reprendre un projet v1, ouvrez-le dans le Studio et enregistrez une nouvelle copie. Consultez le [guide du Studio 3D](docs/studio-1.2.8.md).
 
 ## Projets portables · Nouveauté de la 1.2.7
 
@@ -27,7 +33,7 @@ Sur un autre poste, ouvrez le fichier par double-clic, par glisser-déposer ou v
 3. Faites glisser avec le bouton gauche pour tourner autour du modèle ou avec le bouton droit pour déplacer la vue. Utilisez la molette ou les boutons **−** et **+** pour zoomer. **Recadrer** ou un double-clic rétablit la vue initiale.
 4. Cliquez sur **Ajouter à la bibliothèque**. Atelier regroupe la géométrie et les textures dans un GLB autonome sous `$XDG_DATA_HOME/conky-atelier/models` (par défaut `~/.local/share/conky-atelier/models`). Les doublons sont numérotés. La suppression porte uniquement sur la copie locale.
 
-L’aperçu indique le poids du fichier et de ses ressources, le nombre de triangles des maillages et les animations déclarées. L’import conserve le thème actif. Les modèles restent séparés des thèmes jusqu’à la création du Studio 3D.
+L’aperçu indique le poids du fichier et de ses ressources, le nombre de triangles des maillages et les animations déclarées. L’import conserve le thème actif. Choisissez **Modifier dans le Studio** pour composer une scène à partir du modèle et du cadrage courant.
 
 Utilisez des fichiers de confiance. La visionneuse s’exécute dans un processus distinct avec vos droits. L’import accepte les maillages triangulés glTF 2.0, les ressources intégrées et les chemins relatifs locaux. Les URL distantes et les extensions obligatoires inconnues sont refusées. Pour les fichiers compressés avec Draco ou Meshopt, exportez une version sans compression. Les plafonds initiaux sont de 128 Mio, deux millions de triangles et 32 mégapixels de textures cumulés.
 

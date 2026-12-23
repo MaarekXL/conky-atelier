@@ -93,7 +93,7 @@ class Window(QMainWindow):
         self.setAcceptDrops(True)
         self.setWindowTitle("Conky Atelier")
         self.setWindowIcon(QIcon(ICON))
-        self.resize(940, 650)
+        self.resize(1070, 650)
         outer = QWidget()
         self.setCentralWidget(outer)
         layout = QVBoxLayout(outer)
@@ -105,6 +105,7 @@ class Window(QMainWindow):
         header.addStretch()
         self.profile_menu = QMenu(self)
         self.profile_button = menu_button(tr("Profiles"), self.profile_menu)
+        header.addWidget(button("Studio 3D", lambda: self.models("--studio")))
         header.addWidget(button(tr("3D models"), lambda: self.models()))
         header.addWidget(self.profile_button)
         header.addWidget(button(tr("Settings"), self.settings))
@@ -421,9 +422,10 @@ class Window(QMainWindow):
         self.refresh(selected)
 
     def models(self, source=None):
-        viewer = Path(__file__).resolve().with_name("model_viewer.py")
+        editor = source == "--studio"
+        viewer = Path(__file__).resolve().with_name("visual_editor.py" if editor else "model_viewer.py")
         args = [str(viewer), language.current]
-        if source:
+        if source and not editor:
             args.append(str(source))
         started, _ = QProcess.startDetached("/usr/bin/python3", args)
         if not started:

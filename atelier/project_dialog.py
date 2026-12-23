@@ -19,7 +19,9 @@ class ProjectDialog(QDialog):
         self.setWindowTitle(tr("Project details") if readonly else tr("Export .atelier"))
         self.resize(750, 470)
         project = viewer.project if readonly else (viewer.exported or viewer.project)
-        self.frame = viewer.canvas.grabFramebuffer()
+        studio = hasattr(viewer.canvas, "picture")
+        if not readonly:
+            self.frame = viewer.canvas.picture() if studio else viewer.canvas.grabFramebuffer()
         layout = QVBoxLayout(self)
         layout.setContentsMargins(22, 18, 22, 18)
         title = QLabel(self.windowTitle())
@@ -38,7 +40,8 @@ class ProjectDialog(QDialog):
         picture.setPixmap(pix.scaled(260, 230, Qt.AspectRatioMode.KeepAspectRatio,
                                      Qt.TransformationMode.SmoothTransformation))
         side.addWidget(picture)
-        hint = QLabel(tr("One embedded model, camera settings and a preview."))
+        hint = QLabel(tr("Scene, layers, assets and camera settings.") if studio else
+                      tr("One embedded model, camera settings and a preview."))
         hint.setWordWrap(True)
         hint.setObjectName("muted")
         hint.setMaximumWidth(260)

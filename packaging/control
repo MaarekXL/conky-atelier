@@ -1,5 +1,5 @@
 Package: conky-atelier
-Version: 1.2.7-1
+Version: 1.2.8-1
 Architecture: all
 Section: x11
 Priority: optional
@@ -12,6 +12,7 @@ Depends: python3 (>= 3.11), python3-pyqt6, python3-pyqt6.qtquick, python3-pyqt6.
 Homepage: https://github.com/MaarekXL/conky-dashboard
 Description: Qt 6 manager for Conky desktop themes
  Import, place and switch Conky themes in an X11 session.
- Preview local GLB and glTF 2.0 models and share portable .atelier projects.
+ Build 3D scenes visually with primitives, local GLB and glTF 2.0
+ models, materials and widgets. Share portable .atelier projects.
  Includes desktop profiles, six customizable dashboards with
  English and French interfaces.

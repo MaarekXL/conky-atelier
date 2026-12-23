@@ -52,10 +52,13 @@ def select(files):
         if path in {"atelier/Reactor.qml", "atelier/plasma.vert", "atelier/plasma.frag",
                     "atelier/reactor.py"}:
             patterns.add("test_reactor.py")
+        elif path in {"atelier/Studio.qml", "atelier/scene_actions.py", "atelier/visual_editor.py",
+                      "atelier/scene_store.py"}:
+            patterns.add("test_visual_editor.py")
         elif path in {"atelier/ModelView.qml", "atelier/model_import.py", "atelier/model_viewer.py"}:
-            patterns.update(("test_models.py", "test_portable.py"))
+            patterns.update(("test_models.py", "test_portable.py", "test_visual_editor.py"))
         elif path in {"atelier/project_dialog.py", "atelier/portable.py"}:
-            patterns.add("test_portable.py")
+            patterns.update(("test_portable.py", "test_visual_editor.py"))
         elif path in {"conky.conf", "dashboard.lua", "materiel.lua"}:
             patterns.add("test_studio.py")
         elif re.fullmatch(r"tests/test_\w+\.py", path) and (ROOT / path).is_file():
@@ -218,8 +221,10 @@ def run(args):
                 data["images"] = sorted(p.name for p in out.glob("*.png"))
                 data["projects"] = sorted(p.name for p in out.glob("*.atelier"))
                 required = {"Éditeur.png", "Bibliothèque.png", "Modèles 3D.png",
-                            "Export Atelier.png", "Import Atelier.png", "Projet Atelier.png"}
-                if not required.issubset(data["images"]) or "Turbine.atelier" not in data["projects"]:
+                            "Export Atelier.png", "Import Atelier.png", "Projet Atelier.png",
+                            "Studio 3D.png", "Studio Turbine.png", "Test bureau.png"}
+                projects = {"Turbine.atelier", "Orbite.atelier", "Turbine-Studio.atelier"}
+                if not required.issubset(data["images"]) or not projects.issubset(data["projects"]):
                     raise ValueError("Captures incomplètes.")
         if data["fingerprint"] != fingerprint():
             raise ValueError("Fichiers modifiés pendant le contrôle, relancez-le.")

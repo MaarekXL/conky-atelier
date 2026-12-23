@@ -1,4 +1,5 @@
 """Exercise real previews in an isolated X server, without desktop activation."""
+from copy import deepcopy
 import os
 from pathlib import Path
 import sys
@@ -14,6 +15,7 @@ import language
 import library
 import studio
 from model_viewer import Models
+from visual_editor import Canvas, Studio
 from project_dialog import ProjectDialog
 from model_fixtures import fixtures
 
@@ -109,6 +111,66 @@ def capture_models(out):
             viewer.reject()
 
 
+def capture_studio(out):
+    def ready(canvas):
+        deadline = time.monotonic() + 8
+        while not canvas.panel.modelsReady() and time.monotonic() < deadline:
+            QTest.qWait(20)
+        QTest.qWait(180)
+        frame = canvas.picture()
+        colors = {frame.pixel(x, y) for x in range(0, frame.width(), 4)
+                  for y in range(0, frame.height(), 4)}
+        if len(colors) < 300:
+            raise ValueError("Rendu Studio incomplet")
+
+    editor = Studio()
+    try:
+        editor.show()
+        ready(editor.canvas)
+        editor.save_to(out / "Orbite.atelier")
+        QTest.qWait(80)
+        save(editor.grab(), out / "Studio 3D.png")
+        editor.new(False)
+        with tempfile.TemporaryDirectory() as work:
+            source = fixtures(Path(work))
+            editor.import_model(source / "Turbine.glb")
+            for key, value in (("sx", .74), ("sy", .74), ("sz", .74), ("x", -36), ("ry", -20)):
+                editor.change(key, value)
+            editor.add("Light", x=60, y=80, power=3)
+            editor.add("Gauge", x=58, z=0, value=76, text=" %", color="#63ead9")
+            editor.add("Text", x=58, z=0, y=40, text="C H A R G E", sy=.6, sx=.65)
+            editor.add("Chart", x=58, y=-44, z=0, sx=.75, color="#8adfcf")
+            editor.add("Text", x=0, y=84, z=0, text="T U R B I N E   /   0 2", sx=.78, sy=.78)
+            editor.add("Bar", x=0, y=-84, z=0, sx=2.2, sy=.55, value=76, color="#ffc666")
+            expected = deepcopy(editor.doc.data)
+            editor.history(False)
+            if len(editor.doc.items) != 6:
+                raise ValueError("Échec de l’annulation")
+            editor.history(True)
+            ready(editor.canvas)
+            path = out / "Turbine-Studio.atelier"
+            editor.save_to(path)
+            editor.new(False)
+        editor.open_path(path)
+        if expected != editor.doc.data:
+            raise ValueError("Scène modifiée après réouverture")
+        editor.doc.select([0])
+        editor.refresh()
+        ready(editor.canvas)
+        save(editor.grab(), out / "Studio Turbine.png")
+        editor.test_desktop()
+        ready(editor.preview.findChild(Canvas))
+        save(editor.preview.grab(), out / "Test bureau.png")
+        editor.preview.reject()
+        if not editor.isVisible():
+            raise ValueError("Le Studio ne s’est pas rouvert")
+    finally:
+        if editor.preview:
+            editor.preview.reject()
+        editor.saved = deepcopy(editor.doc.data)
+        editor.close()
+
+
 def capture(out):
     if os.environ.get("ATELIER_HARNESS") != "1":
         sys.exit("Utilisez ./harness render")
@@ -143,6 +205,7 @@ def capture(out):
         window.tray.hide()
         window.hide()
     capture_models(out)
+    capture_studio(out)
 
 
 if __name__ == "__main__":

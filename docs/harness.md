@@ -11,7 +11,7 @@ Depuis la racine du dépôt sous Debian 13, lancer `./harness`. Cette commande e
 | Inclure les commits d’une branche | `./harness test --changed --base origin/main` | Compare les fichiers actuels à l’ancêtre commun avec la référence locale indiquée. |
 | Reproduire un cas | `./harness test -k failed_activation` | Filtre les noms des tests. |
 | Vérifier toutes les sources | `./harness test` | Découvre les fichiers `tests/test_*.py`. |
-| Inspecter le rendu | `./harness render` | Enregistre les six thèmes, la bibliothèque, l’éditeur de Reactor et la visionneuse 3D en PNG. Génère aussi `Turbine.atelier` et les captures d’export, d’import et de réouverture. |
+| Inspecter le rendu | `./harness render` | Enregistre les six thèmes, la bibliothèque, l’éditeur de Reactor et la visionneuse 3D en PNG. Génère aussi `Turbine.atelier` (v1), `Orbite.atelier` et `Turbine-Studio.atelier` (v2), avec les captures de partage, du Studio et du test bureau. |
 | Préparer les essais 3D | `./harness fixtures` | Génère quatre cas d’import indépendants dans un nouveau dossier. |
 | Valider une modification | `./harness check` | Construit et extrait le paquet dans un répertoire temporaire, puis teste et capture cette copie. |
 | Reproduire le contrôle GitHub Actions | `./packaging/check-deb.sh` | Installe le paquet dans Debian 13 sous Docker, exécute `./harness installed` et compare le SHA-256 au paquet versionné. |
@@ -58,3 +58,10 @@ Utiliser `./harness test -k test_portable` pour contrôler le [format .atelier v
 Chaque exécution utilise un dossier personnel temporaire, des répertoires XDG privés, une adresse de bus de session inactive, Xvfb et le rendu logiciel. Le contrôle visuel vérifie les dimensions et la présence de couleurs variées. Les captures permettent de relire la composition. Les tests de bascule simulent les services de session.
 
 Cette isolation protège le bureau pendant les tests habituels. Le code lancé conserve les droits du compte courant. Utiliser des entrées maîtrisées. Un essai sur matériel réel reste nécessaire pour évaluer la fluidité 3D, la consommation et l’intégration à la session X11.
+
+
+## Studio 3D · 1.2.8
+
+Exécuter `./harness test -k test_visual_editor` pour les gestes Qt, la sélection, les groupes, les matériaux, les limites, la reprise des projets v1 et l’enregistrement v2. Le test de transfert supprime les fichiers d’origine avant la réouverture. Le test d’aperçu vérifie le retour à l’éditeur avec Échap et l’absence d’appel aux services de thèmes.
+
+Avec `./harness check`, contrôler les 15 captures et les trois projets produits dans le dossier du rapport. Dans `Studio 3D.png`, vérifier les anneaux et les poignées de la planète. Dans `Studio Turbine.png`, vérifier le modèle, la jauge et le graphique après annulation, rétablissement, sauvegarde et réouverture sans les sources. Dans `Test bureau.png`, vérifier que la grille, la lumière de repérage et les poignées sont masquées.
