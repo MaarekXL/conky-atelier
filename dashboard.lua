@@ -10,6 +10,42 @@ local ink = {
     paper = 0xF2F5EB, muted = 0xAAB8A5, accent = 0xC8FB73,
     warm = 0xFFC980,
 }
+local function setting(name)
+    return os.getenv('CONKY_ATELIER_' .. name)
+end
+
+local preview = setting('PREVIEW')
+local face = setting('FACE') or 'dial'
+local font = setting('FONT') or 'Cantarell'
+local opacity = (tonumber(setting('OPACITY')) or 98) / 100
+height = tonumber(setting('HEIGHT')) or height
+local offsets = {}
+for offset in (setting('OFFSETS') or '0,258,341,496,610'):gmatch('%-?%d+') do
+    offsets[#offsets + 1] = tonumber(offset)
+end
+
+local function mix(a, b, amount)
+    local result = 0
+    for shift = 0, 16, 8 do
+        local x, y = (a >> shift) & 255, (b >> shift) & 255
+        result = result | (math.floor(x + (y - x) * amount) << shift)
+    end
+    return result
+end
+
+if setting('BACKGROUND') then
+    ink.background = tonumber(setting('BACKGROUND'), 16)
+    ink.accent = tonumber(setting('ACCENT'), 16)
+    ink.paper = tonumber(setting('PAPER'), 16)
+    ink.muted = mix(ink.background, ink.paper, 0.73)
+    ink.edge = mix(ink.background, ink.accent, 0.35)
+    ink.rule = mix(ink.background, ink.paper, 0.18)
+    ink.track = mix(ink.background, ink.paper, 0.21)
+    ink.dial = mix(ink.background, ink.paper, 0.03)
+    ink.halo = mix(ink.background, ink.accent, 0.17)
+    if face == 'day' then ink.warm = 0xAD2524 end
+end
+
 local locale = os.getenv('CONKY_ATELIER_LANGUAGE') or os.getenv('LANGUAGE')
 if not locale or locale == '' then
     locale = os.getenv('LC_ALL') or os.getenv('LC_MESSAGES') or os.getenv('LANG') or 'en'
@@ -63,7 +99,7 @@ local function dot(cr, x, y, radius, shade, alpha)
 end
 
 local function text(cr, value, x, y, options)
-    cairo_select_font_face(cr, options.font or 'Cantarell', CAIRO_FONT_SLANT_NORMAL,
+    cairo_select_font_face(cr, options.font or font, CAIRO_FONT_SLANT_NORMAL,
         options.bold and CAIRO_FONT_WEIGHT_BOLD or CAIRO_FONT_WEIGHT_NORMAL)
     cairo_set_font_size(cr, options.size)
     color(cr, options.color or ink.paper)
@@ -118,11 +154,11 @@ local function frame(cr)
     cairo_line_to(cr, 21.5, height - 0.5)
     cairo_line_to(cr, 0.5, height - 21.5)
     cairo_close_path(cr)
-    color(cr, ink.background, 0.98)
+    color(cr, ink.background, opacity)
     cairo_fill_preserve(cr)
 
     local glow = cairo_pattern_create_radial(width / 2, 147, 26, width / 2, 147, 182)
-    cairo_pattern_add_color_stop_rgba(glow, 0, rgba(ink.halo, 0.85))
+    cairo_pattern_add_color_stop_rgba(glow, 0, rgba(ink.halo, 0.85 * opacity))
     cairo_pattern_add_color_stop_rgba(glow, 1, rgba(ink.halo, 0))
     cairo_set_source(cr, glow)
     cairo_fill_preserve(cr)
@@ -137,6 +173,11 @@ local function frame(cr)
 end
 
 local function segments(cr, x, y, span, count, value, shade)
+    if face == 'day' or face == 'orbit' then
+        rect(cr, x, y, span, 5, ink.track)
+        rect(cr, x, y, span * math.min(100, math.max(0, value or 0)) / 100, 5, shade)
+        return
+    end
     local gap = 3
     local segment = (span - (count - 1) * gap) / count
     local lit = math.min(100, math.max(0, value or 0)) * count / 100
@@ -148,7 +189,9 @@ local function segments(cr, x, y, span, count, value, shade)
     end
 end
 
+local demo = {mem='5.2GiB', memmax='16GiB', memperc='33', ['wireless_link_qual_perc wlan0']='87'}
 local function metric(expression)
+    if preview then return demo[expression] or '' end
     return conky_parse('${' .. expression .. '}'):match('^%s*(.-)%s*$')
 end
 
@@ -172,11 +215,43 @@ local function format_bytes(value, suffix)
 end
 
 local function draw_clock(cr)
-    local now = os.date('*t')
+    local now = preview and {hour=10, min=8, sec=38, day=3, wday=5, month=12, year=2026} or os.date('*t')
     local x, y = width / 2, 152
     label(cr, hardware.model, left, 29, nil, ink.paper, 190)
     label(cr, hardware.distribution, right, 29, 'right', ink.accent, 132)
     divider(cr, 44)
+
+    local time = string.format('%02d:%02d', now.hour, now.min)
+    local date = string.format('%s %d %s %d', weekdays[now.wday], now.day, months[now.month], now.year)
+    if face == 'terminal' then
+        text(cr, '> ' .. time, left, 87, {size=30, color=ink.accent, bold=true})
+        label(cr, date, right, 81, 'right', ink.paper, 175)
+        return
+    elseif face == 'day' then
+        dot(cr, 74, 105, 34, ink.accent)
+        for i = 0, 11 do
+            local angle = i * tau / 12
+            local u, v = math.cos(angle), math.sin(angle)
+            line(cr, 74 + u * 40, 105 + v * 40, 74 + u * 48, 105 + v * 48, ink.accent, 2)
+        end
+        text(cr, time, right, 116, {size=68, bold=true, align='right'})
+        label(cr, date, right, 143, 'right', ink.accent)
+        return
+    elseif face == 'orbit' then
+        for i, part in ipairs({now.sec/60, now.min/60, now.hour/24}) do
+            local radius = 108 - i * 10
+            cairo_set_line_width(cr, 4)
+            color(cr, ink.track)
+            cairo_arc(cr, x, y, radius, 0, tau)
+            cairo_stroke(cr)
+            color(cr, ink.accent, 1.15 - i * 0.17)
+            cairo_arc(cr, x, y, radius, -tau/4, -tau/4 + tau * part)
+            cairo_stroke(cr)
+        end
+        text(cr, time, x, 159, {align='center', size=40, bold=true})
+        text(cr, date, x, 182, {align='center', size=11, color=ink.muted})
+        return
+    end
 
     -- Le cadran de 60 graduations suit les secondes de l'horloge.
     for grid_y = 64, 240, 11 do
@@ -209,11 +284,21 @@ local function draw_clock(cr)
     line(cr, left, y + 0.5, x - 107, y + 0.5, ink.edge, 1, 0.65)
     line(cr, x + 107, y + 0.5, right, y + 0.5, ink.edge, 1, 0.65)
 
-    text(cr, string.format('%02d:%02d', now.hour, now.min), x, 164, {
-        align = 'center', size = 51, bold = true, font = 'Quicksand',
-    })
-    label(cr, string.format('%s %d %s %d', weekdays[now.wday], now.day, months[now.month], now.year),
-        x, 190, 'center')
+    if face == 'hands' then
+        local function hand(part, length, weight, shade)
+            local angle = start + tau * part
+            line(cr, x, y, x + length*math.cos(angle), y + length*math.sin(angle), shade, weight)
+        end
+        hand((now.hour + now.min/60)/12, 45, 5, ink.paper)
+        hand(now.min/60, 67, 3, ink.accent)
+        hand(now.sec/60, 76, 1, ink.muted)
+        dot(cr, x, y, 5, ink.accent)
+        label(cr, time, x, 185, 'center', ink.paper)
+        text(cr, date, x, 201, {align='center', size=10, color=ink.muted})
+    else
+        text(cr, time, x, 164, {align='center', size=48, bold=true})
+        text(cr, date, x, 190, {align='center', size=11, color=ink.muted})
+    end
 end
 
 local function battery_detail(power)
@@ -244,7 +329,7 @@ local function draw_battery(cr)
     local capacity, detail, shade = battery_detail(power)
     divider(cr, 258)
     label(cr, caption('BATTERY', 'BATTERIE'), left, 280)
-    text(cr, detail, left, 302, {size = 14})
+    text(cr, detail, left, 302, {size = 14, max_width = 220})
     text(cr, percent(capacity), right, 303, {size = 31, color = shade, align = 'right', bold = true})
     segments(cr, left, 317, right - left, 34, capacity, shade)
 end
@@ -313,7 +398,7 @@ local function draw_usage(cr, title, detail, value, x, span)
     label(cr, title, x, 521)
     text(cr, percent(value), x, 553, {size = 27, bold = true})
     segments(cr, x, 565, span, 13, value, ink.accent)
-    text(cr, detail, x, 591, {size = 12, color = ink.muted})
+    text(cr, detail, x, 591, {size = font == 'DejaVu Sans Mono' and 9 or 12, color = ink.muted, max_width = span + 5})
 end
 
 local function draw_resources(cr)
@@ -350,6 +435,40 @@ local function draw_network(cr)
     text(cr, format_bytes(network and network.up, '/s'), right - 150, 679, {size = 21, bold = true})
 end
 
+local function paint(cr, cpu)
+    frame(cr)
+    local function section(index, original, draw)
+        local y = offsets[index]
+        if y and y >= 0 then
+            cairo_save(cr)
+            cairo_translate(cr, 0, y - original)
+            draw(cr, cpu)
+            cairo_restore(cr)
+        end
+    end
+    section(1, 0, draw_clock)
+    section(2, 258, draw_battery)
+    section(3, 341, draw_processor)
+    section(4, 496, draw_resources)
+    section(5, 610, draw_network)
+end
+
+-- The editor runs only this packaged renderer, never an imported theme.
+function conky_preview()
+    hardware = {model='Conky Atelier', distribution='Debian 13'}
+    power = {capacity=78, status='Discharging'}
+    network = {name='wlan0', wifi=true, down=2380000, up=460000}
+    storage = {total=512*2^30, available=312*2^30, percent=39}
+    temperature = 46
+    history = {8,12,10,12,16,14,19,30,27,17,14,12,10,16,23,18,14,16,31,37,29,25,19,18,21,24}
+    local surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, width, height)
+    local cr = cairo_create(surface)
+    paint(cr, 24)
+    cairo_surface_write_to_png(surface, preview)
+    cairo_destroy(cr)
+    cairo_surface_destroy(surface)
+end
+
 function conky_draw_dashboard(scale, ac_interval, battery_interval)
     local window = conky_window
     if not window then return end
@@ -358,8 +477,10 @@ function conky_draw_dashboard(scale, ac_interval, battery_interval)
     local cpu = tonumber(metric('cpu'))
     if not power or updates ~= last_update then
         last_update = updates
-        power, network, storage = hardware.power(), hardware.network(), hardware.storage()
-        temperature, temperature_kind = hardware.temperature()
+        power = hardware.power()
+        if offsets[5] >= 0 then network = hardware.network() end
+        if offsets[4] >= 0 then storage = hardware.storage() end
+        if offsets[3] >= 0 then temperature, temperature_kind = hardware.temperature() end
         local interval = tonumber(power.status == 'Discharging' and battery_interval or ac_interval)
         if interval and refresh_interval ~= interval then
             refresh_interval = interval
@@ -376,12 +497,7 @@ function conky_draw_dashboard(scale, ac_interval, battery_interval)
     local cr = cairo_create(surface)
     local factor = tonumber(scale) or 1
     cairo_scale(cr, factor, factor)
-    frame(cr)
-    draw_clock(cr)
-    draw_battery(cr)
-    draw_processor(cr, cpu)
-    draw_resources(cr)
-    draw_network(cr)
+    paint(cr, cpu)
     cairo_destroy(cr)
     cairo_surface_destroy(surface)
 end
