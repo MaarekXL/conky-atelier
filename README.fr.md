@@ -4,17 +4,25 @@ Gestionnaire de thèmes Qt 6 et tableau de bord système pour Conky sous Debian 
 
 ## Installation
 
-Téléchargez le [paquet Debian](packages/conky-atelier_1.2.1-1_all.deb), puis exécutez cette commande depuis le dossier de téléchargement.
+Téléchargez le [paquet Debian](packages/conky-atelier_1.2.5-1_all.deb), puis exécutez cette commande depuis le dossier de téléchargement.
 
 ```sh
-sudo apt install ./conky-atelier_1.2.1-1_all.deb
+sudo apt install ./conky-atelier_1.2.5-1_all.deb
 ```
 
-Ouvrez **Conky Atelier** depuis le menu des applications. Le gestionnaire démarre aussi à l’ouverture de session et reste accessible depuis son icône dans le panneau. Au premier lancement, il ajoute cinq thèmes officiels à la bibliothèque. **Réglages → Langue** permet de choisir le français, l’anglais ou la langue du système.
+Ouvrez **Conky Atelier** depuis le menu des applications. Le gestionnaire démarre aussi à l’ouverture de session et reste accessible depuis son icône dans le panneau. Au premier lancement, il ajoute six thèmes officiels à la bibliothèque. **Réglages → Langue** permet de choisir le français, l’anglais ou la langue du système.
 
-En cas de mise à jour, quittez le gestionnaire depuis son icône puis relancez-le. La version 1.2 conserve les imports, les placements et la sélection de démarrage. Le tableau de bord 1.1.1 d’origine devient Canopée. Si vous avez modifié ses scripts ou sa configuration, il reste dans la bibliothèque à côté des cinq thèmes officiels.
+En cas de mise à jour, quittez le gestionnaire depuis son icône puis relancez-le. La version 1.2 conserve les imports, les placements et la sélection de démarrage. Le tableau de bord 1.1.1 d’origine devient Canopée. Si vous avez modifié ses scripts ou sa configuration, il reste dans la bibliothèque à côté des six thèmes officiels.
 
-## Personnaliser un thème
+## Reactor 3D · Nouveauté de la 1.2.5
+
+Choisissez **Reactor 3D → Activer**. Les trois anneaux accélèrent et le noyau lumineux réagit à la charge CPU. Le tableau de bord affiche aussi l’heure, l’historique du processeur, la mémoire et le niveau de batterie lorsqu’il est disponible.
+
+Dans **Personnaliser**, choisissez les couleurs, la police, la taille et l’opacité. Vous pouvez masquer les particules, choisir une image fixe ou régler la cadence de 10 à 60 images par seconde. La cadence par défaut est de 24 images/s, limitée à 10 sur batterie. Les intervalles en secondes règlent la collecte des mesures. L’aperçu est une image fixe avec des données d’exemple.
+
+Le rendu Qt Quick 3D nécessite un pilote graphique compatible. Le gestionnaire attend la première image du processus 3D avant de valider l’activation. Les profils et le placement fonctionnent comme pour les thèmes classiques. La mise à jour conserve votre thème actuel. La scène intégrée se trouve dans `atelier/Reactor.qml` et utilise les mesures locales de Linux.
+
+## Personnaliser un thème classique
 
 Choisissez **Canopée** (cadran vert), **Boréal** (aiguilles), **Solaire** (fond clair), **Nébuleuse** (anneaux) ou **Carbone** (terminal). Cliquez sur **Personnaliser** pour régler les trois couleurs, la police, la taille, l’opacité du fond et les intervalles sur secteur et sur batterie. Cochez les sections à afficher. Le panneau se redimensionne automatiquement.
 
@@ -46,6 +54,6 @@ Si Forge télécharge `weather.sh` séparément, décompressez le ZIP, placez le
 
 À la racine du dépôt sous Debian, exécutez `./packaging/build-deb.sh`. Le paquet indépendant de l’architecture est créé dans `packages/`. Le tableau de bord autonome se configure dans `conky.conf`. Les paramètres `scale`, `gap_x`, `gap_y`, `ac_interval` et `battery_interval` règlent la taille, la position et la fréquence d’actualisation.
 
-Exécutez les tests de régression avec `PYTHONPATH=atelier /usr/bin/python3 -m unittest discover -s tests`.
+Pour vérifier la construction et le rendu 3D dans Debian 13, exécutez `./packaging/check-deb.sh` avec Docker. Pour les tests locaux, installez les dépendances du paquet ainsi que Xvfb et xauth, puis lancez `PYTHONPATH=atelier QT_QPA_PLATFORM=xcb xvfb-run -a /usr/bin/python3 -m unittest discover -s tests`.
 
 ![Tableau de bord Conky](apercu-conky.png)

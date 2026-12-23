@@ -55,7 +55,10 @@ class Preview(QWidget):
         self.process.setProcessEnvironment(env)
         self.running = self.pending
         self.timeout.start(4000)
-        self.process.start("/usr/bin/conky", ["-c", str(studio.DASHBOARD / "conky.conf")])
+        if "CONKY_ATELIER_REACTOR" in self.running:
+            self.process.start("/usr/bin/python3", [str(studio.RENDERER)])
+        else:
+            self.process.start("/usr/bin/conky", ["-c", str(studio.DASHBOARD / "conky.conf")])
 
     def failed(self, error):
         if error == QProcess.ProcessError.FailedToStart:
@@ -106,6 +109,7 @@ class Editor(QDialog):
     def __init__(self, theme, parent):
         super().__init__(parent)
         self.theme = deepcopy(theme)
+        self.reactor = theme["design"] == studio.REACTOR
         self.setWindowTitle(tr("Customize") + " · " + theme["name"])
         self.resize(790, 594)
         outer = QVBoxLayout(self)
@@ -138,16 +142,30 @@ class Editor(QDialog):
             spin.valueChanged.connect(self.changed)
             form.addRow(tr(label), spin)
             self.spins[key] = spin
-        column.addSpacing(6)
-        column.addWidget(QLabel(tr("Visible sections")))
-        grid = QGridLayout()
-        column.addLayout(grid)
         self.checks = {}
-        for i, block in enumerate(studio.BLOCKS):
-            check = QCheckBox(tr(block))
-            check.toggled.connect(self.changed)
-            grid.addWidget(check, i // 2, i % 2)
-            self.checks[block] = check
+        if self.reactor:
+            self.rates = QComboBox()
+            for fps in studio.FRAME_RATES:
+                self.rates.addItem(f"{fps} FPS" if fps else tr("Still"), fps)
+            self.rates.currentIndexChanged.connect(self.changed)
+            form.addRow(tr("Animation"), self.rates)
+            self.particles = QCheckBox(tr("Orbital particles"))
+            self.particles.toggled.connect(self.changed)
+            column.addWidget(self.particles)
+            hint = QLabel(tr("On battery, animation is limited to 10 FPS."))
+            hint.setObjectName("muted")
+            hint.setWordWrap(True)
+            column.addWidget(hint)
+        else:
+            column.addSpacing(6)
+            column.addWidget(QLabel(tr("Visible sections")))
+            grid = QGridLayout()
+            column.addLayout(grid)
+            for i, block in enumerate(studio.BLOCKS):
+                check = QCheckBox(tr(block))
+                check.toggled.connect(self.changed)
+                grid.addWidget(check, i // 2, i % 2)
+                self.checks[block] = check
         column.addStretch()
         reset = QPushButton(tr("Restore original design"))
         reset.clicked.connect(lambda: self.populate(studio.defaults(theme["design"])))
@@ -180,6 +198,9 @@ class Editor(QDialog):
         self.fonts.setCurrentText(style["font"])
         for key, spin in self.spins.items():
             spin.setValue(style[key])
+        if self.reactor:
+            self.rates.setCurrentIndex(self.rates.findData(style["fps"]))
+            self.particles.setChecked(style["particles"])
         for block, check in self.checks.items():
             check.setChecked(block in style["blocks"])
         self.loading = False
@@ -191,14 +212,17 @@ class Editor(QDialog):
         style = self.theme["style"]
         style["font"] = self.fonts.currentText()
         style.update({key: spin.value() for key, spin in self.spins.items()})
-        style["blocks"] = [block for block, check in self.checks.items() if check.isChecked()]
+        if self.reactor:
+            style.update(fps=self.rates.currentData(), particles=self.particles.isChecked())
+        else:
+            style["blocks"] = [block for block, check in self.checks.items() if check.isChecked()]
         for key, button in self.colors.items():
             value = "#" + style[key]
             ink = "#10191a" if QColor(value).lightness() > 130 else "#ffffff"
             button.setText(value)
             button.setStyleSheet(f"background: {value}; color: {ink};")
-        self.buttons.button(QDialogButtonBox.StandardButton.Save).setEnabled(bool(style["blocks"]))
-        if not style["blocks"]:
+        self.buttons.button(QDialogButtonBox.StandardButton.Save).setEnabled(self.reactor or bool(style["blocks"]))
+        if not self.reactor and not style["blocks"]:
             self.caption.setText(tr("Select at least one section."))
             self.preview.setPixmap(QPixmap())
             return

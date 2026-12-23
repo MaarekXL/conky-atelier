@@ -26,7 +26,7 @@ MAX_FILES = 12000
 def load():
     fresh = not STATE.exists()
     state = dict(themes={}, active=[], fixed=[], mode="last") if fresh else json.loads(STATE.read_text())
-    if state.get("version", 1) < 2:
+    if state.get("version", 1) < 3:
         language.select(state.get("language", "system"))
         studio.migrate(state, SKINS, fresh)
         save(state)
@@ -227,7 +227,16 @@ def start_part(uid, theme, index):
     rel = theme["configs"][index]
     cfg = (studio.DASHBOARD if theme.get("design") else SKINS / uid) / rel
     args = ["/usr/bin/conky", "--config", str(cfg)]
-    if place := theme["placements"].get(rel):
+    extra = []
+    place = theme["placements"].get(rel)
+    if theme.get("design") == studio.REACTOR:
+        cfg = studio.RENDERER
+        args = ["/usr/bin/python3", str(cfg)]
+        # systemd-run waits for the first frame before the desktop is saved.
+        extra = ["--property=Type=notify", "--property=TimeoutStartSec=10"]
+        if place:
+            extra.append("--setenv=CONKY_ATELIER_PLACEMENT=" + json.dumps(place))
+    elif place:
         args += ["-a", place[0], "-x", str(place[1]), "-y", str(place[2])]
     args_env = [f"--setenv={key}={os.environ[key]}" for key in ("DISPLAY", "XAUTHORITY", "XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE") if key in os.environ]
     if theme.get("design"):
@@ -235,7 +244,7 @@ def start_part(uid, theme, index):
     elif theme.get("bundled"):
         args_env.append("--setenv=CONKY_ATELIER_LANGUAGE=" + language.current)
     run("systemd-run", "--user", "--collect", "--quiet", "--expand-environment=no", "--property=ExitType=cgroup",
-        "--unit", unit(uid, index), "--working-directory", str(cfg.parent), *args_env, "--", *args)
+        "--unit", unit(uid, index), "--working-directory", str(cfg.parent), *extra, *args_env, "--", *args)
 
 
 def invocation_log(name):

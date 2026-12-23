@@ -1,0 +1,212 @@
+"""Reactor desktop renderer. Only the packaged scene is loaded."""
+import json
+import math
+import os
+from pathlib import Path
+import socket
+import struct
+import sys
+import time
+
+from PyQt6.QtCore import Qt, QTimer, QUrl
+from PyQt6.QtGui import QColor, QVector3D
+from PyQt6.QtQuick import QSGRendererInterface
+from PyQt6.QtQuick3D import QQuick3DGeometry
+from PyQt6.QtQuickWidgets import QQuickWidget
+from PyQt6.QtWidgets import QApplication
+
+import studio
+
+HERE = Path(__file__).resolve().parent
+
+
+class Band(QQuick3DGeometry):
+    """Sweep a bevelled metal cross section over a set of circular arcs."""
+    def __init__(self, radius, width, depth, count=1, fill=1, z=0):
+        super().__init__()
+        w, d = width / 2, depth / 2
+        b = min(w, d) * .38
+        edges = [(w, -d+b), (w, d-b), (w-b, d), (-w+b, d),
+                 (-w, d-b), (-w, -d+b), (-w+b, -d), (w-b, -d)]
+        data = bytearray()
+
+        def vertex(angle, point, normal):
+            c, s = math.cos(angle), math.sin(angle)
+            r = radius + point[0]
+            x, y, h = normal
+            data.extend(struct.pack("6f", r*c, r*s, z+point[1], x*c-y*s, x*s+y*c, h))
+
+        def quad(a, b, c, d, normal):
+            for angle, point in (a, b, c, a, c, d):
+                vertex(angle, point, normal)
+
+        steps = max(3, math.ceil(144 * fill / count))
+        for index in range(count):
+            start = math.tau * index / count
+            step = math.tau * fill / count / steps
+            for a, end in zip(edges, edges[1:] + edges[:1]):
+                x, h = end[1]-a[1], a[0]-end[0]
+                length = math.hypot(x, h)
+                for j in range(steps):
+                    u = start + step*j
+                    quad((u, a), (u+step, a), (u+step, end), (u, end), (x/length, 0, h/length))
+            if fill < 1:
+                for angle, sign in ((start, -1), (start + steps*step, 1)):
+                    for a, end in zip(edges, edges[1:]+edges[:1]):
+                        vertex(angle, (0, 0), (0, sign, 0))
+                        for point in ((a, end) if sign < 0 else (end, a)):
+                            vertex(angle, point, (0, sign, 0))
+        self.setPrimitiveType(self.PrimitiveType.Triangles)
+        self.setStride(24)
+        for offset, semantic in ((0, self.Attribute.Semantic.PositionSemantic),
+                                 (12, self.Attribute.Semantic.NormalSemantic)):
+            self.addAttribute(semantic, offset, self.Attribute.ComponentType.F32Type)
+        self.setVertexData(bytes(data))
+        bound = radius+w
+        self.setBounds(QVector3D(-bound, -bound, z-d), QVector3D(bound, bound, z+d))
+
+
+def position(area, width, height, anchor, dx, dy):
+    vertical, horizontal = anchor.split("_")
+    x = {"left": dx, "middle": (area.width()-width)//2+dx, "right": area.width()-width-dx}
+    y = {"top": dy, "middle": (area.height()-height)//2+dy, "bottom": area.height()-height-dy}
+    return area.x() + x[horizontal], area.y() + y[vertical]
+
+
+def cpu_sample(path=Path("/proc/stat")):
+    with path.open() as stream:
+        values = [int(x) for x in stream.readline().split()[1:9]]
+    return sum(values), values[3] + values[4]
+
+
+def cpu_percent(last, now):
+    total = now[0] - last[0]
+    if total <= 0:
+        return 0
+    return max(0, min(100, round(100 * (1-(now[1]-last[1])/total))))
+
+
+def memory(path=Path("/proc/meminfo")):
+    values = {row.split(":")[0]: int(row.split()[1]) for row in path.read_text().splitlines()
+              if row.startswith(("MemTotal:", "MemAvailable:"))}
+    return round(100 * (1 - values["MemAvailable"]/values["MemTotal"]))
+
+
+def battery(root=Path("/sys/class/power_supply")):
+    for supply in sorted(root.glob("*")):
+        try:
+            if (supply/"type").read_text().strip() == "Battery":
+                return int((supply/"capacity").read_text())
+        except (OSError, ValueError):
+            continue
+    return -1
+
+
+class Reactor(QQuickWidget):
+    def __init__(self, settings, demo=False):
+        super().__init__()
+        self.setClearColor(QColor(Qt.GlobalColor.transparent))
+        self.setResizeMode(QQuickWidget.ResizeMode.SizeRootObjectToView)
+        self.setWindowTitle("Conky Atelier · Reactor 3D")
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.setAttribute(Qt.WidgetAttribute.WA_X11NetWmWindowTypeDesktop)
+        flags = Qt.WindowType
+        self.setWindowFlags(flags.Tool | flags.FramelessWindowHint | flags.WindowStaysOnBottomHint |
+                            flags.WindowTransparentForInput | flags.WindowDoesNotAcceptFocus)
+        self.meshes = {
+            "chassis": Band(132, 13, 14, 12, .94),
+            "ridges": Band(139, 3.5, 15, 48, .72),
+            "edgeRail": Band(140, 1, 16, 12, .5),
+            "rail": Band(122, 2.4, 5),
+            "panels": Band(132, 4, 1.5, 12, .67, 7.3),
+            "stripes": Band(132, 5, 1.5, 96, .33, -7.3),
+            "rotor": Band(100, 8, 10, 8, .91),
+            "coils": Band(100, 2.6, 12, 24, .8),
+            "inner": Band(72, 4, 5, 3, .92),
+            "filament": Band(65, 1.6, 2, 6, .84),
+        }
+        for name, mesh in self.meshes.items():
+            self.rootContext().setContextProperty(name, mesh)
+        self.settings = settings
+        self.resize(382, 566)
+        self.setSource(QUrl.fromLocalFile(str(HERE/"Reactor.qml")))
+        self.panel = self.rootObject()
+        if self.panel is None:
+            raise RuntimeError("\n".join(e.toString() for e in self.errors()))
+        for key, value in settings.items():
+            if not self.panel.setProperty(key, value):
+                raise ValueError(key)
+        self.angle = 0.0
+        self.last = time.monotonic()
+        self.tick = QTimer(self)
+        self.tick.setTimerType(Qt.TimerType.PreciseTimer)
+        self.tick.timeout.connect(self.animate)
+        self.sample = QTimer(self)
+        self.sample.timeout.connect(self.update_stats)
+        if not demo:
+            self.previous = cpu_sample()
+            self.history = []
+            self.update_stats()
+            QTimer.singleShot(400, self.update_stats)
+
+    def update_stats(self):
+        now = cpu_sample()
+        cpu = cpu_percent(self.previous, now)
+        self.previous = now
+        self.history = self.history[-34:] + [cpu]
+        for key, value in (("cpu", cpu), ("ram", memory()), ("charge", battery()),
+                           ("clockText", time.strftime("%H:%M")), ("history", self.history)):
+            self.panel.setProperty(key, value)
+        unplugged = studio.power_source() == "battery"
+        self.sample.start(1000 * self.settings["batteryInterval" if unplugged else "acInterval"])
+        fps = self.settings["fps"]
+        if unplugged:
+            fps = min(fps, 10)
+        if not fps:
+            self.tick.stop()
+        elif self.tick.interval() != round(1000/fps) or not self.tick.isActive():
+            self.tick.start(round(1000/fps))
+
+    def first_frame(self):
+        image = self.grabFramebuffer()
+        api = self.quickWindow().rendererInterface().graphicsApi()
+        if image.isNull() or api in (QSGRendererInterface.GraphicsApi.Software,
+                                     QSGRendererInterface.GraphicsApi.NullRhi):
+            raise RuntimeError("Qt Quick 3D could not render a frame")
+        return image
+
+    def animate(self):
+        now = time.monotonic()
+        speed = 16 + self.panel.property("cpu") * .64
+        self.angle += min(now-self.last, .25) * speed
+        self.last = now
+        self.panel.setProperty("phase", self.angle)
+
+
+def main():
+    app = QApplication(sys.argv)
+    settings = json.loads(os.environ["CONKY_ATELIER_REACTOR"])
+    preview = os.getenv("CONKY_ATELIER_PREVIEW")
+    view = Reactor(settings, demo=bool(preview))
+    if preview:
+        view.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)
+        view.show()
+        QTimer.singleShot(100, app.quit)
+        app.exec()
+        return 0 if view.first_frame().save(preview) else 1
+    scale = int(os.getenv("CONKY_ATELIER_SCALE", 100))
+    view.resize(math.ceil(382*scale/100), math.ceil(566*scale/100))
+    anchor, dx, dy = json.loads(os.getenv("CONKY_ATELIER_PLACEMENT", '["top_right", 32, 32]'))
+    view.move(*position(app.primaryScreen().availableGeometry(), view.width(), view.height(), anchor, dx, dy))
+    view.show()
+    view.first_frame()
+    print(f"Reactor created window ({int(view.winId()):#x})", flush=True)
+    address = os.getenv("NOTIFY_SOCKET")
+    if address:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as sock:
+            sock.sendto(b"READY=1", "\0"+address[1:] if address.startswith("@") else address)
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

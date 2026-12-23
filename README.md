@@ -4,17 +4,25 @@ Qt 6 theme manager and system dashboard for Conky on Debian 13 with X11. [Franç
 
 ## Install
 
-Download the [Debian package](packages/conky-atelier_1.2.1-1_all.deb) and run this command from the download directory.
+Download the [Debian package](packages/conky-atelier_1.2.5-1_all.deb) and run this command from the download directory.
 
 ```sh
-sudo apt install ./conky-atelier_1.2.1-1_all.deb
+sudo apt install ./conky-atelier_1.2.5-1_all.deb
 ```
 
-Open **Conky Atelier** from the applications menu. The manager also starts at sign-in and is available from the system tray. On first use, it adds five official themes to the library. Choose **Settings → Language** for English, French or the desktop language.
+Open **Conky Atelier** from the applications menu. The manager also starts at sign-in and is available from the system tray. On first use, it adds six official themes to the library. Choose **Settings → Language** for English, French or the desktop language.
 
-After upgrading, quit the manager from the system tray and reopen it. Version 1.2 keeps imports, placements and sign-in preferences. The unmodified 1.1.1 dashboard becomes Canopée. If you edited the configuration or scripts, your copy stays in the library alongside the five official themes.
+After upgrading, quit the manager from the system tray and reopen it. Version 1.2 keeps imports, placements and sign-in preferences. The unmodified 1.1.1 dashboard becomes Canopée. If you edited the configuration or scripts, your copy stays in the library alongside the six official themes.
 
-## Customize a theme
+## Reactor 3D · New in 1.2.5
+
+Select **Reactor 3D → Activate**. CPU load controls three spinning rings and a glowing core. The panel also displays the clock, CPU history, memory usage and battery level when available.
+
+Under **Customize**, change the colors, font, size and opacity. Hide the particles, choose a still image or select a frame rate from 10 to 60 FPS. The default is 24 FPS with a 10 FPS cap on battery. Intervals in seconds control data sampling. The preview is a still frame with sample data.
+
+Qt Quick 3D requires a compatible graphics driver. The manager waits for the renderer’s first frame before committing activation. Placement and profiles work as they do for classic themes. Upgrading preserves the current selection. The bundled scene in `atelier/Reactor.qml` uses local Linux system metrics.
+
+## Customize a classic theme
 
 Select **Canopée** (green dial), **Boréal** (analog), **Solaire** (light), **Nébuleuse** (orbital rings) or **Carbone** (terminal). Choose **Customize** to change three colors, font, size, background opacity and refresh intervals on AC and battery power. Select the sections to display. The panel adjusts its height automatically.
 
@@ -46,6 +54,6 @@ If Forge downloads `weather.sh` separately, extract the ZIP, put the script next
 
 From the repository root on Debian, run `./packaging/build-deb.sh`. The resulting architecture-independent package is written to `packages/`. The standalone dashboard configuration is in `conky.conf`. Its `scale`, `gap_x`, `gap_y`, `ac_interval` and `battery_interval` settings control size, position and refresh rate.
 
-Run the regression tests with `PYTHONPATH=atelier /usr/bin/python3 -m unittest discover -s tests`.
+Run `./packaging/check-deb.sh` with Docker to verify packaging and 3D rendering on Debian 13. For local testing, install the package dependencies plus Xvfb and xauth, then run `PYTHONPATH=atelier QT_QPA_PLATFORM=xcb xvfb-run -a /usr/bin/python3 -m unittest discover -s tests`.
 
 ![Conky Dashboard](apercu-conky.png)

@@ -2,6 +2,7 @@
 from copy import deepcopy
 from hashlib import sha256
 from pathlib import Path
+import json
 import re
 import uuid
 
@@ -11,6 +12,10 @@ from language import tr
 DASHBOARD = Path(__file__).resolve().parent / "dashboard"
 if not DASHBOARD.is_dir():
     DASHBOARD = DASHBOARD.parent.parent  # source checkout
+
+REACTOR = "Reactor 3D"
+RENDERER = Path(__file__).resolve().with_name("reactor.py")
+FRAME_RATES = (0, 10, 15, 24, 30, 60)
 
 # Clock face, background, accent, text, clock height.
 DESIGNS = {
@@ -31,6 +36,9 @@ ORIGINAL = {
 
 
 def defaults(design):
+    if design == REACTOR:
+        return dict(background="071218", accent="48EFDC", paper="ECF6F7", font=FONTS[0],
+                    scale=100, opacity=98, ac=1, battery=3, fps=24, particles=True)
     face, background, accent, paper, _ = DESIGNS[design]
     return dict(background=background, accent=accent, paper=paper,
                 font="DejaVu Sans Mono" if face == "terminal" else FONTS[0],
@@ -39,9 +47,8 @@ def defaults(design):
 
 def environment(theme):
     design = theme["design"]
-    face, *_, clock_height = DESIGNS[design]
     style = {**defaults(design), **theme.get("style", {})}
-    env = {"FACE": face, "LANGUAGE": language.current}
+    env = {"LANGUAGE": language.current}
     for key in ("background", "accent", "paper"):
         if not re.fullmatch("[0-9A-Fa-f]{6}", style[key]):
             raise ValueError(tr("Invalid color."))
@@ -51,6 +58,16 @@ def environment(theme):
     env["FONT"] = style["font"]
     for key, (low, high) in RANGES.items():
         env[key.upper()] = str(max(low, min(high, int(style[key]))))
+    if design == REACTOR:
+        settings = dict(accent="#" + env["ACCENT"], background="#" + env["BACKGROUND"],
+                        paper="#" + env["PAPER"], typeface=env["FONT"], french=language.current == "fr",
+                        panelOpacity=int(env["OPACITY"])/100, acInterval=int(env["AC"]),
+                        batteryInterval=int(env["BATTERY"]), particles=bool(style["particles"]),
+                        fps=style["fps"] if style["fps"] in FRAME_RATES else 24)
+        return {"CONKY_ATELIER_FACE": "reactor", "CONKY_ATELIER_HEIGHT": "566",
+                "CONKY_ATELIER_SCALE": env["SCALE"], "CONKY_ATELIER_REACTOR": json.dumps(settings)}
+    face, *_, clock_height = DESIGNS[design]
+    env["FACE"] = face
     # Each block is drawn at its original coordinates with a vertical translation.
     y = 0
     offsets = []
@@ -83,8 +100,17 @@ def with_profile(state, name):
 
 def migrate(state, skins, fresh=False):
     """Register packaged designs once. Never modify a user's local theme files."""
-    if state.get("version", 1) >= 2:
-        return
+    if state.get("version", 1) < 2:
+        migrate_classic(state, skins, fresh)
+    if state.get("version", 1) < 3:
+        if not any(t.get("design") == REACTOR for t in state["themes"].values()):
+            state["themes"][uuid.uuid4().hex] = dict(
+                name=REACTOR, configs=["Reactor.qml"], preview="", placements={},
+                design=REACTOR, bundled=True, style=defaults(REACTOR))
+        state["version"] = 3
+
+
+def migrate_classic(state, skins, fresh):
     themes = state["themes"]
     ids = {}
     for uid, theme in themes.items():

@@ -2,6 +2,10 @@
 import os
 
 FRENCH = {
+    "Still": "Image fixe",
+    "Animation": "Animation",
+    "Orbital particles": "Particules en orbite",
+    "On battery, animation is limited to 10 FPS.": "Sur batterie, l’animation est limitée à 10 images/s.",
     "When unplugged": "Au débranchement",
     "When plugged in": "Au branchement",
     "Keep current desktop": "Conserver le bureau actuel",
