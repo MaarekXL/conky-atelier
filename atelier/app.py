@@ -7,7 +7,7 @@ import sys
 import traceback
 from pathlib import Path
 
-from PyQt6.QtCore import (QLibraryInfo, QSize, Qt, QThread, QTimer, QTranslator, pyqtSignal)
+from PyQt6.QtCore import (QLibraryInfo, QProcess, QSize, Qt, QThread, QTimer, QTranslator, pyqtSignal)
 from PyQt6.QtGui import QColor, QIcon, QPainter, QPixmap
 from PyQt6.QtNetwork import QLocalServer, QLocalSocket
 from PyQt6.QtWidgets import (QApplication, QComboBox, QDialog,
@@ -90,9 +90,10 @@ class Window(QMainWindow):
         self.power_timer = QTimer(self, interval=15000)
         self.power_timer.timeout.connect(self.check_power)
         self.configure_power()
+        self.setAcceptDrops(True)
         self.setWindowTitle("Conky Atelier")
         self.setWindowIcon(QIcon(ICON))
-        self.resize(940, 650)
+        self.resize(1070, 650)
         outer = QWidget()
         self.setCentralWidget(outer)
         layout = QVBoxLayout(outer)
@@ -104,12 +105,17 @@ class Window(QMainWindow):
         header.addStretch()
         self.profile_menu = QMenu(self)
         self.profile_button = menu_button(tr("Profiles"), self.profile_menu)
+        header.addWidget(button("Studio 3D", lambda: self.models("--studio")))
+        header.addWidget(button(tr("3D models"), lambda: self.models()))
         header.addWidget(self.profile_button)
         header.addWidget(button(tr("Settings"), self.settings))
         sources = QMenu(self)
         for label, kind in ((tr("Local folder…"), "folder"), (tr("Archive…"), "archive"),
                             ("ConkyForge ZIP…", "forge"), (tr("Public GitHub repository…"), "github")):
             sources.addAction(label, lambda checked=False, k=kind: self.import_dialog(k))
+        sources.addSeparator()
+        sources.addAction(tr("3D model (GLB, glTF)…"), lambda: self.models("--choose"))
+        sources.addAction(tr("Atelier project…"), lambda: self.models("--project"))
         self.importer = menu_button(tr("Import"), sources)
         self.importer.setObjectName("import")
         header.addWidget(self.importer)
@@ -415,6 +421,27 @@ class Window(QMainWindow):
             self.displayed = wanted
         self.refresh(selected)
 
+    def models(self, source=None):
+        editor = source == "--studio"
+        viewer = Path(__file__).resolve().with_name("visual_editor.py" if editor else "model_viewer.py")
+        args = [str(viewer), language.current]
+        if source and not editor:
+            args.append(str(source))
+        started, _ = QProcess.startDetached("/usr/bin/python3", args)
+        if not started:
+            self.error(tr("The 3D preview could not be loaded."))
+
+    def dragEnterEvent(self, event):
+        from model_viewer import drag_enter
+        drag_enter(event)
+
+    def dropEvent(self, event):
+        from model_viewer import drag_enter, dropped_path
+        source = dropped_path(event)
+        if source:
+            drag_enter(event)
+            self.models(source)
+
     def import_dialog(self, kind):
         if kind == "folder":
             source = QFileDialog.getExistingDirectory(self, tr("Import a folder"))
@@ -623,6 +650,16 @@ class Window(QMainWindow):
 
 
 def main():
+    if len(sys.argv) == 2 and sys.argv[1].lower().endswith(".atelier"):
+        # File associations must also work when the desktop manager already owns its lock.
+        import json
+        try:
+            pref = json.loads(lib.STATE.read_text()).get("language", "system")
+        except (OSError, ValueError, AttributeError):
+            pref = "system"
+        path = str(Path(sys.argv[1]).absolute())
+        viewer = str(Path(__file__).resolve().with_name("model_viewer.py"))
+        os.execv(sys.executable, [sys.executable, viewer, language.select(pref), path])
     app = QApplication(sys.argv)
     app.setApplicationName("Conky Atelier")
     app.setDesktopFileName("conky-atelier")

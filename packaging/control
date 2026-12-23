@@ -1,14 +1,18 @@
 Package: conky-atelier
-Version: 1.2.5-1
+Version: 1.2.8-1
 Architecture: all
 Section: x11
 Priority: optional
 Maintainer: MaarekXL <205324250+MaarekXL@users.noreply.github.com>
 Depends: python3 (>= 3.11), python3-pyqt6, python3-pyqt6.qtquick, python3-pyqt6.qtquick3d,
  qml6-module-qtquick, qml6-module-qtquick3d, qml6-module-qtqml-workerscript, libgl1-mesa-dri,
- qt6-translations-l10n, conky-all (>= 1.22), systemd (>= 257), dbus-user-session, x11-utils, ca-certificates
+ qml6-module-qtquick3d-assetutils, qt6-quick3d-assetimporters-plugin,
+ qt6-translations-l10n, conky-all (>= 1.22), systemd (>= 257), dbus-user-session, x11-utils, ca-certificates,
+ shared-mime-info, desktop-file-utils
 Homepage: https://github.com/MaarekXL/conky-dashboard
 Description: Qt 6 manager for Conky desktop themes
  Import, place and switch Conky themes in an X11 session.
+ Build 3D scenes visually with primitives, local GLB and glTF 2.0
+ models, materials and widgets. Share portable .atelier projects.
  Includes desktop profiles, six customizable dashboards with
  English and French interfaces.

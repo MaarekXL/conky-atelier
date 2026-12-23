@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import struct
 import tempfile
+from fan_fixture import fan
 
 
 def chunk(kind, raw, pad):
@@ -30,8 +31,8 @@ def fixtures(out):
         "accessors": [{"bufferView": 0, "componentType": 5126, "count": 6, "type": "VEC3",
                        "min": [-1, -1, 0], "max": [1, 1, 0]},
                       {"bufferView": 1, "componentType": 5126, "count": 6, "type": "VEC2"}],
-        "bufferViews": [{"buffer": 0, "byteLength": len(points)},
-                        {"buffer": 0, "byteOffset": len(points), "byteLength": len(uv)}],
+        "bufferViews": [{"buffer": 0, "byteLength": len(points), "target": 34962},
+                        {"buffer": 0, "byteOffset": len(points), "byteLength": len(uv), "target": 34962}],
         "buffers": [{"uri": "mesh.bin", "byteLength": len(mesh)}],
     }
     for case in ("external", "missing-texture"):
@@ -47,4 +48,5 @@ def fixtures(out):
     model["images"] = [{"bufferView": 2, "mimeType": "image/png"}]
     body = chunk(b"JSON", json.dumps(model).encode(), b" ") + chunk(b"BIN\0", mesh + texture, b"\0")
     (root / "logo.glb").write_bytes(struct.pack("<4sII", b"glTF", 2, 12 + len(body)) + body)
-    print(root)
+    fan(root / "Turbine.glb")
+    return root

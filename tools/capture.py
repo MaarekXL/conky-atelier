@@ -1,8 +1,10 @@
 """Exercise real previews in an isolated X server, without desktop activation."""
+from copy import deepcopy
 import os
 from pathlib import Path
 import sys
 import time
+import tempfile
 
 from PyQt6.QtCore import QLibraryInfo, QTranslator
 from PyQt6.QtTest import QTest
@@ -12,6 +14,10 @@ import app
 import language
 import library
 import studio
+from model_viewer import Models
+from visual_editor import Canvas, Studio
+from project_dialog import ProjectDialog
+from model_fixtures import fixtures
 
 
 def preview_image(widget, theme):
@@ -34,6 +40,135 @@ def save(image, path):
     if not image.save(str(path)):
         raise OSError(f"Écriture impossible · {path}")
     print(path.name, image.width(), image.height())
+
+
+def capture_project(viewer, out, work, frame):
+    meta = dict(name="Turbine", author="Conky Atelier", category="Démo 3D",
+                description="Ventilateur à neuf pales", version="1.0.0")
+    license = ("Modèle de démonstration pour les essais locaux de Conky Atelier.\n"
+               "Géométrie générée par tools/fan_fixture.py, sans ressource externe.")
+    dialog = ProjectDialog(viewer)
+    for key, value in meta.items():
+        dialog.fields[key].setText(value)
+    dialog.license.setPlainText(license)
+    dialog.show()
+    QApplication.processEvents()
+    save(dialog.grab(), out / "Export Atelier.png")
+    dialog.reject()
+    path = out / "Turbine.atelier"
+    viewer.export_project(path, meta, license, frame)
+    viewer.hide()
+    other = Models(work / "second-library")
+    try:
+        other.show()
+        other.open_model(path)
+        deadline = time.monotonic() + 10
+        while not other.save.isVisible() and time.monotonic() < deadline:
+            QTest.qWait(20)
+        if not other.save.isVisible() or other.project != viewer.exported:
+            raise RuntimeError(other.placeholder.text())
+        QApplication.processEvents()
+        if other.save.width() < other.save.sizeHint().width():
+            raise ValueError("Bouton d’import tronqué")
+        save(other.grab(), out / "Import Atelier.png")
+        other.store()
+        if not other.saved:
+            raise RuntimeError("Échec du transfert .atelier")
+        QApplication.processEvents()
+        save(other.grab(), out / "Projet Atelier.png")
+    finally:
+        other.reject()
+
+
+def capture_models(out):
+    with tempfile.TemporaryDirectory() as work:
+        source = fixtures(Path(work))
+        viewer = Models(Path(work) / "library")
+        try:
+            viewer.show()
+            for item in ("external/logo.gltf", "Turbine.glb"):
+                viewer.open_model(source / item)
+                deadline = time.monotonic() + 10
+                while not viewer.save.isVisible() and time.monotonic() < deadline:
+                    QTest.qWait(20)
+                if not viewer.save.isVisible():
+                    raise RuntimeError(viewer.placeholder.text())
+                if item.endswith(".gltf"):
+                    viewer.store()
+                else:
+                    viewer.scene.setProperty("yaw", -23.0)
+                    viewer.scene.setProperty("pitch", 14.0)
+                    viewer.scene.magnify(1.37)
+                    QApplication.processEvents()
+                    frame = viewer.canvas.grabFramebuffer()
+                    colors = {frame.pixel(x, y) for x in range(0, frame.width(), 4)
+                              for y in range(0, frame.height(), 4)}
+                    if len(colors) < 300:
+                        raise ValueError("Aperçu de la turbine incomplet")
+                    save(viewer.grab(), out / "Modèles 3D.png")
+                    capture_project(viewer, out, Path(work), frame)
+        finally:
+            viewer.reject()
+
+
+def capture_studio(out):
+    def ready(canvas):
+        deadline = time.monotonic() + 8
+        while not canvas.panel.modelsReady() and time.monotonic() < deadline:
+            QTest.qWait(20)
+        QTest.qWait(180)
+        frame = canvas.picture()
+        colors = {frame.pixel(x, y) for x in range(0, frame.width(), 4)
+                  for y in range(0, frame.height(), 4)}
+        if len(colors) < 300:
+            raise ValueError("Rendu Studio incomplet")
+
+    editor = Studio()
+    try:
+        editor.show()
+        ready(editor.canvas)
+        editor.save_to(out / "Orbite.atelier")
+        QTest.qWait(80)
+        save(editor.grab(), out / "Studio 3D.png")
+        editor.new(False)
+        with tempfile.TemporaryDirectory() as work:
+            source = fixtures(Path(work))
+            editor.import_model(source / "Turbine.glb")
+            for key, value in (("sx", .74), ("sy", .74), ("sz", .74), ("x", -36), ("ry", -20)):
+                editor.change(key, value)
+            editor.add("Light", x=60, y=80, power=3)
+            editor.add("Gauge", x=58, z=0, value=76, text=" %", color="#63ead9")
+            editor.add("Text", x=58, z=0, y=40, text="C H A R G E", sy=.6, sx=.65)
+            editor.add("Chart", x=58, y=-44, z=0, sx=.75, color="#8adfcf")
+            editor.add("Text", x=0, y=84, z=0, text="T U R B I N E   /   0 2", sx=.78, sy=.78)
+            editor.add("Bar", x=0, y=-84, z=0, sx=2.2, sy=.55, value=76, color="#ffc666")
+            expected = deepcopy(editor.doc.data)
+            editor.history(False)
+            if len(editor.doc.items) != 6:
+                raise ValueError("Échec de l’annulation")
+            editor.history(True)
+            ready(editor.canvas)
+            path = out / "Turbine-Studio.atelier"
+            editor.save_to(path)
+            editor.new(False)
+        editor.open_path(path)
+        if expected != editor.doc.data:
+            raise ValueError("Scène modifiée après réouverture")
+        editor.doc.select([0])
+        editor.refresh()
+        ready(editor.canvas)
+        save(editor.grab(), out / "Studio Turbine.png")
+        editor.test_desktop()
+        ready(editor.preview.findChild(Canvas))
+        save(editor.preview.grab(), out / "Test bureau.png")
+        editor.preview.reject()
+        if not editor.isVisible():
+            raise ValueError("Le Studio ne s’est pas rouvert")
+    finally:
+        if editor.preview:
+            editor.preview.reject()
+        editor.saved = deepcopy(editor.doc.data)
+        editor.close()
 
 
 def capture(out):
@@ -69,6 +204,8 @@ def capture(out):
         window.preview.stop()
         window.tray.hide()
         window.hide()
+    capture_models(out)
+    capture_studio(out)
 
 
 if __name__ == "__main__":

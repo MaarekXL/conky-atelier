@@ -11,12 +11,12 @@ Depuis la racine du dépôt sous Debian 13, lancer `./harness`. Cette commande e
 | Inclure les commits d’une branche | `./harness test --changed --base origin/main` | Compare les fichiers actuels à l’ancêtre commun avec la référence locale indiquée. |
 | Reproduire un cas | `./harness test -k failed_activation` | Filtre les noms des tests. |
 | Vérifier toutes les sources | `./harness test` | Découvre les fichiers `tests/test_*.py`. |
-| Inspecter le rendu | `./harness render` | Enregistre les six thèmes, la bibliothèque et l’éditeur de Reactor en PNG. |
-| Préparer les essais 3D | `./harness fixtures` | Génère trois cas d’import indépendants dans un nouveau dossier. |
+| Inspecter le rendu | `./harness render` | Enregistre les six thèmes, la bibliothèque, l’éditeur de Reactor et la visionneuse 3D en PNG. Génère aussi `Turbine.atelier` (v1), `Orbite.atelier` et `Turbine-Studio.atelier` (v2), avec les captures de partage, du Studio et du test bureau. |
+| Préparer les essais 3D | `./harness fixtures` | Génère quatre cas d’import indépendants dans un nouveau dossier. |
 | Valider une modification | `./harness check` | Construit et extrait le paquet dans un répertoire temporaire, puis teste et capture cette copie. |
 | Reproduire le contrôle GitHub Actions | `./packaging/check-deb.sh` | Installe le paquet dans Debian 13 sous Docker, exécute `./harness installed` et compare le SHA-256 au paquet versionné. |
 
-Le lanceur utilise `/usr/bin/python3` et sa bibliothèque standard. Pour les contrôles graphiques, prévoir les dépendances de [packaging/control](../packaging/control), Xvfb, xauth et les polices DejaVu. Docker et le réseau servent à la vérification dans Debian vierge. Le contrôle local fonctionne hors ligne. Pendant le développement, le paquet reconstruit peut différer du binaire publié. Seul le contrôle Docker exige leur identité.
+Le lanceur utilise `/usr/bin/python3` et sa bibliothèque standard. Pour les contrôles graphiques, prévoir les dépendances de [packaging/control](../packaging/control), Xvfb, xauth et les polices DejaVu. Docker et le réseau servent à la vérification dans Debian vierge. La visionneuse nécessite `qml6-module-qtquick3d-assetutils` et `qt6-quick3d-assetimporters-plugin`. Le contrôle local fonctionne hors ligne. Pendant le développement, le paquet reconstruit peut différer du binaire publié. Seul le contrôle Docker exige leur identité.
 
 ## Rapports GitHub Actions
 
@@ -28,7 +28,7 @@ Pour conserver les mêmes fichiers lors d’une vérification Docker locale, lan
 
 ## Sélection des tests
 
-Par défaut, `--changed` compare le contenu de travail à HEAD et inclut les fichiers non suivis hors exclusions Git. Les changements de Reactor, du QML et des shaders ciblent la suite Reactor. Les fichiers Lua et la configuration Conky ciblent la suite Studio. Un fichier de test modifié ajoute sa propre suite. Les composants partagés, les chemins inconnus, une sélection vide et une archive sans Git déclenchent la suite complète. Une référence explicite introuvable produit une erreur.
+Par défaut, `--changed` compare le contenu de travail à HEAD et inclut les fichiers non suivis hors exclusions Git. Les changements de Reactor, du QML et des shaders ciblent la suite Reactor. Les changements de la visionneuse, du lecteur glTF et de `ModelView.qml` ciblent `test_models.py`. Les fichiers Lua et la configuration Conky ciblent la suite Studio. Un fichier de test modifié ajoute sa propre suite. Les composants partagés, les chemins inconnus, une sélection vide et une archive sans Git déclenchent la suite complète. Une référence explicite introuvable produit une erreur.
 
 ## Lire un échec
 
@@ -36,20 +36,32 @@ Dans `.harness/<horodatage UTC>-<commande>/`, ouvrir `report.json`. Il indique l
 
 Le dernier contrôle complet est affiché séparément des tests ciblés. Une empreinte signale si les sources ont changé depuis le contrôle. L’option `--out /chemin` déplace les rapports. Utiliser alors `./harness context --out /chemin` pour les retrouver. Les rapports et les captures restent locaux. Le dossier `.harness/` peut être supprimé après consultation.
 
-## Trois entrées pour le Studio 3D
+## Quatre entrées pour le Studio 3D
 
 `./harness fixtures` imprime le chemin d’un dossier contenant deux triangles texturés avec l’icône du projet. Les trois variantes permettent de vérifier séparément le chargement du modèle et la résolution de ses ressources.
 
-| Entrée | Comportement attendu du futur importateur |
+| Entrée | Comportement attendu |
 |---|---|
+| `Turbine.glb` | Afficher un ventilateur en volume après un premier import et reconnaître l’animation Rotation. |
 | `logo.glb` | Retrouver la géométrie et la texture embarquées sans fichier voisin. |
 | `external/logo.gltf` | Charger le même modèle avec `mesh.bin` et `textures/logo.png` en chemins relatifs. |
 | `missing-texture/logo.gltf` | Identifier la texture absente et proposer sa localisation sans valider un import incomplet. |
 
-Le test du générateur compare les octets de géométrie et de texture des deux variantes complètes. Le chargement dans le futur éditeur, la copie des ressources et la réouverture après déplacement du dossier source restent à valider pour la 1.3.
+Le test du générateur compare les octets de géométrie et de texture des deux variantes complètes. Les tests de la visionneuse contrôlent le rendu texturé sous Xvfb, la caméra, le changement de modèle, l’annulation, la récupération d’une texture et la réouverture sans les fichiers sources.
+
+## Transfert de projets
+
+Utiliser `./harness test -k test_portable` pour contrôler le [format .atelier v1](format-atelier-v1.md), les archives incorrectes et les doublons. Le test graphique exporte un modèle texturé, supprime la bibliothèque d’origine, importe la copie par glisser-déposer et vérifie le cadrage après réouverture. Les changements de la visionneuse lancent les suites de modèles et de projets.
 
 ## Portée de l’isolation
 
 Chaque exécution utilise un dossier personnel temporaire, des répertoires XDG privés, une adresse de bus de session inactive, Xvfb et le rendu logiciel. Le contrôle visuel vérifie les dimensions et la présence de couleurs variées. Les captures permettent de relire la composition. Les tests de bascule simulent les services de session.
 
 Cette isolation protège le bureau pendant les tests habituels. Le code lancé conserve les droits du compte courant. Utiliser des entrées maîtrisées. Un essai sur matériel réel reste nécessaire pour évaluer la fluidité 3D, la consommation et l’intégration à la session X11.
+
+
+## Studio 3D · 1.2.8
+
+Exécuter `./harness test -k test_visual_editor` pour les gestes Qt, la sélection, les groupes, les matériaux, les limites, la reprise des projets v1 et l’enregistrement v2. Le test de transfert supprime les fichiers d’origine avant la réouverture. Le test d’aperçu vérifie le retour à l’éditeur avec Échap et l’absence d’appel aux services de thèmes.
+
+Avec `./harness check`, contrôler les 15 captures et les trois projets produits dans le dossier du rapport. Dans `Studio 3D.png`, vérifier les anneaux et les poignées de la planète. Dans `Studio Turbine.png`, vérifier le modèle, la jauge et le graphique après annulation, rétablissement, sauvegarde et réouverture sans les sources. Dans `Test bureau.png`, vérifier que la grille, la lumière de repérage et les poignées sont masquées.

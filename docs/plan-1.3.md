@@ -1,6 +1,6 @@
 # Conky Atelier 1.3.0 — Plan d’action pour le Studio 3D
 
-**Statut** — Feuille de route proposée, sans développement engagé pour la 1.3.0.
+**Statut** — Jalon 1.2.8 en développement. Les cases cochées correspondent aux vérifications du harness sous Debian 13.
 
 **Point de départ** — [Conky Atelier 1.2.5](https://github.com/MaarekXL/conky-dashboard/releases/tag/v1.2.5), Debian 13 sous X11, PyQt6 et Qt Quick 3D.
 
@@ -37,20 +37,22 @@ Les numéros intermédiaires servent de repères de développement. Ils n’impl
 
 **Priorité pour la 1.3.0** — Prendre en charge `.glb` et `.gltf`. Pour Blender, proposer d’abord l’export en GLB. Étudier OBJ et FBX ultérieurement.
 
-- [ ] Accepter le glisser-déposer ainsi que la sélection depuis une boîte de dialogue.
-- [ ] Pour un fichier glTF, retrouver les textures et les fichiers binaires associés en respectant les chemins relatifs.
-- [ ] Signaler chaque ressource absente et permettre de la retrouver avant de valider l’import.
-- [ ] Copier les ressources dans la bibliothèque locale pour rendre le projet indépendant du dossier d’origine.
-- [ ] Centrer le modèle et adapter le cadrage sans écraser ses proportions.
-- [ ] Permettre la rotation de la vue, le zoom et le déplacement de la caméra.
-- [ ] Afficher le poids du modèle, le nombre de triangles et les animations intégrées reconnues.
+- [x] Accepter le glisser-déposer ainsi que la sélection depuis une boîte de dialogue.
+- [x] Pour un fichier glTF, retrouver les textures et les fichiers binaires associés en respectant les chemins relatifs.
+- [x] Signaler chaque ressource absente et permettre de la retrouver avant de valider l’import.
+- [x] Copier les ressources dans la bibliothèque locale pour rendre le projet indépendant du dossier d’origine.
+- [x] Centrer le modèle et adapter le cadrage sans écraser ses proportions.
+- [x] Permettre la rotation de la vue, le zoom et le déplacement de la caméra.
+- [x] Afficher le poids du modèle, le nombre de triangles et les animations intégrées reconnues.
 - [ ] Signaler les fonctions incompatibles et les modèles trop complexes pour le profil de rendu choisi.
+
+**État du jalon 1.2.6** — Les plafonds de poids, de géométrie et de textures sont communs à tous les modèles. Les seuils par profil de rendu restent à définir au jalon des performances. L’import enregistre un GLB autonome dans la bibliothèque des modèles. Aucun modèle ne remplace le thème actif.
 
 **Validation** — Tester un GLB autonome, un glTF avec textures externes et un glTF dont une texture manque. Après un import réussi, déplacer le dossier source puis rouvrir le projet.
 
 ## 4. Définir le format portable `.atelier`
 
-Utiliser une archive ZIP avec une extension dédiée et une spécification publique et versionnée. La structure ci-dessous constitue une proposition à valider avant de figer le format.
+La [spécification v1](format-atelier-v1.md) définit les sept fichiers acceptés par la 1.2.7. Le tableau décrit la cible à terme. En v1, les ressources sont intégrées à un GLB autonome, la caméra est enregistrée et les tableaux de commandes et de liaisons restent vides. Les droits de redistribution sont vérifiés par la personne qui exporte et confirmés dans la fenêtre de partage.
 
 | Élément | Rôle |
 |---|---|
@@ -65,24 +67,26 @@ Utiliser une archive ZIP avec une extension dédiée et une spécification publi
 
 ### Importation et exportation
 
-- [ ] Documenter les champs obligatoires, les valeurs par défaut et les règles de compatibilité entre versions.
-- [ ] Donner à chaque objet un identifiant stable pour que le renommage ne casse pas ses animations.
-- [ ] Générer la miniature et regrouper les ressources nécessaires à l’export, avec des chemins relatifs.
-- [ ] Associer l’extension à Conky Atelier sous Debian pour ouvrir l’import par double-clic.
-- [ ] Détecter les doublons et proposer de conserver une copie ou de mettre à jour le thème existant.
-- [ ] Vérifier l’intégrité du contenu et les droits de redistribution des ressources avant le partage.
+- [x] Documenter les champs obligatoires, les valeurs par défaut et les règles de compatibilité entre versions.
+- [x] Donner à chaque objet un identifiant stable pour que le renommage ne casse pas ses animations.
+- [x] Générer la miniature et regrouper les ressources nécessaires à l’export, avec des chemins relatifs.
+- [x] Associer l’extension à Conky Atelier sous Debian pour ouvrir l’import par double-clic.
+- [x] Détecter les doublons et proposer de conserver une copie ou de mettre à jour le thème existant.
+- [x] Vérifier l’intégrité du contenu et les droits de redistribution des ressources avant le partage.
 
 ### Sécurité et récupération
 
-- [ ] Décrire les scènes et les animations par des données interprétées par le moteur intégré.
-- [ ] Exclure des thèmes 3D importés le QML exécutable, les scripts Python, les commandes système et les shaders arbitraires.
-- [ ] Limiter les ressources aux fichiers du thème. Refuser les chemins absolus, les sorties de dossier, les liens symboliques et les références réseau.
-- [ ] Fixer des limites de taille décompressée, de nombre de fichiers et de complexité des ressources après les essais.
-- [ ] Valider l’archive dans un dossier temporaire avant de modifier la bibliothèque. Conserver la version précédente si l’import échoue.
+- [x] Décrire les scènes et les animations par des données interprétées par le moteur intégré.
+- [x] Exclure des thèmes 3D importés le QML exécutable, les scripts Python, les commandes système et les shaders arbitraires.
+- [x] Limiter les ressources aux fichiers du thème. Refuser les chemins absolus, les sorties de dossier, les liens symboliques et les références réseau.
+- [x] Fixer des limites de taille décompressée, de nombre de fichiers et de complexité des ressources après les essais.
+- [x] Valider l’archive dans un dossier temporaire avant de modifier la bibliothèque. Conserver la version précédente si l’import échoue.
 
 **Validation** — Réimporter une archive sur une machine dépourvue des fichiers sources. Vérifier aussi qu’une archive corrompue, incomplète ou incompatible laisse la bibliothèque intacte.
 
 ## 5. Construire l’éditeur visuel sans programmation
+
+Le [guide du Studio 1.2.8](studio-1.2.8.md) décrit les commandes disponibles. Le tableau suivant présente la cible 1.3. Les sources de données et les animations prédéfinies relèvent des phases suivantes.
 
 ### Organisation du Studio 3D
 
@@ -96,19 +100,19 @@ Utiliser une archive ZIP avec une extension dédiée et une spécification publi
 
 ### Actions à rendre accessibles à la souris
 
-- [ ] Sélectionner, déplacer, tourner et redimensionner un objet avec des poignées et des champs numériques synchronisés.
-- [ ] Dupliquer, supprimer, grouper, dégrouper, aligner et activer le magnétisme.
-- [ ] Annuler et rétablir les modifications.
-- [ ] Régler la caméra et l’éclairage, puis tester le résultat sur le bureau sans perdre le thème précédent.
-- [ ] Enregistrer, rouvrir, dupliquer et exporter une création.
+- [x] Sélectionner, déplacer, tourner et redimensionner un objet avec des poignées et des champs numériques synchronisés.
+- [x] Dupliquer, supprimer, grouper, dégrouper, aligner et activer le magnétisme.
+- [x] Annuler et rétablir les modifications.
+- [x] Régler la caméra et l’éclairage, puis tester le résultat sur le bureau sans perdre le thème précédent.
+- [x] Enregistrer, rouvrir, dupliquer et exporter une création.
 
 ### Objets, widgets et matériaux
 
-- [ ] Proposer des primitives 3D — cube, sphère, cylindre, anneau, cône et plan.
-- [ ] Ajouter des modèles importés, des sources lumineuses et des particules.
-- [ ] Combiner la 3D avec du texte, une horloge, une date, une image, une icône, une jauge, une barre de progression, un graphique ou un compteur.
-- [ ] Prévoir des matériaux de base — métal brossé, chrome, plastique, carbone et néon.
-- [ ] Exposer les couleurs, la transparence, la réflexion, la rugosité, l’aspect métallique, l’émission lumineuse, la texture et les ombres.
+- [x] Proposer des primitives 3D — cube, sphère, cylindre, anneau, cône et plan.
+- [x] Ajouter des modèles importés, des sources lumineuses et des particules.
+- [x] Combiner la 3D avec du texte, une horloge, une date, une image, une icône, une jauge, une barre de progression, un graphique ou un compteur.
+- [x] Prévoir des matériaux de base — métal brossé, chrome, plastique, carbone et néon.
+- [x] Exposer les couleurs, la transparence, la réflexion, la rugosité, l’aspect métallique, l’émission lumineuse, la texture et les ombres.
 - [ ] Réserver les effets plus coûteux, notamment le verre réfractif, le cristal, l’hologramme, l’énergie et la lave, aux essais de la 1.3.2.
 
 **Validation** — Créer une scène avec un modèle importé, une lumière et une valeur numérique. Annuler une modification, la rétablir, enregistrer puis vérifier le rendu après réouverture.

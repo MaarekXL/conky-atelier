@@ -4,15 +4,40 @@ Qt 6 theme manager and system dashboard for Conky on Debian 13 with X11. [Franç
 
 ## Install
 
-Download the [Debian package](packages/conky-atelier_1.2.5-1_all.deb) and run this command from the download directory.
+Download the [Debian package](packages/conky-atelier_1.2.8-1_all.deb) and run this command from the download directory.
 
 ```sh
-sudo apt install ./conky-atelier_1.2.5-1_all.deb
+sudo apt install ./conky-atelier_1.2.8-1_all.deb
 ```
 
 Open **Conky Atelier** from the applications menu. The manager also starts at sign-in and is available from the system tray. On first use, it adds six official themes to the library. Choose **Settings → Language** for English, French or the desktop language.
 
 After upgrading, quit the manager from the system tray and reopen it. Version 1.2 keeps imports, placements and sign-in preferences. The unmodified 1.1.1 dashboard becomes Canopée. If you edited the configuration or scripts, your copy stays in the library alongside the six official themes.
+
+## Studio 3D · New in 1.2.8
+
+Open **Studio 3D** to edit the sample planet or choose **File → New scene** to start from scratch. Add primitives, GLB or glTF models, lights and widgets. Select a layer and drag the colored handles with **Move**, **Rotate** or **Scale**. Adjust numeric values and materials in the inspector.
+
+**Desktop test** opens a temporary preview. Press **Esc** to return to Studio. The clock and date use system time. Gauges, bars, counters and charts use manual values. Studio saves multi-object `.atelier` v2 projects that require 1.2.8. Open a v1 project in Studio to save a new copy. See the [Studio guide in French](docs/studio-1.2.8.md).
+
+## Portable projects · New in 1.2.7
+
+In **3D models**, open a model, adjust the camera and select **Export .atelier**. Fill in the author, version and license and confirm permission to share. The file includes the model, textures, camera settings and a thumbnail.
+
+On another installation, double-click the file, drop it on the application or choose **Import → Atelier project…**. Review **Project details** and select **Add to library**. For a duplicate, keep a copy, update the existing project or cancel. [Format v1](docs/format-atelier-v1.md) supports a single 3D object. The active desktop remains unchanged.
+
+## 3D models · New in 1.2.6
+
+1. Choose **Import → 3D model (GLB, glTF)…** or drop a local file on the main window. **3D models** also opens the library.
+2. For glTF, keep binary buffers and PNG or JPEG textures alongside the file or in subfolders. Locate missing resources in the file picker or cancel without adding the model.
+3. Drag with the left button to orbit or the right button to pan. Use the wheel or **−** and **+** to zoom. Double-click or select **Fit view** to reset the camera.
+4. Select **Add to library**. Atelier packs geometry and textures into a standalone GLB under `$XDG_DATA_HOME/conky-atelier/models` (default `~/.local/share/conky-atelier/models`). Duplicate names get a number. Deletion affects only the library copy.
+
+The preview shows the size of the file and its resources, mesh triangle count and declared animation clips. Importing a model leaves the active theme unchanged. Choose **Edit in Studio** to start a scene with the model and current camera settings.
+
+Use trusted files. The viewer runs in a separate process with your account permissions. Import supports glTF 2.0 triangle meshes, embedded data and local relative paths. Remote URLs and unknown required extensions are rejected. Export without Draco or Meshopt compression. Initial limits are 128 MiB, two million triangles and 32 megapixels across all textures.
+
+From a checkout, run `./harness fixtures` for an animated fan, a logo and two glTF examples including one missing texture.
 
 ## Reactor 3D · New in 1.2.5
 

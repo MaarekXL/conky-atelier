@@ -1,0 +1,341 @@
+import QtQuick
+import QtQuick3D
+import QtQuick3D.AssetUtils
+
+Rectangle {
+    id: root
+    property string payload: ""
+    readonly property var doc: payload ? JSON.parse(payload) : null
+    readonly property var layers: doc ? doc.objects : []
+    readonly property var cam: doc ? doc.camera : ({pitch:0,yaw:0,panX:0,panY:0,zoom:1})
+    property int current: -1
+    property string tool: "move"
+    property bool clean: false
+    property bool grid: true
+    property string stamp: ""
+    property string dateText: ""
+    readonly property real unit: Math.min(width,height) / 241 * cam.zoom
+    signal beginEdit(int row, string mode, string axis, bool extend)
+    signal motion(real dx, real dy)
+    signal endEdit()
+    color: doc ? doc.background : "#0f1b24"
+    function rotationXYZ(o) {
+        const a = (o.rx||0)*Math.PI/360, b = (o.ry||0)*Math.PI/360, c = (o.rz||0)*Math.PI/360
+        const x = Math.sin(a), y = Math.sin(b), z = Math.sin(c)
+        const i = Math.cos(a), j = Math.cos(b), k = Math.cos(c)
+        return Qt.quaternion(i*j*k+x*y*z, x*j*k-i*y*z, i*y*k+x*j*z, i*j*z-x*y*k)
+    }
+    function project(o) {
+        // Camera bindings are dependencies even when the object stays in place.
+        const cameraState = cam
+        const size = width + height
+        return stage.mapFrom3DScene(Qt.vector3d(o.x, o.y, o.z))
+    }
+    function hit(x,y) {
+        for (let i = labels.count - 1; i >= 0; --i) {
+            let item = labels.itemAt(i)
+            if (item && item.visible && item.contains(item.mapFromItem(root,x,y))) return i
+        }
+        let picked = stage.pick(x,y).objectHit
+        while (picked) {
+            if (picked.layerIndex !== undefined) return picked.layerIndex
+            picked = picked.parent
+        }
+        return -1
+    }
+    function modelsReady() {
+        for (let i=0; i<nodes.count; ++i) {
+            const node=nodes.objectAt(i)
+            if (node && node.obj.kind==="Model" && !node.loaded) return false
+        }
+        return true
+    }
+    Canvas {
+        anchors.fill: parent
+        visible: root.grid && !root.clean
+        onPaint: {
+            let c = getContext("2d")
+            c.clearRect(0,0,width,height)
+            c.fillStyle="#365055"
+            for(let x=width/2%24; x<width; x+=24)
+                for(let y=height/2%24; y<height; y+=24) c.fillRect(x,y,1,1)
+            c.fillStyle="#14394950"
+            c.fillRect(width/2,0,1,height)
+            c.fillRect(0,height/2,width,1)
+        }
+    }
+    View3D {
+        id: stage
+        anchors.fill: parent
+        camera: lens
+        environment: SceneEnvironment {
+            backgroundMode: SceneEnvironment.Transparent
+            antialiasingMode: SceneEnvironment.MSAA
+            antialiasingQuality: SceneEnvironment.High
+        }
+        Node {
+            eulerRotation: Qt.vector3d(root.cam.pitch, root.cam.yaw, 0)
+            PerspectiveCamera {
+                id: lens
+                fieldOfView: 38
+                fieldOfViewOrientation: stage.width >= stage.height ? PerspectiveCamera.Vertical : PerspectiveCamera.Horizontal
+                clipNear: 0.1
+                clipFar: 15000
+                position: Qt.vector3d(root.cam.panX, root.cam.panY, 350 / root.cam.zoom)
+            }
+        }
+        DirectionalLight {
+            eulerRotation: Qt.vector3d(root.doc ? root.doc.elevation : -35,root.doc ? root.doc.azimuth : -38,0)
+            brightness: root.doc ? root.doc.light : 1
+            ambientColor: "#606f7d"
+            castsShadow: root.doc ? root.doc.shadows : false
+            shadowFactor: 65
+        }
+        DirectionalLight {
+            eulerRotation: Qt.vector3d(20,135,0)
+            color: "#acdeff"
+            brightness: 0.94
+        }
+        Repeater3D {
+            id: nodes
+            model: root.layers.length
+            delegate: Node {
+                id: node
+                required property int index
+                readonly property int layerIndex: index
+                readonly property var obj: root.layers[index] || ({})
+                readonly property bool loaded: asset.status===RuntimeLoader.Success && asset.radius>0
+                readonly property bool shape: ["Cube","Sphere","Cylinder","Cone","Plane","Ring"].includes(obj.kind)
+                visible: !!obj.visible
+                position: Qt.vector3d(obj.x||0,obj.y||0,obj.z||0)
+                rotation: root.rotationXYZ(obj)
+                scale: Qt.vector3d(obj.sx||1,obj.sy||1,obj.sz||1)
+                Texture { id: tex; source: node.obj.texture || "" }
+                PrincipledMaterial {
+                    id: coating
+                    baseColor: node.obj.color || "#ffffff"
+                    baseColorMap: node.obj.texture ? tex : null
+                    metalness: (node.obj.metal||0)/100
+                    roughness: (node.obj.rough||0)/100
+                    specularAmount: (node.obj.reflection||0)/100
+                    opacity: (node.obj.opacity||0)/100
+                    emissiveFactor: Qt.vector3d(baseColor.r,baseColor.g,baseColor.b).times((node.obj.emission||0)/100)
+                    cullMode: Material.NoCulling
+                }
+                Model {
+                    visible: node.shape
+                    pickable: visible
+                    source: !node.shape || node.obj.kind==="Ring" ? "" :
+                            "#" + (node.obj.kind==="Plane" ? "Rectangle" : node.obj.kind)
+                    geometry: node.obj.kind==="Ring" ? ringMesh : null
+                    castsShadows: !!node.obj.shadow
+                    materials: [coating]
+                }
+                Node {
+                    // The GLB is normalized inside its editable parent transform.
+                    scale: {
+                        const f = node.loaded ? 100 / asset.radius : 1
+                        return Qt.vector3d(f,f,f)
+                    }
+                    Node {
+                        position: node.loaded ? asset.bounds.minimum.plus(asset.bounds.maximum).times(-.5) : Qt.vector3d(0,0,0)
+                        RuntimeLoader {
+                            id: asset
+                            source: node.obj.model || ""
+                            readonly property real radius: bounds.maximum.minus(bounds.minimum).length()/2
+                            property var originals: []
+                            function paint(parentNode) {
+                                for (let child of parentNode.children) {
+                                    if (child instanceof Model) {
+                                        child.pickable = true
+                                        child.castsShadows = !!node.obj.shadow
+                                        let saved = originals.find(entry => entry.model===child)
+                                        if (!saved) {
+                                            saved = {model:child, mats:Array.from(child.materials)}
+                                            originals.push(saved)
+                                        }
+                                        if (node.obj.original) child.materials = saved.mats
+                                        else child.materials = [coating]
+                                    }
+                                    if (child instanceof Node) paint(child)
+                                }
+                            }
+                            Timer { id: paintTimer; interval: 0; onTriggered: asset.updateSurface() }
+                            function updateSurface() {
+                                if (status === RuntimeLoader.Success) paint(asset)
+                            }
+                            onSourceChanged: originals = []
+                            onStatusChanged: paintTimer.restart()
+                            property bool overridePaint: !node.obj.original
+                            onOverridePaintChanged: paintTimer.restart()
+                            property bool hasShadow: !!node.obj.shadow
+                            onHasShadowChanged: paintTimer.restart()
+                        }
+                    }
+                }
+                PointLight {
+                    visible: node.obj.kind==="Light"
+                    color: node.obj.color || "#ffffff"
+                    brightness: node.obj.power || 0
+                    quadraticFade: 1
+                }
+                Model {
+                    visible: node.obj.kind==="Light" && !root.clean
+                    source: "#Sphere"
+                    pickable: visible
+                    scale: Qt.vector3d(.085,.085,.085)
+                    materials: PrincipledMaterial { baseColor: node.obj.color || "#ffffff"; lighting: PrincipledMaterial.NoLighting }
+                }
+                Node {
+                    NumberAnimation on eulerRotation.z {
+                        from: 0; to: 360; duration: 76000; loops: Animation.Infinite
+                        running: node.obj.kind==="Particles" && node.visible
+                    }
+                    Repeater3D {
+                        model: node.obj.kind==="Particles" ? 48 : 0
+                        delegate: Model {
+                            required property int index
+                            property real a: index*2.39996
+                            property real radius: 40 + (index*43)%59
+                            position: Qt.vector3d(radius*Math.cos(a),radius*Math.sin(a),20*Math.sin(a*7))
+                            scale: Qt.vector3d(1,1,1).times(.007+.004*(index%4))
+                            source: "#Sphere"
+                            pickable: true
+                            materials: PrincipledMaterial {
+                                lighting: PrincipledMaterial.NoLighting
+                                baseColor: node.obj.color || "#ffffff"
+                                opacity: (node.obj.opacity||0)/100
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Repeater {
+        id: labels
+        model: root.layers.length
+        delegate: Item {
+            id: tag
+            required property int index
+            readonly property var obj: root.layers[index] || ({})
+            readonly property string kind: obj.kind || ""
+            readonly property point pos: Qt.point(projected.x,projected.y)
+            readonly property vector3d projected: root.project(obj)
+            readonly property real factor: Math.min(20,root.unit * (350/root.cam.zoom) / Math.max(1,projected.z))
+            readonly property color ink: obj.color || "#ffffff"
+            visible: !!obj.visible && !!obj.overlay && projected.z>0
+            x: pos.x-width/2; y: pos.y-height/2
+            rotation: -(obj.rz||0)
+            opacity: (obj.opacity||0)/100
+            width: Math.min(2048, Math.max(1, factor * (obj.sx||1) * (kind==="Image" || kind==="Gauge" ? 50 : 86)))
+            height: Math.min(2048, Math.max(1, factor * (obj.sy||1) * (kind==="Image" || kind==="Gauge" ? 50 :
+                                            kind==="Chart" ? 24 : kind==="Bar" ? 6 : 16)))
+            Image {
+                anchors.fill: parent
+                visible: tag.kind==="Image"
+                source: visible ? tag.obj.texture : ""
+                fillMode: Image.PreserveAspectFit
+            }
+            Text {
+                anchors.fill: parent
+                visible: ["Clock","Date","Counter","Text","Gauge"].includes(tag.kind)
+                color: tag.ink
+                textFormat: Text.PlainText
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                font.pixelSize: Math.min(256,Math.max(1,parent.height * (tag.kind==="Gauge" ? .26 : .88)))
+                font.weight: Font.DemiBold
+                fontSizeMode: Text.Fit
+                minimumPixelSize: 1
+                text: tag.kind==="Clock" ? root.stamp : tag.kind==="Date" ? root.dateText :
+                      (tag.kind==="Counter" || tag.kind==="Gauge") ? tag.obj.value + (tag.obj.text||"") : (tag.obj.text||"")
+            }
+            Rectangle {
+                visible: tag.kind==="Bar"
+                anchors.fill: parent; radius: height/2; color: "#405361"
+                Rectangle { width: parent.width*(tag.obj.value||0)/100; height: parent.height; radius: height/2; color: tag.ink }
+            }
+            Canvas {
+                visible: tag.kind==="Chart" || tag.kind==="Gauge"
+                anchors.fill: parent
+                property var settings: tag.obj
+                onSettingsChanged: requestPaint()
+                onVisibleChanged: if (visible) requestPaint()
+                onPaint: {
+                    if (!visible) return
+                    const c = getContext("2d")
+                    c.clearRect(0,0,width,height)
+                    if (tag.kind==="Gauge") {
+                        c.lineWidth=Math.min(width,height)*.08
+                        c.lineCap="round"
+                        for (let layer of [0,1]) {
+                            const v=layer ? tag.obj.value : 100
+                            c.beginPath()
+                            c.strokeStyle = !layer ? "#41515a" : tag.ink
+                            c.arc(width/2,height/2, Math.min(width,height)*.43,Math.PI*.75, Math.PI*(.75+1.5*v/100))
+                            c.stroke()
+                        }
+                    } else {
+                        c.fillStyle=tag.ink
+                        let values=(tag.obj.text||"").split(",")
+                        for(let i=0;i<values.length;i++) {
+                            let h=height*Math.max(0, Math.min(100,Number(values[i])||0))/100
+                            c.fillRect(width*i/values.length,height-h,width*.72/values.length,h)
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Item {
+        id: handles
+        property var obj: root.layers[root.current]
+        property vector3d center: obj ? root.project(obj) : Qt.vector3d(0,0,0)
+        x: center.x; y: center.y
+        visible: !root.clean && root.tool!=="camera" && !!obj && !!obj.visible && center.z>0
+        Rectangle { x:-6; y:-6; width:12; height:12; radius:6; color:"#162933"; border.width:2; border.color:"white" }
+        Repeater {
+            model: ["X","Y","Z"]
+            delegate: Item {
+                required property int index
+                required property string modelData
+                property color tint: ["#ff8470","#95e7a5","#7abaff"][index]
+                rotation: [0,-90,135][index]
+                Rectangle { x:6; y:-1; width:54; height:2; color:parent.tint }
+                Rectangle {
+                    x:49; y:-11; width:22; height:22; color:parent.tint
+                    radius: root.tool==="scale" ? 3 : 11
+                    Text { anchors.centerIn:parent; text:modelData; rotation:-parent.parent.rotation; font.bold:true; color:"#14212b" }
+                }
+            }
+        }
+    }
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+        property point start
+        onPressed: mouse => {
+            start=Qt.point(mouse.x,mouse.y)
+            let mode=mouse.button===Qt.RightButton ? "camera" : mouse.button===Qt.MiddleButton ? "pan" : root.tool
+            let axis=""
+            if (handles.visible && mouse.button===Qt.LeftButton) {
+                const px=mouse.x-handles.x, py=mouse.y-handles.y
+                if (Math.hypot(px-60,py)<15) axis="x"
+                else if (Math.hypot(px,py+60)<15) axis="y"
+                else if (Math.hypot(px+42,py-42)<15) axis="z"
+                else if (Math.hypot(px,py)<10) axis="center"
+            }
+            const i = axis || mode==="camera" || mode==="pan" ? root.current : root.hit(mouse.x,mouse.y)
+            root.beginEdit(i,mode,axis==="center" ? "" : axis,!!(mouse.modifiers & Qt.ControlModifier))
+        }
+        onPositionChanged: mouse => root.motion(mouse.x-start.x,mouse.y-start.y)
+        onReleased: root.endEdit()
+        onCanceled: root.endEdit()
+        onWheel: wheel => {
+            root.beginEdit(root.current,"zoom","",false)
+            root.motion(0,wheel.angleDelta.y/120)
+            root.endEdit()
+        }
+    }
+}
