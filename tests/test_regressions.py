@@ -81,7 +81,7 @@ class DesktopTests(unittest.TestCase):
 
         with patch.object(lib, "ensure_theme", side_effect=start), \
                 patch.object(lib, "stop_theme", side_effect=stop), patch.object(lib, "save") as save:
-            self.window.activate("new", ["first", "second"])
+            self.window.activate("new")
         self.assertEqual(desk, {"first", "second"})
         self.assertEqual(self.window.displayed, desk)
         self.assertEqual(self.state["active"], ["first", "second"])

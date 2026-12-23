@@ -4,10 +4,10 @@ Gestionnaire de thèmes Qt 6 et tableau de bord système pour Conky sous Debian 
 
 ## Installation
 
-Téléchargez le [paquet Debian](packages/conky-atelier_1.2.0-1_all.deb), puis exécutez cette commande depuis le dossier de téléchargement.
+Téléchargez le [paquet Debian](packages/conky-atelier_1.2.1-1_all.deb), puis exécutez cette commande depuis le dossier de téléchargement.
 
 ```sh
-sudo apt install ./conky-atelier_1.2.0-1_all.deb
+sudo apt install ./conky-atelier_1.2.1-1_all.deb
 ```
 
 Ouvrez **Conky Atelier** depuis le menu des applications. Le gestionnaire démarre aussi à l’ouverture de session et reste accessible depuis son icône dans le panneau. Au premier lancement, il ajoute cinq thèmes officiels à la bibliothèque. **Réglages → Langue** permet de choisir le français, l’anglais ou la langue du système.
@@ -18,13 +18,13 @@ En cas de mise à jour, quittez le gestionnaire depuis son icône puis relancez-
 
 Choisissez **Canopée** (cadran vert), **Boréal** (aiguilles), **Solaire** (fond clair), **Nébuleuse** (anneaux) ou **Carbone** (terminal). Cliquez sur **Personnaliser** pour régler les trois couleurs, la police, la taille, l’opacité du fond et les intervalles sur secteur et sur batterie. Cochez les sections à afficher. Le panneau se redimensionne automatiquement.
 
-L’aperçu utilise le moteur Cairo du tableau de bord avec des données d’exemple. **Enregistrer** applique les réglages au thème actif ou les conserve pour sa prochaine activation. Pour changer de thème, utilisez **Remplacer**. Les thèmes tiers conservent leurs propres réglages et leur image d’aperçu.
+L’aperçu utilise le moteur Cairo du tableau de bord avec des données d’exemple. **Enregistrer** applique les réglages au thème actif ou les conserve pour sa prochaine activation. Dans la bibliothèque ou depuis l’icône du panneau, **Activer** remplace les thèmes affichés par le thème choisi. En cas d’échec, Atelier tente de rétablir le bureau précédent. Les thèmes tiers conservent leurs propres réglages et leur image d’aperçu.
 
 ## Profils de bureau
 
 **Profils** permet de passer du bureau initial à **Nomade** (horloge et batterie) ou à **Présentation** (aucun thème). Les profils sont également accessibles depuis l’icône du panneau. Les noms initiaux dépendent de la langue au premier lancement.
 
-1. Activez les thèmes voulus et placez-les via **Options → Placer sur le bureau**.
+1. Activez le thème voulu et placez ses composants via **Options → Placer sur le bureau**.
 2. Choisissez **Profils → Enregistrer le bureau sous…**. Le profil mémorise les thèmes actifs, leurs positions et les réglages des thèmes officiels.
 3. Un astérisque indique que le bureau diffère du profil enregistré. Utilisez **Actualiser le profil actuel** avant de changer de profil pour conserver les modifications dans ce profil.
 
@@ -32,13 +32,13 @@ Dans **Réglages**, vous pouvez associer un profil au branchement ou au débranc
 
 ## Importer des thèmes
 
-Importez un dossier, une archive ZIP ou tar, ou le lien d’un dépôt GitHub public. Le gestionnaire copie les fichiers dans la bibliothèque et regroupe les configurations d’un thème en une entrée. Utilisez **Ajouter au bureau** ou **Remplacer** pour activer vos thèmes. Dans **Options**, choisissez un point d’ancrage et des marges, ou déplacez un élément actif à la souris. Au démarrage, vous pouvez restaurer la dernière sélection, lancer une sélection fixe ou démarrer sans thème.
+Importez un dossier, une archive ZIP ou tar, ou le lien d’un dépôt GitHub public. Le gestionnaire copie les fichiers dans la bibliothèque et regroupe les configurations d’un thème en une entrée. Utilisez **Activer** pour changer de thème. Dans **Options**, choisissez un point d’ancrage et des marges, ou déplacez un élément actif à la souris. Au démarrage, vous pouvez restaurer la dernière sélection, lancer une sélection fixe ou démarrer sans thème.
 
 Le tableau de bord affiche l’heure, la batterie, la charge et la température du processeur, la mémoire, les disques locaux et l’activité réseau. Par défaut, il s’actualise chaque seconde sur secteur et sur batterie. Le total des disques est recalculé environ toutes les dix secondes et compte chaque périphérique local une seule fois. La température provient des sondes Linux. Pour AMD, la mesure de repli utilisée est indiquée. Les thèmes importés conservent leurs propres textes.
 
 ## Créer un skin avec ConkyForge
 
-Créez votre skin dans [ConkyForge](https://github.com/Tasarte66/ConkyForge) et utilisez **Forge Conky** pour l’exporter. Dans Atelier, choisissez **Importer → ConkyForge ZIP…**, ouvrez le ZIP exporté et cliquez sur **Ajouter au bureau**. Atelier charge le fichier Lua fourni depuis sa bibliothèque et garde les calques d’animation et de texte alignés pendant le déplacement.
+Créez votre skin dans [ConkyForge](https://github.com/Tasarte66/ConkyForge) et utilisez **Forge Conky** pour l’exporter. Dans Atelier, choisissez **Importer → ConkyForge ZIP…**, ouvrez le ZIP exporté et cliquez sur **Activer**. Atelier charge le fichier Lua fourni depuis sa bibliothèque et garde les calques d’animation et de texte alignés pendant le déplacement.
 
 Si Forge télécharge `weather.sh` séparément, décompressez le ZIP, placez le script à côté des configurations et importez le dossier. Les widgets qui font appel à des images, polices ou commandes externes ont besoin de ces ressources sur votre machine.
 
