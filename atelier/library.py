@@ -1,5 +1,6 @@
 """Bibliothèque locale de thèmes et processus Conky de la session."""
 import language
+import studio
 from language import tr
 import json
 import os
@@ -23,14 +24,11 @@ MAX_FILES = 12000
 
 
 def load():
-    if STATE.exists():
-        return json.loads(STATE.read_text())
-    state = dict(themes={}, active=[], fixed=[], mode="last")
-    bundled = Path(__file__).resolve().parent / "dashboard"
-    if bundled.is_dir():
-        uid, theme = import_theme("folder", bundled)
-        theme.update(name="Conky Dashboard", bundled=True)
-        state.update(themes={uid: theme}, active=[uid], fixed=[uid])
+    fresh = not STATE.exists()
+    state = dict(themes={}, active=[], fixed=[], mode="last") if fresh else json.loads(STATE.read_text())
+    if state.get("version", 1) < 2:
+        language.select(state.get("language", "system"))
+        studio.migrate(state, SKINS, fresh)
         save(state)
     return state
 
@@ -227,12 +225,14 @@ def stop_unit(name):
 
 def start_part(uid, theme, index):
     rel = theme["configs"][index]
-    cfg = SKINS / uid / rel
+    cfg = (studio.DASHBOARD if theme.get("design") else SKINS / uid) / rel
     args = ["/usr/bin/conky", "--config", str(cfg)]
     if place := theme["placements"].get(rel):
         args += ["-a", place[0], "-x", str(place[1]), "-y", str(place[2])]
     args_env = [f"--setenv={key}={os.environ[key]}" for key in ("DISPLAY", "XAUTHORITY", "XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE") if key in os.environ]
-    if theme.get("bundled"):
+    if theme.get("design"):
+        args_env.extend(f"--setenv={key}={value}" for key, value in studio.environment(theme).items())
+    elif theme.get("bundled"):
         args_env.append("--setenv=CONKY_ATELIER_LANGUAGE=" + language.current)
     run("systemd-run", "--user", "--collect", "--quiet", "--expand-environment=no", "--property=ExitType=cgroup",
         "--unit", unit(uid, index), "--working-directory", str(cfg.parent), *args_env, "--", *args)

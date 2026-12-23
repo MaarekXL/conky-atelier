@@ -4,19 +4,37 @@ Qt 6 theme manager and system dashboard for Conky on Debian 13 with X11. [Franç
 
 ## Install
 
-Download the [Debian package](packages/conky-atelier_1.1.1-1_all.deb) and run this command from the download directory.
+Download the [Debian package](packages/conky-atelier_1.2.0-1_all.deb) and run this command from the download directory.
 
 ```sh
-sudo apt install ./conky-atelier_1.1.1-1_all.deb
+sudo apt install ./conky-atelier_1.2.0-1_all.deb
 ```
 
-Open **Conky Atelier** from the applications menu. The manager also starts at sign-in and is available from the system tray. On first use, it adds the bundled dashboard to the library. Choose **Settings → Language** for English, French or the desktop language.
+Open **Conky Atelier** from the applications menu. The manager also starts at sign-in and is available from the system tray. On first use, it adds five official themes to the library. Choose **Settings → Language** for English, French or the desktop language.
 
-## Themes
+After upgrading, quit the manager from the system tray and reopen it. Version 1.2 keeps imports, placements and sign-in preferences. The unmodified 1.1.1 dashboard becomes Canopée. If you edited the configuration or scripts, your copy stays in the library alongside the five official themes.
+
+## Customize a theme
+
+Select **Canopée** (green dial), **Boréal** (analog), **Solaire** (light), **Nébuleuse** (orbital rings) or **Carbone** (terminal). Choose **Customize** to change three colors, font, size, background opacity and refresh intervals on AC and battery power. Select the sections to display. The panel adjusts its height automatically.
+
+The preview uses the dashboard’s Cairo renderer with sample data. **Save** updates an active theme or stores the settings for the next launch. Use **Replace** to switch themes. Third-party themes retain their own settings and preview images.
+
+## Desktop profiles
+
+Use **Profiles** to switch between your original desktop, **Mobile** (clock and battery) and **Presentation** (no themes). Profiles are also available in the system tray. Initial names reflect the language at first launch.
+
+1. Activate your themes and place them using **Options → Position on desktop**.
+2. Choose **Profiles → Save desktop as…** to capture the active themes, their positions and official theme settings.
+3. An asterisk marks differences from the saved profile. Choose **Update current profile** before switching to keep those changes in the profile.
+
+In **Settings**, choose optional profiles for plugging in and unplugging the charger. This is off by default. When enabled, Atelier checks power every 15 seconds and switches on a detected transition only if the desktop still matches the saved profile.
+
+## Import themes
 
 Import a folder, a ZIP or tar archive, or the URL of a public GitHub repository. The manager copies the files into your library and groups a theme’s configurations into one entry. Use **Add to desktop** or **Replace** to activate themes. Under **Options**, choose an anchor point and margins, or drag an active component into position. Settings can restore the last selection, start a fixed selection, or start without themes.
 
-The bundled dashboard shows the clock, battery, CPU load and temperature, memory, local disk usage and network activity. It refreshes every second on AC and battery power. Disk totals refresh about every ten seconds and count each local storage device once. The dashboard reads Linux hardware sensors and labels fallback AMD temperature readings. Imported themes retain their own text.
+The bundled dashboard shows the clock, battery, CPU load and temperature, memory, local disk usage and network activity. By default, it refreshes every second on AC and battery power. Disk totals refresh about every ten seconds and count each local storage device once. The dashboard reads Linux hardware sensors and labels fallback AMD temperature readings. Imported themes retain their own text.
 
 ## Create a skin with ConkyForge
 

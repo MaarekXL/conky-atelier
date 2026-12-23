@@ -1,4 +1,5 @@
 #!/usr/bin/python3
+from copy import deepcopy
 import fcntl
 import os
 import shutil
@@ -7,7 +8,7 @@ import traceback
 from pathlib import Path
 
 from PyQt6.QtCore import (QLibraryInfo, QSize, Qt, QThread, QTimer, QTranslator, pyqtSignal)
-from PyQt6.QtGui import QIcon, QPixmap
+from PyQt6.QtGui import QColor, QIcon, QPainter, QPixmap
 from PyQt6.QtNetwork import QLocalServer, QLocalSocket
 from PyQt6.QtWidgets import (QApplication, QComboBox, QDialog,
     QDialogButtonBox, QFileDialog, QFormLayout, QHBoxLayout, QInputDialog, QLabel, QListWidget,
@@ -16,6 +17,8 @@ from PyQt6.QtWidgets import (QApplication, QComboBox, QDialog,
 from language import tr
 import language
 import library as lib
+import studio
+from editor import Editor, Preview
 from placement import Placement
 
 ICON = str(Path(__file__).resolve().with_name("conky-atelier.png"))
@@ -23,11 +26,14 @@ ROLE = Qt.ItemDataRole.UserRole
 STYLE = """
 QMainWindow, QDialog { background: #192223; color: #edf2e8; }
 QWidget { font-size: 14px; }
-QLabel { color: #e6eee6; }
+QCheckBox, QLabel { color: #e6eee6; }
 QLabel#title { font-size: 27px; font-weight: 650; }
 QLabel#name { font-size: 23px; font-weight: 600; }
 QLabel#muted { color: #b6c6bd; }
-QLabel#preview { background: #10191a; border-radius: 9px; }
+QSpinBox, QComboBox { background: #263634; color: #edf2e8; border: 1px solid #485b53; border-radius: 4px; padding: 5px; }
+QComboBox QAbstractItemView { background: #263634; color: #edf2e8; selection-background-color: #40564d; }
+QPushButton#customize { background: #c1e797; color: #1b2b21; }
+QStatusBar { background: #192223; }
 QListWidget { background: #202c2c; color: #ecf1ea; border: 1px solid #364444; border-radius: 8px; padding: 5px; }
 QListWidget::item { padding: 8px; border-radius: 4px; }
 QListWidget::item:selected { background: #354e43; color: #e6f4d9; }
@@ -78,11 +84,15 @@ class Window(QMainWindow):
     def __init__(self, state):
         super().__init__()
         self.state = state
+        state.setdefault("profiles", {})
         self.displayed = set()
         self.worker = None
+        self.power_timer = QTimer(self, interval=15000)
+        self.power_timer.timeout.connect(self.check_power)
+        self.configure_power()
         self.setWindowTitle("Conky Atelier")
         self.setWindowIcon(QIcon(ICON))
-        self.resize(850, 530)
+        self.resize(940, 650)
         outer = QWidget()
         self.setCentralWidget(outer)
         layout = QVBoxLayout(outer)
@@ -92,6 +102,9 @@ class Window(QMainWindow):
         label.setObjectName("title")
         header.addWidget(label)
         header.addStretch()
+        self.profile_menu = QMenu(self)
+        self.profile_button = menu_button(tr("Profiles"), self.profile_menu)
+        header.addWidget(self.profile_button)
         header.addWidget(button(tr("Settings"), self.settings))
         sources = QMenu(self)
         for label, kind in ((tr("Local folder…"), "folder"), (tr("Archive…"), "archive"),
@@ -110,10 +123,7 @@ class Window(QMainWindow):
         pane = QWidget()
         right = QVBoxLayout(pane)
         right.setContentsMargins(18, 4, 2, 4)
-        self.preview = QLabel()
-        self.preview.setObjectName("preview")
-        self.preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.preview.setMinimumHeight(155)
+        self.preview = Preview(self)
         right.addWidget(self.preview, 1)
         self.name = QLabel()
         self.name.setWordWrap(True)
@@ -124,6 +134,9 @@ class Window(QMainWindow):
         right.addWidget(self.meta)
         actions = QHBoxLayout()
         self.add = button(tr("Add to desktop"), lambda: self.activate(self.selected(), []))
+        self.customize_button = button(tr("Customize"), self.customize)
+        self.customize_button.setObjectName("customize")
+        actions.addWidget(self.customize_button)
         actions.addWidget(self.add)
         self.replacements = QMenu(self)
         self.replace = menu_button(tr("Replace"), self.replacements)
@@ -166,6 +179,7 @@ class Window(QMainWindow):
         if self.worker and self.worker.isRunning():
             self.statusBar().showMessage(tr("Importing…"))
             return
+        self.preview.stop()
         QApplication.quit()
 
     def error(self, msg):
@@ -180,7 +194,20 @@ class Window(QMainWindow):
         return item.data(ROLE) if item else None
 
     def icon_for(self, uid):
-        path = self.state["themes"][uid]["preview"]
+        theme = self.state["themes"][uid]
+        if theme.get("design"):
+            icon = QPixmap(42, 42)
+            icon.fill(QColor("#" + theme["style"]["background"]))
+            painter = QPainter(icon)
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QColor("#" + theme["style"]["accent"]))
+            painter.drawEllipse(9, 9, 24, 24)
+            painter.setBrush(QColor("#" + theme["style"]["background"]))
+            painter.drawEllipse(13, 13, 16, 16)
+            painter.end()
+            return QIcon(icon)
+        path = theme["preview"]
         icon = QIcon(str(lib.SKINS / uid / path)) if path else QIcon()
         return QIcon(ICON) if icon.isNull() else icon
 
@@ -192,6 +219,7 @@ class Window(QMainWindow):
         tray.clear()
         tray.addAction(tr("Open Conky Atelier"), self.present)
         tray.addSeparator()
+        self.populate_profiles(tray.addMenu(tr("Profiles")))
         for uid, theme in self.state["themes"].items():
             active = uid in self.displayed
             item = QListWidgetItem(self.icon_for(uid), theme["name"] + ("  •" if active else ""))
@@ -226,6 +254,9 @@ class Window(QMainWindow):
         self.more.setEnabled(bool(uid))
         self.add.setEnabled(bool(uid) and uid not in self.displayed)
         self.replace.setEnabled(bool(self.displayed - {uid}) and bool(uid))
+        official = bool(uid and self.state["themes"][uid].get("design"))
+        self.customize_button.setVisible(official)
+        self.more_menu.actions()[-1].setEnabled(not official)
         if not uid:
             self.name.setText(tr("No themes"))
             self.meta.setText(tr("Import a theme to get started."))
@@ -238,10 +269,165 @@ class Window(QMainWindow):
                           + f"  ·  {count} configuration" + ("s" if count > 1 else ""))
         path = lib.SKINS / uid / theme["preview"] if theme["preview"] else None
         pic = QPixmap(str(path)) if path else QPixmap()
-        self.preview.setPixmap(pic.scaled(380, 205, Qt.AspectRatioMode.KeepAspectRatio,
-            Qt.TransformationMode.SmoothTransformation) if not pic.isNull() else QIcon(ICON).pixmap(112, 112))
+        if official:
+            self.meta.setText(tr("Official theme") + "  ·  " + self.meta.text())
+            self.preview.request(theme)
+        else:
+            self.preview.setPixmap(pic if not pic.isNull() else QIcon(ICON).pixmap(112, 112))
         self.populate_replace(self.replacements, uid)
         self.more_menu.actions()[2].setEnabled(uid in self.state["active"])
+
+    def configure_power(self):
+        self.power_timer.stop()
+        if any(self.state.get("power_profiles", {}).values()):
+            self.power = studio.power_source()
+            self.power_timer.start()
+
+    def check_power(self):
+        if QApplication.activeModalWidget() or QApplication.activePopupWidget():
+            return
+        current = studio.power_source()
+        if current is None or current == self.power:
+            return
+        previous, self.power = self.power, current
+        name = self.state["power_profiles"].get(current)
+        profiles = self.state["profiles"]
+        if previous is not None and name in profiles:
+            # Do not silently overwrite an edited desktop.
+            if profiles.get(self.state.get("profile")) == studio.snapshot(self.state):
+                self.apply_profile(name)
+
+    def populate_profiles(self, tray):
+        menu = self.profile_menu
+        menu.clear()
+        profiles = self.state["profiles"]
+        current = self.state.get("profile")
+        title = tr("Profiles")
+        if current in profiles:
+            title += " · " + current[:24]
+            if studio.snapshot(self.state) != profiles[current]:
+                title += " *"
+        self.profile_button.setText(title.replace("&", "&&") + "  ")
+        self.profile_button.setToolTip(tr("An asterisk marks changes outside the saved profile."))
+        for name in profiles:
+            for target in (menu, tray):
+                action = target.addAction(name.replace("&", "&&"),
+                                          lambda checked=False, n=name: self.apply_profile(n))
+                action.setCheckable(True)
+                action.setChecked(name == current and profiles[name] == studio.snapshot(self.state))
+        menu.addSeparator()
+        menu.addAction(tr("Save desktop as…"), self.save_profile)
+        if current in profiles:
+            menu.addAction(tr("Update current profile"), self.update_profile)
+            menu.addAction(tr("Rename profile…"), self.rename_profile)
+            menu.addAction(tr("Delete profile…"), self.delete_profile)
+
+    def commit_state(self, updated):
+        lib.save(updated)
+        self.state.update(updated)
+        self.refresh()
+
+    def profile_name(self, previous=""):
+        name, ok = QInputDialog.getText(self, tr("Profiles"), tr("Name"), text=previous)
+        name = name.strip()
+        if not ok or not name or name == previous:
+            return None
+        if name in self.state["profiles"]:
+            self.error(tr("A profile with that name already exists."))
+            return None
+        return name
+
+    def save_profile(self):
+        name = self.profile_name()
+        if name:
+            updated = deepcopy(self.state)
+            updated["profiles"][name] = studio.snapshot(updated)
+            updated["profile"] = name
+            self.commit_state(updated)
+
+    def update_profile(self):
+        updated = deepcopy(self.state)
+        updated["profiles"][updated["profile"]] = studio.snapshot(updated)
+        self.commit_state(updated)
+        self.statusBar().showMessage(tr("Profile saved."), 4000)
+
+    def rename_profile(self):
+        current = self.state["profile"]
+        name = self.profile_name(current)
+        if name:
+            updated = deepcopy(self.state)
+            updated["profiles"][name] = updated["profiles"].pop(current)
+            updated["profile"] = name
+            for source, target in updated.get("power_profiles", {}).items():
+                if target == current:
+                    updated["power_profiles"][source] = name
+            self.commit_state(updated)
+
+    def delete_profile(self):
+        name = self.state["profile"]
+        if QMessageBox.question(self, tr("Profiles"),
+                                tr("Delete profile “{name}” and keep its themes?").format(name=name)
+                                ) == QMessageBox.StandardButton.Yes:
+            updated = deepcopy(self.state)
+            del updated["profiles"][name]
+            updated["profile"] = None
+            for source, target in updated.get("power_profiles", {}).items():
+                if target == name:
+                    updated["power_profiles"][source] = None
+            self.commit_state(updated)
+            self.configure_power()
+
+    def apply_profile(self, name):
+        self.change_desktop(studio.with_profile(self.state, name))
+        if self.state["active"]:
+            self.refresh(self.state["active"][0])
+
+    def customize(self):
+        uid = self.selected()
+        dialog = Editor(self.state["themes"][uid], self)
+        if dialog.exec():
+            updated = deepcopy(self.state)
+            updated["themes"][uid] = dialog.theme
+            self.change_desktop(updated, retry_missing=False)
+        dialog.deleteLater()
+
+    def change_desktop(self, updated, retry_missing=True):
+        """Restart changed themes only, rolling back on launch or persistence failure."""
+        before = self.state["themes"]
+        after = updated["themes"]
+        wanted = set(updated["active"]) if retry_missing else self.displayed.copy()
+        changed = {uid for uid in wanted & self.displayed if before[uid] != after[uid]}
+        stopped, started = [], []
+        try:
+            for uid in (self.displayed - wanted) | changed:
+                stopped.append(uid)
+                lib.stop_theme(uid, before[uid])
+            for uid in updated["active"]:
+                if uid in wanted and (uid not in self.displayed or uid in changed):
+                    lib.ensure_theme(uid, after[uid])
+                    started.append(uid)
+            lib.save(updated)
+        except Exception as err:
+            errors = []
+            for uid in reversed(started):
+                try:
+                    lib.stop_theme(uid, after[uid])
+                except Exception as rollback:
+                    errors.append(str(rollback))
+            for uid in stopped:
+                try:
+                    lib.ensure_theme(uid, before[uid])
+                except Exception as rollback:
+                    self.displayed.discard(uid)
+                    errors.append(str(rollback))
+            message = str(err)
+            if errors:
+                message += "\n" + tr("Could not restore the previous desktop.") + "\n" + "\n".join(errors)
+            self.error(message)
+        else:
+            self.state.update(updated)
+            self.displayed = wanted
+        self.refresh()
 
     def import_dialog(self, kind):
         if kind == "folder":
@@ -339,6 +525,8 @@ class Window(QMainWindow):
             return
         self.deactivate_uid(uid)
         self.state["themes"].pop(uid)
+        for profile in self.state["profiles"].values():
+            profile.pop(uid, None)
         if uid in self.state["fixed"]:
             self.state["fixed"].remove(uid)
         lib.save(self.state)
@@ -393,6 +581,7 @@ class Window(QMainWindow):
                 restart()
                 raise
         lib.save(self.state)
+        self.refresh(uid)
 
     def settings(self):
         d = QDialog(self)
@@ -417,6 +606,17 @@ class Window(QMainWindow):
         fixed.setEnabled(mode.currentIndex() == 1)
         mode.currentIndexChanged.connect(lambda i: fixed.setEnabled(i == 1))
         form.addRow(tr("Fixed selection"), fixed)
+        power = {}
+        for source, label in (("battery", "When unplugged"), ("ac", "When plugged in")):
+            combo = QComboBox()
+            combo.addItem(tr("Keep current desktop"), None)
+            for name in self.state["profiles"]:
+                combo.addItem(name, name)
+            selected = self.state.get("power_profiles", {}).get(source)
+            if selected in self.state["profiles"]:
+                combo.setCurrentIndex(combo.findData(selected))
+            form.addRow(tr(label), combo)
+            power[source] = combo
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
         buttons.accepted.connect(d.accept)
         buttons.rejected.connect(d.reject)
@@ -426,6 +626,8 @@ class Window(QMainWindow):
             changed = selected != self.state.get("language", "system")
             self.state["language"] = selected
             self.state["mode"] = modes[mode.currentIndex()]
+            self.state["power_profiles"] = {key: box.currentData() for key, box in power.items()}
+            self.configure_power()
             self.state["fixed"] = [fixed.item(i).data(ROLE) for i in range(fixed.count())
                                    if fixed.item(i).checkState() == Qt.CheckState.Checked]
             lib.save(self.state)
@@ -443,6 +645,9 @@ class Window(QMainWindow):
         errors = []
         for uid, theme in self.state["themes"].items():
             try:
+                if theme.get("restart"):
+                    lib.stop_theme(uid, theme)
+                    theme.pop("restart")
                 if uid in wanted:
                     lib.ensure_theme(uid, theme)
                     self.displayed.add(uid)
@@ -502,6 +707,7 @@ def main():
         window.setGeometry(previous.geometry())
         window.refresh(uid)
         window.language_changed.connect(switch_language)
+        previous.preview.stop()
         previous.tray.hide()
         previous.hide()
         previous.deleteLater()

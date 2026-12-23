@@ -1,0 +1,56 @@
+name: Debian 13 · Tests et publication
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Tester et comparer le paquet reconstruit au paquet du dépôt
+        run: ./packaging/check-deb.sh
+
+  publish:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency: conky-atelier-release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Publier les nouvelles versions documentées
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^Version: //p' packaging/control)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-[0-9]+$ ]]
+          tag="v${version%-*}"
+          notes="releases/$tag.md"
+          if [[ ! -s "$notes" ]]; then
+            echo "Pas de notes pour $tag, aucune publication."
+            exit 0
+          fi
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "La release $tag existe déjà."
+            exit 0
+          fi
+          file="conky-atelier_${version}_all.deb"
+          (cd packages && sha256sum "$file" > SHA256SUMS)
+          gh release create "$tag" "packages/$file" packages/SHA256SUMS \
+            --target "$GITHUB_SHA" --title "Conky Atelier ${tag#v}" --notes-file "$notes"
