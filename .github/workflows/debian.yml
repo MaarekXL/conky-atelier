@@ -1,4 +1,4 @@
-name: Debian 13 · Tests et publication
+name: Debian 13 · Harness et publication
 
 on:
   pull_request:
@@ -15,11 +15,34 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Tester et comparer le paquet reconstruit au paquet du dépôt
+      - name: Tester le paquet installé avec le harness et comparer le SHA-256
+        env:
+          ATELIER_REPORT_DIR: ${{ runner.temp }}/atelier-reports
         run: ./packaging/check-deb.sh
+      - name: Résumer les tests et le rendu
+        if: always()
+        run: |
+          report_dir="$RUNNER_TEMP/atelier-reports"
+          if [[ -d "$report_dir" ]]; then
+            for report in "$report_dir"/*-installed/report.json; do
+              [[ -f "$report" ]] || continue
+              jq -r '"### Conky Atelier · Debian 13",
+                     "Tests exécutés · \(.tests.count // 0)",
+                     "", "Tests ignorés · \(.tests.skipped // 0)",
+                     "", "Captures validées · \((.images // []) | length)"' "$report" >> "$GITHUB_STEP_SUMMARY"
+            done
+          fi
+      - name: Conserver les rapports, journaux et captures du harness
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: atelier-debian13-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/atelier-reports/
+          retention-days: 14
+          if-no-files-found: error
 
   publish:
     needs: verify
@@ -30,7 +53,7 @@ jobs:
       contents: write
     concurrency: conky-atelier-release
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Publier les nouvelles versions documentées

@@ -54,6 +54,6 @@ If Forge downloads `weather.sh` separately, extract the ZIP, put the script next
 
 From the repository root on Debian, run `./packaging/build-deb.sh`. The resulting architecture-independent package is written to `packages/`. The standalone dashboard configuration is in `conky.conf`. Its `scale`, `gap_x`, `gap_y`, `ac_interval` and `battery_interval` settings control size, position and refresh rate.
 
-Run `./packaging/check-deb.sh` with Docker to verify packaging and 3D rendering on Debian 13. For local testing, install the package dependencies plus Xvfb and xauth, then run `PYTHONPATH=atelier QT_QPA_PLATFORM=xcb xvfb-run -a /usr/bin/python3 -m unittest discover -s tests`.
+For development, run `./harness` and `./harness doctor`. With the package dependencies, Xvfb and xauth installed, `./harness check` tests the rebuilt package and captures the themes on a virtual display. Run `./packaging/check-deb.sh` for the Debian 13 check with Docker. See the [development guide](docs/harness.md) and [1.3 roadmap](docs/plan-1.3.md) in French.
 
 ![Conky Dashboard](apercu-conky.png)

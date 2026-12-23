@@ -1,0 +1,245 @@
+# Conky Atelier 1.3.0 — Plan d’action pour le Studio 3D
+
+**Statut** — Feuille de route proposée, sans développement engagé pour la 1.3.0.
+
+**Point de départ** — [Conky Atelier 1.2.5](https://github.com/MaarekXL/conky-dashboard/releases/tag/v1.2.5), Debian 13 sous X11, PyQt6 et Qt Quick 3D.
+
+**Dépôt** — [MaarekXL/conky-dashboard](https://github.com/MaarekXL/conky-dashboard)
+
+## 1. Objectif et critère de réussite
+
+Permettre à une personne qui ne programme pas de créer un thème 3D réactif, de l’utiliser sur son bureau et de le partager.
+
+La version 1.3.0 sera prête quand le parcours suivant fonctionnera de bout en bout sur deux installations distinctes.
+
+1. Importer un ventilateur au format GLB ou glTF.
+2. Le positionner à la souris, ajuster sa taille et modifier son matériau.
+3. Associer sa vitesse de rotation à la charge du processeur.
+4. Prévisualiser le résultat, puis l’activer sur le bureau sans superposition.
+5. Enregistrer le projet, le rouvrir et le modifier sans perdre ses réglages.
+6. Exporter un fichier `.atelier` et le transférer sur une autre machine.
+7. Importer ce fichier sur la seconde machine et vérifier que le ventilateur réagit à son propre processeur, sans retoucher les fichiers du thème.
+
+## 2. Jalons proposés
+
+Les numéros intermédiaires servent de repères de développement. Ils n’impliquent pas une publication à chaque étape.
+
+| Jalon | Chantier | Résultat attendu | Difficulté estimée |
+|---|---|---|---|
+| 1.2.6 | Import GLB et glTF | Un modèle local s’affiche avec ses textures dans une vue interactive. | Moyenne |
+| 1.2.7 | Format `.atelier` | Un thème exporté se rouvre sur une autre installation. | Moyenne |
+| 1.2.8 | Éditeur visuel et matériaux | L’utilisateur compose, modifie et sauvegarde sa scène à la souris. | Élevée |
+| 1.2.9 | Animations et données système | Une mesure réelle pilote une propriété de l’objet. | Élevée |
+| 1.3.0 RC | Compatibilité, sécurité et performances | Les essais sur Debian 13 et la migration depuis la 1.2.5 sont validés. | Moyenne |
+| 1.3.0 | Livraison | Le paquet Debian, les exemples et la documentation sont disponibles sur GitHub. | À confirmer après la RC |
+
+## 3. Importer et gérer les modèles 3D
+
+**Priorité pour la 1.3.0** — Prendre en charge `.glb` et `.gltf`. Pour Blender, proposer d’abord l’export en GLB. Étudier OBJ et FBX ultérieurement.
+
+- [ ] Accepter le glisser-déposer ainsi que la sélection depuis une boîte de dialogue.
+- [ ] Pour un fichier glTF, retrouver les textures et les fichiers binaires associés en respectant les chemins relatifs.
+- [ ] Signaler chaque ressource absente et permettre de la retrouver avant de valider l’import.
+- [ ] Copier les ressources dans la bibliothèque locale pour rendre le projet indépendant du dossier d’origine.
+- [ ] Centrer le modèle et adapter le cadrage sans écraser ses proportions.
+- [ ] Permettre la rotation de la vue, le zoom et le déplacement de la caméra.
+- [ ] Afficher le poids du modèle, le nombre de triangles et les animations intégrées reconnues.
+- [ ] Signaler les fonctions incompatibles et les modèles trop complexes pour le profil de rendu choisi.
+
+**Validation** — Tester un GLB autonome, un glTF avec textures externes et un glTF dont une texture manque. Après un import réussi, déplacer le dossier source puis rouvrir le projet.
+
+## 4. Définir le format portable `.atelier`
+
+Utiliser une archive ZIP avec une extension dédiée et une spécification publique et versionnée. La structure ci-dessous constitue une proposition à valider avant de figer le format.
+
+| Élément | Rôle |
+|---|---|
+| `theme.json` | Identifiant stable, nom, auteur, description, catégorie, version du thème, version du format, version minimale d’Atelier, résolution conseillée, paramètres exposés et licence. |
+| `preview.png` | Miniature générée par l’éditeur. |
+| `scene.json` | Objets, hiérarchie, transformations, caméra, éclairage, matériaux et éléments 2D. |
+| `animations.json` | Animations prédéfinies et paramètres de lecture. |
+| `bindings.json` | Liens entre les mesures système et les propriétés de la scène. |
+| `models/` | Modèles GLB et glTF, fichiers binaires associés. |
+| `textures/`, `fonts/`, `images/` | Ressources nécessaires au rendu. |
+| `LICENSE` | Conditions de redistribution du thème et mentions relatives aux ressources. |
+
+### Importation et exportation
+
+- [ ] Documenter les champs obligatoires, les valeurs par défaut et les règles de compatibilité entre versions.
+- [ ] Donner à chaque objet un identifiant stable pour que le renommage ne casse pas ses animations.
+- [ ] Générer la miniature et regrouper les ressources nécessaires à l’export, avec des chemins relatifs.
+- [ ] Associer l’extension à Conky Atelier sous Debian pour ouvrir l’import par double-clic.
+- [ ] Détecter les doublons et proposer de conserver une copie ou de mettre à jour le thème existant.
+- [ ] Vérifier l’intégrité du contenu et les droits de redistribution des ressources avant le partage.
+
+### Sécurité et récupération
+
+- [ ] Décrire les scènes et les animations par des données interprétées par le moteur intégré.
+- [ ] Exclure des thèmes 3D importés le QML exécutable, les scripts Python, les commandes système et les shaders arbitraires.
+- [ ] Limiter les ressources aux fichiers du thème. Refuser les chemins absolus, les sorties de dossier, les liens symboliques et les références réseau.
+- [ ] Fixer des limites de taille décompressée, de nombre de fichiers et de complexité des ressources après les essais.
+- [ ] Valider l’archive dans un dossier temporaire avant de modifier la bibliothèque. Conserver la version précédente si l’import échoue.
+
+**Validation** — Réimporter une archive sur une machine dépourvue des fichiers sources. Vérifier aussi qu’une archive corrompue, incomplète ou incompatible laisse la bibliothèque intacte.
+
+## 5. Construire l’éditeur visuel sans programmation
+
+### Organisation du Studio 3D
+
+| Zone | Contenu |
+|---|---|
+| Gauche | Bibliothèque, objets, calques, modèles, textures, widgets et favoris. |
+| Centre | Vue 3D, grille, caméra, manipulation directe et aperçu du thème. |
+| Droite | Position, rotation, dimensions, matériaux, animations et données système de la sélection. |
+| Haut | Outils de manipulation, annulation, test sur le bureau, enregistrement et exportation. |
+| Bas | Lecture et pause dans la 1.3.0. Frise chronologique avancée envisagée pour la 1.3.1. |
+
+### Actions à rendre accessibles à la souris
+
+- [ ] Sélectionner, déplacer, tourner et redimensionner un objet avec des poignées et des champs numériques synchronisés.
+- [ ] Dupliquer, supprimer, grouper, dégrouper, aligner et activer le magnétisme.
+- [ ] Annuler et rétablir les modifications.
+- [ ] Régler la caméra et l’éclairage, puis tester le résultat sur le bureau sans perdre le thème précédent.
+- [ ] Enregistrer, rouvrir, dupliquer et exporter une création.
+
+### Objets, widgets et matériaux
+
+- [ ] Proposer des primitives 3D — cube, sphère, cylindre, anneau, cône et plan.
+- [ ] Ajouter des modèles importés, des sources lumineuses et des particules.
+- [ ] Combiner la 3D avec du texte, une horloge, une date, une image, une icône, une jauge, une barre de progression, un graphique ou un compteur.
+- [ ] Prévoir des matériaux de base — métal brossé, chrome, plastique, carbone et néon.
+- [ ] Exposer les couleurs, la transparence, la réflexion, la rugosité, l’aspect métallique, l’émission lumineuse, la texture et les ombres.
+- [ ] Réserver les effets plus coûteux, notamment le verre réfractif, le cristal, l’hologramme, l’énergie et la lave, aux essais de la 1.3.2.
+
+**Validation** — Créer une scène avec un modèle importé, une lumière et une valeur numérique. Annuler une modification, la rétablir, enregistrer puis vérifier le rendu après réouverture.
+
+## 6. Animer les objets et les relier aux données système
+
+### Animations prédéfinies pour la 1.3.0
+
+| Animation | Réglages proposés |
+|---|---|
+| Rotation | Axe, vitesse, sens. |
+| Pulsation | Amplitude, fréquence. |
+| Flottement | Hauteur, vitesse. |
+| Orbite | Centre, rayon, vitesse. |
+| Changement de couleur | Couleurs, seuils et transition. |
+| Respiration lumineuse | Intensité minimale et maximale, durée. |
+| Redimensionnement | Taille minimale et maximale. |
+| Apparition | Durée, opacité de départ et d’arrivée. |
+
+- [ ] Ajouter lecture, pause, durée et répétition.
+- [ ] Permettre de tester une animation avec une valeur simulée avant de la relier aux mesures réelles.
+- [ ] Pour la 1.3.1, prévoir les images clés, la lecture inversée, les courbes d’accélération et la synchronisation de plusieurs objets.
+
+### Sources de données à raccorder
+
+Commencer par la charge CPU, la mémoire et la batterie, déjà utilisées par Reactor. Étendre ensuite la liste en fonction des capteurs disponibles.
+
+| Source | Mesures envisagées | Exemple d’effet |
+|---|---|---|
+| Processeur | Charge, température, fréquence | Vitesse d’un ventilateur ou couleur du réacteur. |
+| GPU | Charge, température, mémoire vidéo selon le matériel | Intensité d’un halo. |
+| Mémoire | Pourcentage utilisé, capacité disponible | Luminosité d’un cristal. |
+| Batterie | Charge, autonomie, état | Niveau de remplissage d’une batterie 3D. |
+| Stockage | Espace utilisé et libre | Progression d’un anneau. |
+| Réseau | Réception, envoi, signal Wi-Fi | Vitesse d’une planète ou densité de particules. |
+| Système | Heure, date, durée de fonctionnement | Position des aiguilles d’une horloge. |
+
+- [ ] Proposer des menus pour choisir la source, la mesure, la propriété cible et les plages de valeurs.
+- [ ] Gérer les unités, les valeurs extrêmes, le lissage des transitions et les capteurs absents.
+- [ ] Afficher un état indisponible lorsque la mesure manque et permettre de choisir une valeur de repli.
+
+### Exemple de référence — Ventilateur piloté par le CPU
+
+| Réglage | Valeur |
+|---|---|
+| Objet | Ventilateur |
+| Source et mesure | Processeur, taux d’utilisation |
+| Plage d’entrée | 0 à 100 % |
+| Propriété cible | Rotation autour de l’axe Z |
+| Plage de sortie | 10 à 120 tours par minute |
+| Transition progressive | Activée |
+
+**Validation** — Avec une correspondance linéaire et après stabilisation, vérifier 10 tr/min à 0 %, 65 tr/min à 50 % et 120 tr/min à 100 %. Renommer l’objet, rouvrir la scène et vérifier que le lien fonctionne toujours.
+
+## 7. Maîtriser les performances et la consommation
+
+Les cadences suivantes sont des cibles à mesurer sur l’Intel Iris Xe du portable de référence. La limite de 10 images/s sur batterie de la 1.2.5 sert de point de départ.
+
+| Profil | Cadence cible | Effets |
+|---|---:|---|
+| Économique | 10 images/s | Réduits |
+| Équilibré | 24 images/s | Standard |
+| Fluide | 30 images/s | Améliorés |
+| Ultra | 60 images/s | Complets, selon le matériel |
+
+- [ ] Conserver le mode image fixe et permettre le réglage des ombres, de la qualité des textures et du nombre de particules.
+- [ ] Réduire la cadence sur batterie et suspendre les animations lorsqu’une application plein écran masque le bureau.
+- [ ] Mesurer la cadence réelle, les charges CPU et GPU, la mémoire, la consommation électrique et le délai de démarrage.
+- [ ] Comparer un thème classique, Reactor 1.2.5 et la même scène dans le Studio 1.3.0, à réglages et conditions identiques.
+- [ ] Prévenir l’utilisateur si une scène dépasse les capacités mesurées. Proposer une qualité réduite ou un thème classique.
+- [ ] Vérifier le retour au bureau précédent si le moteur ne parvient pas à produire la première image.
+
+## 8. Préparer les thèmes d’exemple et la navigation
+
+Les cinq créations suivantes sont des candidates pour accompagner le Studio. Prioriser un exemple entièrement modifiable et exportable pour la sortie, puis compléter la collection selon les résultats des tests.
+
+| Thème | Démonstration |
+|---|---|
+| Reactor 2.0 | Noyau lumineux et anneaux pilotés par la charge CPU. |
+| Orbital | Planète et satellites liés au trafic réseau. |
+| Crystal | Cristaux lumineux liés à l’utilisation de la mémoire. |
+| Mechanica | Engrenages et ventilateurs à vitesse variable. |
+| Energy | Batterie holographique animée. |
+
+Faire évoluer progressivement la navigation en conservant le style sombre et les accents vert citron d’Atelier.
+
+| Rubrique | Fonction |
+|---|---|
+| Accueil | Thème actif et raccourcis. |
+| Mes thèmes | Bibliothèque de thèmes 2D et 3D. |
+| Studio 3D | Création et modification des scènes. |
+| Mes ressources | Modèles, textures, images et polices. |
+| Animations | Effets prédéfinis et favoris. |
+| Profils | Sélections et configurations du bureau. |
+| Performances | Qualité de rendu et consommation. |
+| Paramètres | Préférences générales. |
+
+## 9. Liste de validation avant publication
+
+### Compatibilité et non-régression
+
+- [ ] Tester une installation neuve et une mise à jour depuis la 1.2.5 sur Debian 13 sous X11.
+- [ ] Vérifier Canopée, Boréal, Solaire, Nébuleuse, Carbone et Reactor 3D, ainsi que les imports Conky et ConkyForge.
+- [ ] Conserver les profils, les placements, les personnalisations, la langue et le choix de démarrage.
+- [ ] Confirmer que l’activation d’un thème remplace le précédent sans superposition et respecte les composants groupés.
+
+### Création et partage
+
+- [ ] Valider le parcours du ventilateur sur deux installations distinctes.
+- [ ] Tester les textures manquantes, archives invalides, doublons, versions incompatibles et ressources trop lourdes.
+- [ ] Vérifier le glisser-déposer, l’annulation, la sauvegarde, la réouverture et l’exportation.
+- [ ] Tester les données simulées, réelles et indisponibles, sur secteur et sur batterie.
+- [ ] Consigner les résultats de performance et les limites matérielles observées.
+
+### Livraison
+
+- [ ] Finaliser les traductions française et anglaise, le guide utilisateur et la spécification du format `.atelier`.
+- [ ] Préparer un exemple modifiable et un tutoriel de création sans programmation.
+- [ ] Étendre GitHub Actions aux tests d’import, de rendu, de sauvegarde et de compatibilité.
+- [ ] Construire le paquet Debian, l’installer dans un environnement propre et vérifier sa reproductibilité.
+- [ ] Rédiger les notes dans `releases/v1.3.0.md` et vérifier la version du paquet.
+- [ ] Après validation, fusionner dans `main`, contrôler le tag `v1.3.0`, la release et les fichiers Debian et `SHA256SUMS`.
+
+## 10. Périmètre des versions suivantes
+
+| Version cible | Priorités proposées |
+|---|---|
+| **1.3.0** | GLB et glTF, format `.atelier`, éditeur visuel, matériaux de base, animations prédéfinies, données système et partage local. |
+| 1.3.1 | Frise chronologique avancée, images clés et synchronisation. |
+| 1.3.2 | Effets holographiques et matériaux avancés, selon les performances mesurées. |
+| 1.4.0 | Bibliothèque communautaire en ligne. |
+| 1.5.0 | Magasin de thèmes. |
+
+**Première action proposée** — Constituer un petit jeu de modèles de test et valider l’import GLB et glTF avec Qt Quick 3D avant de figer le format `.atelier`.
