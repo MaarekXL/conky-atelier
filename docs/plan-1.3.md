@@ -1,6 +1,6 @@
 # Conky Atelier 1.3.0 — Plan d’action pour le Studio 3D
 
-**Statut** — Feuille de route proposée, sans développement engagé pour la 1.3.0.
+**Statut** — Jalon 1.2.6 en développement. Les cases cochées correspondent aux vérifications du harness sous Debian 13.
 
 **Point de départ** — [Conky Atelier 1.2.5](https://github.com/MaarekXL/conky-dashboard/releases/tag/v1.2.5), Debian 13 sous X11, PyQt6 et Qt Quick 3D.
 
@@ -37,14 +37,16 @@ Les numéros intermédiaires servent de repères de développement. Ils n’impl
 
 **Priorité pour la 1.3.0** — Prendre en charge `.glb` et `.gltf`. Pour Blender, proposer d’abord l’export en GLB. Étudier OBJ et FBX ultérieurement.
 
-- [ ] Accepter le glisser-déposer ainsi que la sélection depuis une boîte de dialogue.
-- [ ] Pour un fichier glTF, retrouver les textures et les fichiers binaires associés en respectant les chemins relatifs.
-- [ ] Signaler chaque ressource absente et permettre de la retrouver avant de valider l’import.
-- [ ] Copier les ressources dans la bibliothèque locale pour rendre le projet indépendant du dossier d’origine.
-- [ ] Centrer le modèle et adapter le cadrage sans écraser ses proportions.
-- [ ] Permettre la rotation de la vue, le zoom et le déplacement de la caméra.
-- [ ] Afficher le poids du modèle, le nombre de triangles et les animations intégrées reconnues.
+- [x] Accepter le glisser-déposer ainsi que la sélection depuis une boîte de dialogue.
+- [x] Pour un fichier glTF, retrouver les textures et les fichiers binaires associés en respectant les chemins relatifs.
+- [x] Signaler chaque ressource absente et permettre de la retrouver avant de valider l’import.
+- [x] Copier les ressources dans la bibliothèque locale pour rendre le projet indépendant du dossier d’origine.
+- [x] Centrer le modèle et adapter le cadrage sans écraser ses proportions.
+- [x] Permettre la rotation de la vue, le zoom et le déplacement de la caméra.
+- [x] Afficher le poids du modèle, le nombre de triangles et les animations intégrées reconnues.
 - [ ] Signaler les fonctions incompatibles et les modèles trop complexes pour le profil de rendu choisi.
+
+**État du jalon 1.2.6** — Les plafonds de poids, de géométrie et de textures sont communs à tous les modèles. Les seuils par profil de rendu restent à définir au jalon des performances. L’import enregistre un GLB autonome dans la bibliothèque des modèles. Aucun modèle ne remplace le thème actif.
 
 **Validation** — Tester un GLB autonome, un glTF avec textures externes et un glTF dont une texture manque. Après un import réussi, déplacer le dossier source puis rouvrir le projet.
 

@@ -52,6 +52,8 @@ def select(files):
         if path in {"atelier/Reactor.qml", "atelier/plasma.vert", "atelier/plasma.frag",
                     "atelier/reactor.py"}:
             patterns.add("test_reactor.py")
+        elif path in {"atelier/ModelView.qml", "atelier/model_import.py", "atelier/model_viewer.py"}:
+            patterns.add("test_models.py")
         elif path in {"conky.conf", "dashboard.lua", "materiel.lua"}:
             patterns.add("test_studio.py")
         elif re.fullmatch(r"tests/test_\w+\.py", path) and (ROOT / path).is_file():
@@ -119,6 +121,15 @@ def doctor():
                                 env=environment(Path(home), ROOT / "atelier"))
         if result.returncode:
             missing.append("PyQt6 / QtQuick3D / QtTest")
+        else:
+            from PyQt6.QtCore import QLibraryInfo
+            paths = QLibraryInfo.LibraryPath
+            qml = Path(QLibraryInfo.path(paths.QmlImportsPath))
+            plugins = Path(QLibraryInfo.path(paths.PluginsPath))
+            if not (qml / "QtQuick3D/AssetUtils/qmldir").is_file():
+                missing.append("qml6-module-qtquick3d-assetutils")
+            if not (plugins / "assetimporters/libassimp.so").is_file():
+                missing.append("qt6-quick3d-assetimporters-plugin")
     print("Docker (facultatif pour les tests locaux) ·", shutil.which("docker") or "absent")
     if missing:
         raise ValueError("Dépendances manquantes · " + ", ".join(missing))
@@ -203,7 +214,7 @@ def run(args):
             if command != "test":
                 step("render", [*XVFB, PYTHON, "tools/capture.py", str(out)], env)
                 data["images"] = sorted(p.name for p in out.glob("*.png"))
-                if not {"Éditeur.png", "Bibliothèque.png"}.issubset(data["images"]):
+                if not {"Éditeur.png", "Bibliothèque.png", "Modèles 3D.png"}.issubset(data["images"]):
                     raise ValueError("Captures incomplètes.")
         if data["fingerprint"] != fingerprint():
             raise ValueError("Fichiers modifiés pendant le contrôle, relancez-le.")
@@ -244,7 +255,7 @@ def main():
     elif args.command == "fixtures":
         sys.path.insert(0, str(ROOT / "tools"))
         from model_fixtures import fixtures
-        fixtures(args.out.resolve())
+        print(fixtures(args.out.resolve()))
     elif args.command == "doctor":
         doctor()
     else:

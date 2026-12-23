@@ -7,7 +7,7 @@ import sys
 import traceback
 from pathlib import Path
 
-from PyQt6.QtCore import (QLibraryInfo, QSize, Qt, QThread, QTimer, QTranslator, pyqtSignal)
+from PyQt6.QtCore import (QLibraryInfo, QProcess, QSize, Qt, QThread, QTimer, QTranslator, pyqtSignal)
 from PyQt6.QtGui import QColor, QIcon, QPainter, QPixmap
 from PyQt6.QtNetwork import QLocalServer, QLocalSocket
 from PyQt6.QtWidgets import (QApplication, QComboBox, QDialog,
@@ -90,6 +90,7 @@ class Window(QMainWindow):
         self.power_timer = QTimer(self, interval=15000)
         self.power_timer.timeout.connect(self.check_power)
         self.configure_power()
+        self.setAcceptDrops(True)
         self.setWindowTitle("Conky Atelier")
         self.setWindowIcon(QIcon(ICON))
         self.resize(940, 650)
@@ -104,12 +105,15 @@ class Window(QMainWindow):
         header.addStretch()
         self.profile_menu = QMenu(self)
         self.profile_button = menu_button(tr("Profiles"), self.profile_menu)
+        header.addWidget(button(tr("3D models"), lambda: self.models()))
         header.addWidget(self.profile_button)
         header.addWidget(button(tr("Settings"), self.settings))
         sources = QMenu(self)
         for label, kind in ((tr("Local folder…"), "folder"), (tr("Archive…"), "archive"),
                             ("ConkyForge ZIP…", "forge"), (tr("Public GitHub repository…"), "github")):
             sources.addAction(label, lambda checked=False, k=kind: self.import_dialog(k))
+        sources.addSeparator()
+        sources.addAction(tr("3D model (GLB, glTF)…"), lambda: self.models("--choose"))
         self.importer = menu_button(tr("Import"), sources)
         self.importer.setObjectName("import")
         header.addWidget(self.importer)
@@ -414,6 +418,26 @@ class Window(QMainWindow):
             self.state.update(updated)
             self.displayed = wanted
         self.refresh(selected)
+
+    def models(self, source=None):
+        viewer = Path(__file__).resolve().with_name("model_viewer.py")
+        args = [str(viewer), language.current]
+        if source:
+            args.append(str(source))
+        started, _ = QProcess.startDetached("/usr/bin/python3", args)
+        if not started:
+            self.error(tr("The 3D preview could not be loaded."))
+
+    def dragEnterEvent(self, event):
+        from model_viewer import drag_enter
+        drag_enter(event)
+
+    def dropEvent(self, event):
+        from model_viewer import drag_enter, dropped_path
+        source = dropped_path(event)
+        if source:
+            drag_enter(event)
+            self.models(source)
 
     def import_dialog(self, kind):
         if kind == "folder":

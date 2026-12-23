@@ -9,6 +9,7 @@ Commencer par `./harness` pour identifier la version, les changements, les véri
 | Bibliothèque, import, processus, restauration | `atelier/library.py`, `atelier/app.py` | `test_regressions.py`, `test_studio.py` |
 | Profils, migrations, rendu Cairo | `atelier/studio.py`, `dashboard.lua`, `materiel.lua`, `conky.conf` | `test_studio.py` |
 | Éditeur, placement, traductions | `atelier/editor.py`, `atelier/placement.py`, `atelier/language.py` | `test_studio.py`, `test_reactor.py` |
+| Import et aperçu glTF | `atelier/model_import.py`, `atelier/model_viewer.py`, `atelier/ModelView.qml` | `test_models.py`, `./harness fixtures` |
 | Reactor 3D | `atelier/reactor.py`, `atelier/Reactor.qml`, `atelier/plasma.*` | `test_reactor.py` |
 | Outillage et paquet Debian | `tools/`, `harness`, `packaging/`, `.github/workflows/debian.yml` | `test_harness.py`, `./packaging/check-deb.sh` |
 
