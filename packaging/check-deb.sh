@@ -5,9 +5,9 @@ cd "$(dirname "$0")/.."
 docker run --rm -v "$PWD:/src:ro" -w /src debian:13-slim sh -eu -c '
     export DEBIAN_FRONTEND=noninteractive PYTHONDONTWRITEBYTECODE=1
     apt-get update -qq
-    apt-get install -y --no-install-recommends python3-pyqt6 conky-all fonts-dejavu-core
-    PYTHONPATH=atelier QT_QPA_PLATFORM=offscreen /usr/bin/python3 -m unittest discover -s tests -v
     ./packaging/build-deb.sh /tmp/packages
+    apt-get install -y --no-install-recommends /tmp/packages/*.deb fonts-dejavu-core xvfb xauth
+    PYTHONPATH=/usr/share/conky-atelier QT_QPA_PLATFORM=xcb xvfb-run -a /usr/bin/python3 -m unittest discover -s tests -v
     cd /tmp/packages
     set -- *.deb
     test "$#" -eq 1

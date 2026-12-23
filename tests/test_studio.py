@@ -44,11 +44,11 @@ class StudioTests(unittest.TestCase):
         return window
 
     def test_register_once_and_reopen(self):
-        self.assertEqual(len(self.state["themes"]), 5)
+        self.assertEqual(len(self.state["themes"]), 6)
         self.assertEqual(list(self.state["profiles"]), ["Desk", "Mobile", "Presentation"])
         self.assertEqual(self.state, lib.load())
         self.assertEqual(len({studio.environment(t)["CONKY_ATELIER_FACE"]
-                              for t in self.state["themes"].values()}), 5)
+                              for t in self.state["themes"].values()}), 6)
 
     def test_upgrade_custom_theme_and_french_profile_names(self):
         theme = dict(bundled=True, name="Custom", configs=["conky.conf"],
@@ -59,7 +59,7 @@ class StudioTests(unittest.TestCase):
         self.assertEqual(result["themes"]["old"], theme)
         self.assertEqual(result["profiles"]["Bureau"]["old"]["placements"], theme["placements"])
         self.assertEqual(result["fixed"], ["old"])
-        self.assertEqual(len(result["themes"]), 6)
+        self.assertEqual(len(result["themes"]), 7)
         self.assertEqual(result, lib.load())
 
     def test_pristine_upgrade_reuses_uid_and_placement(self):
@@ -68,7 +68,7 @@ class StudioTests(unittest.TestCase):
                    active=["old"], fixed=["old"], mode="last")
         with patch.object(studio, "ORIGINAL", {}):
             studio.migrate(old, lib.SKINS)
-        self.assertEqual(len(old["themes"]), 5)
+        self.assertEqual(len(old["themes"]), 6)
         self.assertEqual(old["themes"]["old"]["design"], "Canopée")
         self.assertTrue(old["themes"]["old"]["restart"])
         self.assertEqual(old["themes"]["old"]["placements"]["conky.conf"][2], 17)
