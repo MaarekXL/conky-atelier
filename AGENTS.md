@@ -1,0 +1,29 @@
+# Conky Atelier
+
+Commencer par `./harness` pour identifier la version, les changements, les vérifications précédentes et les tâches ouvertes. La demande en cours fixe le périmètre. [Le plan du Studio 3D](docs/plan-1.3.md) décrit des fonctionnalités prévues. Cocher uniquement les tâches dont le résultat a été vérifié.
+
+## Où intervenir
+
+| Composant | Sources | Tests à consulter |
+|---|---|---|
+| Bibliothèque, import, processus, restauration | `atelier/library.py`, `atelier/app.py` | `test_regressions.py`, `test_studio.py` |
+| Profils, migrations, rendu Cairo | `atelier/studio.py`, `dashboard.lua`, `materiel.lua`, `conky.conf` | `test_studio.py` |
+| Éditeur, placement, traductions | `atelier/editor.py`, `atelier/placement.py`, `atelier/language.py` | `test_studio.py`, `test_reactor.py` |
+| Reactor 3D | `atelier/reactor.py`, `atelier/Reactor.qml`, `atelier/plasma.*` | `test_reactor.py` |
+| Outillage et paquet Debian | `tools/`, `harness`, `packaging/`, `.github/workflows/debian.yml` | `test_harness.py`, `./packaging/check-deb.sh` |
+
+## Boucle de travail
+
+1. Reproduire le défaut ou préciser le résultat attendu. Ajouter un test de régression quand c’est pertinent.
+2. Itérer avec `./harness test --changed` ou `./harness test -k nom_du_test`. Pour une branche déjà commitée, ajouter `--base origin/main` à `test --changed` si la référence existe.
+3. Vérifier le paquet avec `./harness check`. Examiner les captures pour un changement visuel. Après une modification de la chaîne Debian, lancer aussi `./packaging/check-deb.sh` avec Docker.
+4. Relire le diff et communiquer les contrôles réellement exécutés, les limites et les points restant à valider. Les rapports locaux restent sous `.harness/`.
+
+## Comportements à préserver
+
+- L’activation directe remplace le thème précédent. Un échec restaure la sélection et le bureau. Un profil peut restaurer un groupe explicite.
+- Préserver les réglages, placements, imports et thèmes modifiés lors des migrations. Maintenir les interfaces française et anglaise.
+- Pour les essais automatisés, utiliser le bureau virtuel. Simuler les appels aux services de session. L’installation sur le bureau réel, la fusion et la publication sont des opérations distinctes.
+- Les modules Python sont chargés à plat. Vérifier que les nouvelles ressources sont embarquées par `packaging/build-deb.sh`.
+
+Voir le [guide du harness](docs/harness.md) pour les cas de test 3D et le diagnostic des échecs.

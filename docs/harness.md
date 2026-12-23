@@ -1,0 +1,55 @@
+# Développer Conky Atelier avec le harness
+
+Depuis la racine du dépôt sous Debian 13, lancer `./harness`. Cette commande en lecture seule affiche la version du paquet, la branche, les changements, les trois prochaines cases ouvertes du [plan 1.3](plan-1.3.md) et les derniers contrôles locaux. Le compteur reflète les cases cochées dans le document.
+
+## Choisir une commande
+
+| Besoin | Commande | Résultat |
+|---|---|---|
+| Diagnostiquer le poste | `./harness doctor` | Vérifie les exécutables et les imports PyQt6. |
+| Itérer après une modification | `./harness test --changed` | Lance les suites concernées depuis les sources. |
+| Inclure les commits d’une branche | `./harness test --changed --base origin/main` | Compare les fichiers actuels à l’ancêtre commun avec la référence locale indiquée. |
+| Reproduire un cas | `./harness test -k failed_activation` | Filtre les noms des tests. |
+| Vérifier toutes les sources | `./harness test` | Découvre les fichiers `tests/test_*.py`. |
+| Inspecter le rendu | `./harness render` | Enregistre les six thèmes, la bibliothèque et l’éditeur de Reactor en PNG. |
+| Préparer les essais 3D | `./harness fixtures` | Génère trois cas d’import indépendants dans un nouveau dossier. |
+| Valider une modification | `./harness check` | Construit et extrait le paquet dans un répertoire temporaire, puis teste et capture cette copie. |
+| Reproduire le contrôle GitHub Actions | `./packaging/check-deb.sh` | Installe le paquet dans Debian 13 sous Docker, exécute `./harness installed` et compare le SHA-256 au paquet versionné. |
+
+Le lanceur utilise `/usr/bin/python3` et sa bibliothèque standard. Pour les contrôles graphiques, prévoir les dépendances de [packaging/control](../packaging/control), Xvfb, xauth et les polices DejaVu. Docker et le réseau servent à la vérification dans Debian vierge. Le contrôle local fonctionne hors ligne. Pendant le développement, le paquet reconstruit peut différer du binaire publié. Seul le contrôle Docker exige leur identité.
+
+## Rapports GitHub Actions
+
+Sur les pull requests vers `main`, après fusion et lors des exécutions manuelles, le workflow Debian 13 lance la suite complète sur le paquet installé. Le résumé indique le nombre de tests, de tests ignorés et de captures validées. Dans **Actions**, ouvrir l’exécution puis télécharger l’archive `atelier-debian13-…` depuis **Artifacts**. La durée de conservation est de 14 jours.
+
+Les rapports JSON, journaux et captures déjà produits sont également collectés en cas d’échec. La somme SHA-256 du paquet est ajoutée au moment de la comparaison. Si la construction ou l’installation échoue avant le lancement du harness, consulter le journal du job directement.
+
+Pour conserver les mêmes fichiers lors d’une vérification Docker locale, lancer `ATELIER_REPORT_DIR="$PWD/.harness/debian" ./packaging/check-deb.sh`. Le dépôt reste monté en lecture seule dans le conteneur.
+
+## Sélection des tests
+
+Par défaut, `--changed` compare le contenu de travail à HEAD et inclut les fichiers non suivis hors exclusions Git. Les changements de Reactor, du QML et des shaders ciblent la suite Reactor. Les fichiers Lua et la configuration Conky ciblent la suite Studio. Un fichier de test modifié ajoute sa propre suite. Les composants partagés, les chemins inconnus, une sélection vide et une archive sans Git déclenchent la suite complète. Une référence explicite introuvable produit une erreur.
+
+## Lire un échec
+
+Dans `.harness/<horodatage UTC>-<commande>/`, ouvrir `report.json`. Il indique le statut, le périmètre, la durée de chaque étape, les problèmes et les fichiers produits. Lire ensuite le journal correspondant, par exemple `tests.log`. Le code de sortie est non nul en cas d’échec, de test ignoré, de sélection sans résultat ou de dépassement du délai de 90 secondes par étape. Pour ajuster ce délai, utiliser par exemple `./harness check --timeout 180`.
+
+Le dernier contrôle complet est affiché séparément des tests ciblés. Une empreinte signale si les sources ont changé depuis le contrôle. L’option `--out /chemin` déplace les rapports. Utiliser alors `./harness context --out /chemin` pour les retrouver. Les rapports et les captures restent locaux. Le dossier `.harness/` peut être supprimé après consultation.
+
+## Trois entrées pour le Studio 3D
+
+`./harness fixtures` imprime le chemin d’un dossier contenant deux triangles texturés avec l’icône du projet. Les trois variantes permettent de vérifier séparément le chargement du modèle et la résolution de ses ressources.
+
+| Entrée | Comportement attendu du futur importateur |
+|---|---|
+| `logo.glb` | Retrouver la géométrie et la texture embarquées sans fichier voisin. |
+| `external/logo.gltf` | Charger le même modèle avec `mesh.bin` et `textures/logo.png` en chemins relatifs. |
+| `missing-texture/logo.gltf` | Identifier la texture absente et proposer sa localisation sans valider un import incomplet. |
+
+Le test du générateur compare les octets de géométrie et de texture des deux variantes complètes. Le chargement dans le futur éditeur, la copie des ressources et la réouverture après déplacement du dossier source restent à valider pour la 1.3.
+
+## Portée de l’isolation
+
+Chaque exécution utilise un dossier personnel temporaire, des répertoires XDG privés, une adresse de bus de session inactive, Xvfb et le rendu logiciel. Le contrôle visuel vérifie les dimensions et la présence de couleurs variées. Les captures permettent de relire la composition. Les tests de bascule simulent les services de session.
+
+Cette isolation protège le bureau pendant les tests habituels. Le code lancé conserve les droits du compte courant. Utiliser des entrées maîtrisées. Un essai sur matériel réel reste nécessaire pour évaluer la fluidité 3D, la consommation et l’intégration à la session X11.

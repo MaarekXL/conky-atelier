@@ -54,6 +54,6 @@ Si Forge télécharge `weather.sh` séparément, décompressez le ZIP, placez le
 
 À la racine du dépôt sous Debian, exécutez `./packaging/build-deb.sh`. Le paquet indépendant de l’architecture est créé dans `packages/`. Le tableau de bord autonome se configure dans `conky.conf`. Les paramètres `scale`, `gap_x`, `gap_y`, `ac_interval` et `battery_interval` règlent la taille, la position et la fréquence d’actualisation.
 
-Pour vérifier la construction et le rendu 3D dans Debian 13, exécutez `./packaging/check-deb.sh` avec Docker. Pour les tests locaux, installez les dépendances du paquet ainsi que Xvfb et xauth, puis lancez `PYTHONPATH=atelier QT_QPA_PLATFORM=xcb xvfb-run -a /usr/bin/python3 -m unittest discover -s tests`.
+Pour développer, lancez `./harness` puis `./harness doctor`. Avec les dépendances du paquet, Xvfb et xauth, `./harness check` teste le paquet reconstruit et capture les thèmes sur un bureau virtuel. Utilisez `./packaging/check-deb.sh` pour le contrôle Debian 13 avec Docker. Consultez le [guide de développement](docs/harness.md) et le [plan 1.3](docs/plan-1.3.md).
 
 ![Tableau de bord Conky](apercu-conky.png)
