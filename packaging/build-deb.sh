@@ -11,7 +11,8 @@ install -m 644 atelier/*.py atelier/Reactor.qml atelier/ModelView.qml atelier/pl
 install -m 644 conky.conf dashboard.lua materiel.lua apercu-conky.png "$stage/usr/share/conky-atelier/dashboard/"
 install -Dm 644 atelier/conky-atelier.png "$stage/usr/share/icons/hicolor/256x256/apps/conky-atelier.png"
 install -Dm 644 packaging/conky-atelier.desktop "$stage/usr/share/applications/conky-atelier.desktop"
-sed 's/^Exec=conky-atelier$/Exec=conky-atelier --session/' packaging/conky-atelier.desktop > "$stage/etc/xdg/autostart/conky-atelier.desktop"
+install -Dm 644 packaging/conky-atelier.xml "$stage/usr/share/mime/packages/conky-atelier.xml"
+sed '/^MimeType=/d; s/^Exec=.*/Exec=conky-atelier --session/' packaging/conky-atelier.desktop > "$stage/etc/xdg/autostart/conky-atelier.desktop"
 printf '%s\n' '#!/bin/sh' 'exec /usr/bin/python3 /usr/share/conky-atelier/app.py "$@"' > "$stage/usr/bin/conky-atelier"
 chmod 755 "$stage/usr/bin/conky-atelier"
 version=$(sed -n 's/^Version: //p' packaging/control)

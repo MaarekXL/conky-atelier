@@ -4,15 +4,21 @@ Qt 6 theme manager and system dashboard for Conky on Debian 13 with X11. [Franç
 
 ## Install
 
-Download the [Debian package](packages/conky-atelier_1.2.6-1_all.deb) and run this command from the download directory.
+Download the [Debian package](packages/conky-atelier_1.2.7-1_all.deb) and run this command from the download directory.
 
 ```sh
-sudo apt install ./conky-atelier_1.2.6-1_all.deb
+sudo apt install ./conky-atelier_1.2.7-1_all.deb
 ```
 
 Open **Conky Atelier** from the applications menu. The manager also starts at sign-in and is available from the system tray. On first use, it adds six official themes to the library. Choose **Settings → Language** for English, French or the desktop language.
 
 After upgrading, quit the manager from the system tray and reopen it. Version 1.2 keeps imports, placements and sign-in preferences. The unmodified 1.1.1 dashboard becomes Canopée. If you edited the configuration or scripts, your copy stays in the library alongside the six official themes.
+
+## Portable projects · New in 1.2.7
+
+In **3D models**, open a model, adjust the camera and select **Export .atelier**. Fill in the author, version and license and confirm permission to share. The file includes the model, textures, camera settings and a thumbnail.
+
+On another installation, double-click the file, drop it on the application or choose **Import → Atelier project…**. Review **Project details** and select **Add to library**. For a duplicate, keep a copy, update the existing project or cancel. [Format v1](docs/format-atelier-v1.md) supports a single 3D object. The active desktop remains unchanged.
 
 ## 3D models · New in 1.2.6
 

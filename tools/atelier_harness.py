@@ -53,7 +53,9 @@ def select(files):
                     "atelier/reactor.py"}:
             patterns.add("test_reactor.py")
         elif path in {"atelier/ModelView.qml", "atelier/model_import.py", "atelier/model_viewer.py"}:
-            patterns.add("test_models.py")
+            patterns.update(("test_models.py", "test_portable.py"))
+        elif path in {"atelier/project_dialog.py", "atelier/portable.py"}:
+            patterns.add("test_portable.py")
         elif path in {"conky.conf", "dashboard.lua", "materiel.lua"}:
             patterns.add("test_studio.py")
         elif re.fullmatch(r"tests/test_\w+\.py", path) and (ROOT / path).is_file():
@@ -214,7 +216,10 @@ def run(args):
             if command != "test":
                 step("render", [*XVFB, PYTHON, "tools/capture.py", str(out)], env)
                 data["images"] = sorted(p.name for p in out.glob("*.png"))
-                if not {"Éditeur.png", "Bibliothèque.png", "Modèles 3D.png"}.issubset(data["images"]):
+                data["projects"] = sorted(p.name for p in out.glob("*.atelier"))
+                required = {"Éditeur.png", "Bibliothèque.png", "Modèles 3D.png",
+                            "Export Atelier.png", "Import Atelier.png", "Projet Atelier.png"}
+                if not required.issubset(data["images"]) or "Turbine.atelier" not in data["projects"]:
                     raise ValueError("Captures incomplètes.")
         if data["fingerprint"] != fingerprint():
             raise ValueError("Fichiers modifiés pendant le contrôle, relancez-le.")

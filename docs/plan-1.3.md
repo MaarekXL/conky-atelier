@@ -1,6 +1,6 @@
 # Conky Atelier 1.3.0 — Plan d’action pour le Studio 3D
 
-**Statut** — Jalon 1.2.6 en développement. Les cases cochées correspondent aux vérifications du harness sous Debian 13.
+**Statut** — Jalon 1.2.7 en développement. Les cases cochées correspondent aux vérifications du harness sous Debian 13.
 
 **Point de départ** — [Conky Atelier 1.2.5](https://github.com/MaarekXL/conky-dashboard/releases/tag/v1.2.5), Debian 13 sous X11, PyQt6 et Qt Quick 3D.
 
@@ -52,7 +52,7 @@ Les numéros intermédiaires servent de repères de développement. Ils n’impl
 
 ## 4. Définir le format portable `.atelier`
 
-Utiliser une archive ZIP avec une extension dédiée et une spécification publique et versionnée. La structure ci-dessous constitue une proposition à valider avant de figer le format.
+La [spécification v1](format-atelier-v1.md) définit les sept fichiers acceptés par la 1.2.7. Le tableau décrit la cible à terme. En v1, les ressources sont intégrées à un GLB autonome, la caméra est enregistrée et les tableaux de commandes et de liaisons restent vides. Les droits de redistribution sont vérifiés par la personne qui exporte et confirmés dans la fenêtre de partage.
 
 | Élément | Rôle |
 |---|---|
@@ -67,20 +67,20 @@ Utiliser une archive ZIP avec une extension dédiée et une spécification publi
 
 ### Importation et exportation
 
-- [ ] Documenter les champs obligatoires, les valeurs par défaut et les règles de compatibilité entre versions.
-- [ ] Donner à chaque objet un identifiant stable pour que le renommage ne casse pas ses animations.
-- [ ] Générer la miniature et regrouper les ressources nécessaires à l’export, avec des chemins relatifs.
-- [ ] Associer l’extension à Conky Atelier sous Debian pour ouvrir l’import par double-clic.
-- [ ] Détecter les doublons et proposer de conserver une copie ou de mettre à jour le thème existant.
-- [ ] Vérifier l’intégrité du contenu et les droits de redistribution des ressources avant le partage.
+- [x] Documenter les champs obligatoires, les valeurs par défaut et les règles de compatibilité entre versions.
+- [x] Donner à chaque objet un identifiant stable pour que le renommage ne casse pas ses animations.
+- [x] Générer la miniature et regrouper les ressources nécessaires à l’export, avec des chemins relatifs.
+- [x] Associer l’extension à Conky Atelier sous Debian pour ouvrir l’import par double-clic.
+- [x] Détecter les doublons et proposer de conserver une copie ou de mettre à jour le thème existant.
+- [x] Vérifier l’intégrité du contenu et les droits de redistribution des ressources avant le partage.
 
 ### Sécurité et récupération
 
-- [ ] Décrire les scènes et les animations par des données interprétées par le moteur intégré.
-- [ ] Exclure des thèmes 3D importés le QML exécutable, les scripts Python, les commandes système et les shaders arbitraires.
-- [ ] Limiter les ressources aux fichiers du thème. Refuser les chemins absolus, les sorties de dossier, les liens symboliques et les références réseau.
-- [ ] Fixer des limites de taille décompressée, de nombre de fichiers et de complexité des ressources après les essais.
-- [ ] Valider l’archive dans un dossier temporaire avant de modifier la bibliothèque. Conserver la version précédente si l’import échoue.
+- [x] Décrire les scènes et les animations par des données interprétées par le moteur intégré.
+- [x] Exclure des thèmes 3D importés le QML exécutable, les scripts Python, les commandes système et les shaders arbitraires.
+- [x] Limiter les ressources aux fichiers du thème. Refuser les chemins absolus, les sorties de dossier, les liens symboliques et les références réseau.
+- [x] Fixer des limites de taille décompressée, de nombre de fichiers et de complexité des ressources après les essais.
+- [x] Valider l’archive dans un dossier temporaire avant de modifier la bibliothèque. Conserver la version précédente si l’import échoue.
 
 **Validation** — Réimporter une archive sur une machine dépourvue des fichiers sources. Vérifier aussi qu’une archive corrompue, incomplète ou incompatible laisse la bibliothèque intacte.
 

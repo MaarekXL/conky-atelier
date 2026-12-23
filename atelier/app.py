@@ -114,6 +114,7 @@ class Window(QMainWindow):
             sources.addAction(label, lambda checked=False, k=kind: self.import_dialog(k))
         sources.addSeparator()
         sources.addAction(tr("3D model (GLB, glTF)…"), lambda: self.models("--choose"))
+        sources.addAction(tr("Atelier project…"), lambda: self.models("--project"))
         self.importer = menu_button(tr("Import"), sources)
         self.importer.setObjectName("import")
         header.addWidget(self.importer)
@@ -647,6 +648,16 @@ class Window(QMainWindow):
 
 
 def main():
+    if len(sys.argv) == 2 and sys.argv[1].lower().endswith(".atelier"):
+        # File associations must also work when the desktop manager already owns its lock.
+        import json
+        try:
+            pref = json.loads(lib.STATE.read_text()).get("language", "system")
+        except (OSError, ValueError, AttributeError):
+            pref = "system"
+        path = str(Path(sys.argv[1]).absolute())
+        viewer = str(Path(__file__).resolve().with_name("model_viewer.py"))
+        os.execv(sys.executable, [sys.executable, viewer, language.select(pref), path])
     app = QApplication(sys.argv)
     app.setApplicationName("Conky Atelier")
     app.setDesktopFileName("conky-atelier")

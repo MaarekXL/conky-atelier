@@ -11,7 +11,7 @@ Depuis la racine du dépôt sous Debian 13, lancer `./harness`. Cette commande e
 | Inclure les commits d’une branche | `./harness test --changed --base origin/main` | Compare les fichiers actuels à l’ancêtre commun avec la référence locale indiquée. |
 | Reproduire un cas | `./harness test -k failed_activation` | Filtre les noms des tests. |
 | Vérifier toutes les sources | `./harness test` | Découvre les fichiers `tests/test_*.py`. |
-| Inspecter le rendu | `./harness render` | Enregistre les six thèmes, la bibliothèque, l’éditeur de Reactor et la visionneuse 3D en PNG. |
+| Inspecter le rendu | `./harness render` | Enregistre les six thèmes, la bibliothèque, l’éditeur de Reactor et la visionneuse 3D en PNG. Génère aussi `Turbine.atelier` et les captures d’export, d’import et de réouverture. |
 | Préparer les essais 3D | `./harness fixtures` | Génère quatre cas d’import indépendants dans un nouveau dossier. |
 | Valider une modification | `./harness check` | Construit et extrait le paquet dans un répertoire temporaire, puis teste et capture cette copie. |
 | Reproduire le contrôle GitHub Actions | `./packaging/check-deb.sh` | Installe le paquet dans Debian 13 sous Docker, exécute `./harness installed` et compare le SHA-256 au paquet versionné. |
@@ -48,6 +48,10 @@ Le dernier contrôle complet est affiché séparément des tests ciblés. Une em
 | `missing-texture/logo.gltf` | Identifier la texture absente et proposer sa localisation sans valider un import incomplet. |
 
 Le test du générateur compare les octets de géométrie et de texture des deux variantes complètes. Les tests de la visionneuse contrôlent le rendu texturé sous Xvfb, la caméra, le changement de modèle, l’annulation, la récupération d’une texture et la réouverture sans les fichiers sources.
+
+## Transfert de projets
+
+Utiliser `./harness test -k test_portable` pour contrôler le [format .atelier v1](format-atelier-v1.md), les archives incorrectes et les doublons. Le test graphique exporte un modèle texturé, supprime la bibliothèque d’origine, importe la copie par glisser-déposer et vérifie le cadrage après réouverture. Les changements de la visionneuse lancent les suites de modèles et de projets.
 
 ## Portée de l’isolation
 

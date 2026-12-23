@@ -4,15 +4,21 @@ Gestionnaire de thèmes Qt 6 et tableau de bord système pour Conky sous Debian 
 
 ## Installation
 
-Téléchargez le [paquet Debian](packages/conky-atelier_1.2.6-1_all.deb), puis exécutez cette commande depuis le dossier de téléchargement.
+Téléchargez le [paquet Debian](packages/conky-atelier_1.2.7-1_all.deb), puis exécutez cette commande depuis le dossier de téléchargement.
 
 ```sh
-sudo apt install ./conky-atelier_1.2.6-1_all.deb
+sudo apt install ./conky-atelier_1.2.7-1_all.deb
 ```
 
 Ouvrez **Conky Atelier** depuis le menu des applications. Le gestionnaire démarre aussi à l’ouverture de session et reste accessible depuis son icône dans le panneau. Au premier lancement, il ajoute six thèmes officiels à la bibliothèque. **Réglages → Langue** permet de choisir le français, l’anglais ou la langue du système.
 
 En cas de mise à jour, quittez le gestionnaire depuis son icône puis relancez-le. La version 1.2 conserve les imports, les placements et la sélection de démarrage. Le tableau de bord 1.1.1 d’origine devient Canopée. Si vous avez modifié ses scripts ou sa configuration, il reste dans la bibliothèque à côté des six thèmes officiels.
+
+## Projets portables · Nouveauté de la 1.2.7
+
+Dans **Modèles 3D**, ouvrez un modèle, réglez le cadrage et choisissez **Exporter en .atelier**. Renseignez l’auteur, la version et la licence, puis confirmez vos droits de partage. Le fichier contient le modèle, ses textures, la caméra et une miniature.
+
+Sur un autre poste, ouvrez le fichier par double-clic, par glisser-déposer ou via **Importer → Projet Atelier…**. Consultez **Détails du projet** et choisissez **Ajouter à la bibliothèque**. En cas de doublon, vous pouvez garder une copie, mettre à jour le projet existant ou annuler. La [version 1 du format](docs/format-atelier-v1.md) prend en charge un objet 3D. Le bureau actif reste inchangé.
 
 ## Modèles 3D · Nouveauté de la 1.2.6
 

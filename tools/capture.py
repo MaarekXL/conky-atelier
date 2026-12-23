@@ -14,6 +14,7 @@ import language
 import library
 import studio
 from model_viewer import Models
+from project_dialog import ProjectDialog
 from model_fixtures import fixtures
 
 
@@ -37,6 +38,44 @@ def save(image, path):
     if not image.save(str(path)):
         raise OSError(f"Écriture impossible · {path}")
     print(path.name, image.width(), image.height())
+
+
+def capture_project(viewer, out, work, frame):
+    meta = dict(name="Turbine", author="Conky Atelier", category="Démo 3D",
+                description="Ventilateur à neuf pales", version="1.0.0")
+    license = ("Modèle de démonstration pour les essais locaux de Conky Atelier.\n"
+               "Géométrie générée par tools/fan_fixture.py, sans ressource externe.")
+    dialog = ProjectDialog(viewer)
+    for key, value in meta.items():
+        dialog.fields[key].setText(value)
+    dialog.license.setPlainText(license)
+    dialog.show()
+    QApplication.processEvents()
+    save(dialog.grab(), out / "Export Atelier.png")
+    dialog.reject()
+    path = out / "Turbine.atelier"
+    viewer.export_project(path, meta, license, frame)
+    viewer.hide()
+    other = Models(work / "second-library")
+    try:
+        other.show()
+        other.open_model(path)
+        deadline = time.monotonic() + 10
+        while not other.save.isVisible() and time.monotonic() < deadline:
+            QTest.qWait(20)
+        if not other.save.isVisible() or other.project != viewer.exported:
+            raise RuntimeError(other.placeholder.text())
+        QApplication.processEvents()
+        if other.save.width() < other.save.sizeHint().width():
+            raise ValueError("Bouton d’import tronqué")
+        save(other.grab(), out / "Import Atelier.png")
+        other.store()
+        if not other.saved:
+            raise RuntimeError("Échec du transfert .atelier")
+        QApplication.processEvents()
+        save(other.grab(), out / "Projet Atelier.png")
+    finally:
+        other.reject()
 
 
 def capture_models(out):
@@ -65,6 +104,7 @@ def capture_models(out):
                     if len(colors) < 300:
                         raise ValueError("Aperçu de la turbine incomplet")
                     save(viewer.grab(), out / "Modèles 3D.png")
+                    capture_project(viewer, out, Path(work), frame)
         finally:
             viewer.reject()
 
