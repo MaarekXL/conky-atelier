@@ -189,3 +189,66 @@ class StudioTests(unittest.TestCase):
             self.assertIsNone(editor.preview.pending)
             image = editor.preview.image
             self.assertEqual((image.width(), image.height()), (382, studio.DESIGNS[design][-1] + 442))
+
+    def test_library_activation_stops_previous_before_start_and_persists_only_new(self):
+        win = self.window()
+        first, second, target = list(self.state["themes"])[:3]
+        self.state["active"] = [first, second]
+        win.displayed = {first, second}
+        win.refresh(target)
+        events = []
+        with patch.object(lib, "stop_theme", side_effect=lambda u, t: events.append(("stop", u))), \
+                patch.object(lib, "ensure_theme", side_effect=lambda u, t: events.append(("start", u))):
+            win.activate_button.click()
+        self.assertCountEqual(events[:2], [("stop", first), ("stop", second)])
+        self.assertEqual(events[2:], [("start", target)])
+        self.assertEqual(win.displayed, {target})
+        self.assertEqual(lib.load()["active"], [target])
+        self.assertFalse(win.activate_button.isEnabled())
+
+    def test_tray_activation_replaces_pending_and_active_themes(self):
+        win = self.window()
+        first, pending, target = list(self.state["themes"])[:3]
+        self.state["active"].append(pending)
+        win.refresh()
+        menu = next(a.menu() for a in win.tray_menu.actions()
+                    if a.text() == self.state["themes"][target]["name"])
+        with patch.object(lib, "stop_theme") as stop, patch.object(lib, "ensure_theme") as start:
+            menu.actions()[0].trigger()
+        stop.assert_called_once_with(first, self.theme)
+        start.assert_called_once_with(target, self.state["themes"][target])
+        self.assertEqual(lib.load()["active"], [target])
+        self.assertEqual(win.displayed, {target})
+
+    def test_failed_activation_restarts_previous_and_keeps_saved_selection(self):
+        win = self.window()
+        target = list(self.state["themes"])[1]
+        with patch.object(lib, "stop_theme"), patch.object(win, "error") as error, \
+                patch.object(lib, "ensure_theme", side_effect=[RuntimeError("failed"), None]) as ensure:
+            win.activate(target)
+        error.assert_called_once_with("failed")
+        ensure.assert_called_with(self.uid, self.theme)
+        self.assertEqual(win.displayed, {self.uid})
+        self.assertEqual(lib.load()["active"], [self.uid])
+
+    def test_restore_cleans_up_legacy_overlap_in_activation_order(self):
+        win = self.window()
+        ids = list(self.state["themes"])
+        self.state["active"] = [ids[0], ids[3], ids[1]]
+        with patch.object(lib, "stop_theme"), patch.object(lib, "ensure_theme") as start:
+            win.restore(session=False)
+        start.assert_called_once_with(ids[1], self.state["themes"][ids[1]])
+        self.assertEqual(lib.load()["active"], [ids[1]])
+        self.assertEqual(win.selected(), ids[1])
+
+    def test_restore_preserves_an_explicit_group_until_direct_activation(self):
+        win = self.window()
+        first, second = list(self.state["themes"])[:2]
+        self.state["active"] = [first, second]
+        self.state["profiles"]["Two"] = studio.snapshot(self.state)
+        with patch.object(lib, "stop_theme"), patch.object(lib, "ensure_theme"):
+            win.restore(session=True)
+            self.assertEqual(win.displayed, {first, second})
+            win.activate(first)
+        self.assertEqual(win.displayed, {first})
+        self.assertEqual(list(lib.load()["profiles"]["Two"]), [first, second])

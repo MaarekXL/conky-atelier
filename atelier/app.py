@@ -133,14 +133,11 @@ class Window(QMainWindow):
         right.addWidget(self.name)
         right.addWidget(self.meta)
         actions = QHBoxLayout()
-        self.add = button(tr("Add to desktop"), lambda: self.activate(self.selected(), []))
+        self.activate_button = button(tr("Activate"), lambda: self.activate(self.selected()))
         self.customize_button = button(tr("Customize"), self.customize)
         self.customize_button.setObjectName("customize")
         actions.addWidget(self.customize_button)
-        actions.addWidget(self.add)
-        self.replacements = QMenu(self)
-        self.replace = menu_button(tr("Replace"), self.replacements)
-        actions.addWidget(self.replace)
+        actions.addWidget(self.activate_button)
         self.more_menu = QMenu(self)
         self.more_menu.addAction(tr("Position on desktop…"), self.place)
         self.more_menu.addAction(tr("Rename…"), self.rename)
@@ -228,9 +225,10 @@ class Window(QMainWindow):
             if uid == selected:
                 self.list.setCurrentItem(item)
             sub = tray.addMenu(theme["name"])
-            sub.addAction(tr("Remove from desktop") if active else tr("Add to desktop"),
-                          lambda checked=False, u=uid, a=active: self.deactivate_uid(u) if a else self.activate(u, []))
-            self.populate_replace(sub.addMenu(tr("Replace")), uid)
+            if self.displayed != {uid}:
+                sub.addAction(tr("Activate"), lambda checked=False, u=uid: self.activate(u))
+            if active:
+                sub.addAction(tr("Remove from desktop"), lambda checked=False, u=uid: self.deactivate_uid(u))
         if self.list.currentRow() < 0 and self.list.count():
             self.list.setCurrentRow(0)
         self.list.blockSignals(False)
@@ -239,21 +237,10 @@ class Window(QMainWindow):
         tray.addAction(tr("Quit manager"), self.quit)
         self.details()
 
-    def populate_replace(self, menu, uid):
-        others = [u for u in self.state["active"] if u in self.displayed and u != uid]
-        for u in others:
-            menu.addAction(self.state["themes"][u]["name"], lambda checked=False, old=u: self.activate(uid, [old]))
-        if others:
-            menu.addSeparator()
-            menu.addAction(tr("Replace all"), lambda: self.activate(uid, others))
-        menu.setEnabled(bool(others))
-
     def details(self):
         uid = self.selected()
-        self.replacements.clear()
         self.more.setEnabled(bool(uid))
-        self.add.setEnabled(bool(uid) and uid not in self.displayed)
-        self.replace.setEnabled(bool(self.displayed - {uid}) and bool(uid))
+        self.activate_button.setEnabled(bool(uid) and self.displayed != {uid})
         official = bool(uid and self.state["themes"][uid].get("design"))
         self.customize_button.setVisible(official)
         self.more_menu.actions()[-1].setEnabled(not official)
@@ -274,7 +261,6 @@ class Window(QMainWindow):
             self.preview.request(theme)
         else:
             self.preview.setPixmap(pic if not pic.isNull() else QIcon(ICON).pixmap(112, 112))
-        self.populate_replace(self.replacements, uid)
         self.more_menu.actions()[2].setEnabled(uid in self.state["active"])
 
     def configure_power(self):
@@ -391,7 +377,7 @@ class Window(QMainWindow):
             self.change_desktop(updated, retry_missing=False)
         dialog.deleteLater()
 
-    def change_desktop(self, updated, retry_missing=True):
+    def change_desktop(self, updated, retry_missing=True, selected=None):
         """Restart changed themes only, rolling back on launch or persistence failure."""
         before = self.state["themes"]
         after = updated["themes"]
@@ -427,7 +413,7 @@ class Window(QMainWindow):
         else:
             self.state.update(updated)
             self.displayed = wanted
-        self.refresh()
+        self.refresh(selected)
 
     def import_dialog(self, kind):
         if kind == "folder":
@@ -457,46 +443,10 @@ class Window(QMainWindow):
         self.refresh(uid)
         self.statusBar().showMessage(tr("Theme added to the library."), 5000)
 
-    def activate(self, uid, replace):
-        if not uid:
-            return
-        themes = self.state["themes"]
-        active = self.state["active"]
-        replaced = []
-        started = False
-        try:
-            lib.ensure_theme(uid, themes[uid])
-            started = uid not in self.displayed
-            for old in replace:
-                if old != uid and old in self.displayed:
-                    replaced.append(old)
-                    lib.stop_theme(old, themes[old])
-            updated = [u for u in active if u not in replaced]
-            if uid not in updated:
-                updated.append(uid)
-            lib.save({**self.state, "active": updated})
-        except Exception as err:
-            rollback_errors = []
-            for old in replaced:
-                try:
-                    lib.ensure_theme(old, themes[old])
-                except Exception as rollback_error:
-                    self.displayed.discard(old)
-                    rollback_errors.append(str(rollback_error))
-            if started:
-                try:
-                    lib.stop_theme(uid, themes[uid])
-                except Exception as rollback_error:
-                    rollback_errors.append(str(rollback_error))
-            message = str(err)
-            if rollback_errors:
-                message += "\n" + tr("Could not restore the previous desktop.") + "\n" + "\n".join(rollback_errors)
-            self.error(message)
-        else:
-            self.state["active"] = updated
-            self.displayed.difference_update(replaced)
-            self.displayed.add(uid)
-        self.refresh(uid)
+    def activate(self, uid):
+        """A direct activation replaces the desktop, including pending selections."""
+        if uid in self.state["themes"]:
+            self.change_desktop({**self.state, "active": [uid]}, selected=uid)
 
     def deactivate_uid(self, uid):
         lib.stop_theme(uid, self.state["themes"][uid])
@@ -641,6 +591,16 @@ class Window(QMainWindow):
         wanted = self.state["active"][:]
         if session and self.state["mode"] != "last":
             wanted = self.state["fixed"][:] if self.state["mode"] == "fixed" else []
+        wanted = [uid for uid in wanted if uid in self.state["themes"]]
+        # In 1.2.0 the official themes all opened in the same corner.
+        # Preserve explicitly saved groups, imported themes and custom placements.
+        if len(wanted) > 1:
+            group = set(wanted)
+            saved = group == set(self.state["fixed"]) or any(
+                group == set(profile) for profile in self.state["profiles"].values())
+            themes = [self.state["themes"][uid] for uid in wanted]
+            if not saved and all(t.get("design") and not t["placements"] for t in themes):
+                wanted = wanted[-1:]
         self.displayed.clear()
         errors = []
         for uid, theme in self.state["themes"].items():
@@ -655,9 +615,9 @@ class Window(QMainWindow):
                     lib.stop_theme(uid, theme)
             except Exception as err:
                 errors.append(theme["name"] + " — " + str(err))
-        self.state["active"] = [uid for uid in wanted if uid in self.state["themes"]]
+        self.state["active"] = wanted
         lib.save(self.state)
-        self.refresh()
+        self.refresh(wanted[-1] if wanted else None)
         if errors:
             self.error("\n".join(errors))
 
