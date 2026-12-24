@@ -1,5 +1,7 @@
 """Bibliothèque locale de thèmes et processus Conky de la session."""
+import hashlib
 import language
+import performance
 import studio
 from language import tr
 import json
@@ -18,6 +20,9 @@ from pathlib import Path, PurePosixPath
 
 BASE = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "conky-atelier"
 SKINS = BASE / "themes"
+PENDING = BASE / "pending"  # scenes handed over by the Studio
+PLAYER = Path(__file__).resolve().with_name("scene_player.py")
+SCENE = "scene.atelier"
 STATE = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "conky-atelier" / "library.json"
 LIMIT = 512 * 1024 * 1024
 MAX_FILES = 12000
@@ -201,6 +206,40 @@ def import_theme(kind, source):
     return uid, theme
 
 
+def import_scene(path, themes):
+    """Copy a Studio project next to the version it replaces, which stays available."""
+    import scene_store
+
+    path = Path(path)
+    uid, title, preview = scene_store.summary(path)
+    previous = themes.get(uid)
+    if previous and "scene" not in previous:
+        raise ValueError(tr("Unsupported .atelier version."))
+    folder = SKINS / uid
+    folder.mkdir(parents=True, exist_ok=True)
+    data = path.read_bytes()
+    stem = hashlib.sha256(data).hexdigest()[:16]
+    names = dict(scene=stem + ".atelier", preview=stem + ".png")
+    for name, content in ((names["scene"], data), (names["preview"], preview)):
+        with tempfile.NamedTemporaryFile(dir=folder, delete=False) as out:
+            out.write(content)
+        os.replace(out.name, folder / name)
+    # A name chosen in the library wins over the project title.
+    renamed = previous and previous["name"] != previous["title"]
+    return uid, dict(name=previous["name"] if renamed else title, title=title, configs=[SCENE],
+                     placements=dict(previous["placements"]) if previous else {},
+                     style=dict(previous.get("style", {})) if previous else {}, **names)
+
+
+def discard_scene(uid, theme, kept):
+    """Remove the files of one version, except those shared with the version kept."""
+    for key in ("scene", "preview"):
+        if theme and not (kept and kept[key] == theme[key]):
+            (SKINS / uid / theme[key]).unlink(missing_ok=True)
+    if not kept:
+        (SKINS / uid).rmdir()
+
+
 def unit(uid, index):
     return f"conky-atelier-{uid}-{index}.service"
 
@@ -229,11 +268,16 @@ def start_part(uid, theme, index):
     args = ["/usr/bin/conky", "--config", str(cfg)]
     extra = []
     place = theme["placements"].get(rel)
-    if theme.get("design") == studio.REACTOR:
-        cfg = studio.RENDERER
-        args = ["/usr/bin/python3", str(cfg)]
+    if theme.get("design") == studio.REACTOR or theme.get("scene"):
+        if theme.get("scene"):
+            cfg = SKINS / uid / theme["scene"]
+            args = ["/usr/bin/python3", str(PLAYER), str(cfg)]
+            extra.append("--setenv=CONKY_ATELIER_QUALITY=" + performance.selected(theme))
+        else:
+            cfg = studio.RENDERER
+            args = ["/usr/bin/python3", str(cfg)]
         # systemd-run waits for the first frame before the desktop is saved.
-        extra = ["--property=Type=notify", "--property=TimeoutStartSec=10"]
+        extra += ["--property=Type=notify", "--property=TimeoutStartSec=12"]
         if place:
             extra.append("--setenv=CONKY_ATELIER_PLACEMENT=" + json.dumps(place))
     elif place:
@@ -278,6 +322,13 @@ def ensure_theme(uid, theme):
         for name in started:
             stop_unit(name)
         raise
+
+
+def frame_cost(uid):
+    """Milliseconds per frame reported by a running scene, or None."""
+    status = run("systemctl", "--user", "show", "-p", "StatusText", "--value", unit(uid, 0), check=False)
+    match = re.fullmatch(r"(\d+\.\d) ms per frame", status)
+    return float(match[1]) if match else None
 
 
 def stop_theme(uid, theme):

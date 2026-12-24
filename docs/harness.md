@@ -11,7 +11,7 @@ Depuis la racine du dépôt sous Debian 13, lancer `./harness`. Cette commande e
 | Inclure les commits d’une branche | `./harness test --changed --base origin/main` | Compare les fichiers actuels à l’ancêtre commun avec la référence locale indiquée. |
 | Reproduire un cas | `./harness test -k failed_activation` | Filtre les noms des tests. |
 | Vérifier toutes les sources | `./harness test` | Découvre les fichiers `tests/test_*.py`. |
-| Inspecter le rendu | `./harness render` | Enregistre les six thèmes, la bibliothèque, l’éditeur de Reactor et la visionneuse 3D en PNG. Génère aussi `Turbine.atelier` (v1), `Orbite.atelier` et `Turbine-Studio.atelier` (v2), avec les captures de partage, du Studio et du test bureau. |
+| Inspecter le rendu | `./harness render` | Enregistre les six thèmes, la bibliothèque, l’éditeur de Reactor et la visionneuse 3D en PNG. Génère aussi `Turbine.atelier` (v1), `Orbite.atelier`, `Turbine-Studio.atelier` et `Ventilateur.atelier` (v2), avec les captures de partage, du Studio et du test bureau. |
 | Préparer les essais 3D | `./harness fixtures` | Génère quatre cas d’import indépendants dans un nouveau dossier. |
 | Valider une modification | `./harness check` | Construit et extrait le paquet dans un répertoire temporaire, puis teste et capture cette copie. |
 | Reproduire le contrôle GitHub Actions | `./packaging/check-deb.sh` | Installe le paquet dans Debian 13 sous Docker, exécute `./harness installed` et compare le SHA-256 au paquet versionné. |
@@ -32,7 +32,7 @@ Par défaut, `--changed` compare le contenu de travail à HEAD et inclut les fic
 
 ## Lire un échec
 
-Dans `.harness/<horodatage UTC>-<commande>/`, ouvrir `report.json`. Il indique le statut, le périmètre, la durée de chaque étape, les problèmes et les fichiers produits. Lire ensuite le journal correspondant, par exemple `tests.log`. Le code de sortie est non nul en cas d’échec, de test ignoré, de sélection sans résultat ou de dépassement du délai de 90 secondes par étape. Pour ajuster ce délai, utiliser par exemple `./harness check --timeout 180`.
+Dans `.harness/<horodatage UTC>-<commande>/`, ouvrir `report.json`. Il indique le statut, le périmètre, la durée de chaque étape, les problèmes et les fichiers produits. Lire ensuite le journal correspondant, par exemple `tests.log`. Le code de sortie est non nul en cas d’échec, de test ignoré, de sélection sans résultat ou de dépassement du délai de 300 secondes par étape. Pour ajuster ce délai, utiliser par exemple `./harness check --timeout 600`.
 
 Le dernier contrôle complet est affiché séparément des tests ciblés. Une empreinte signale si les sources ont changé depuis le contrôle. L’option `--out /chemin` déplace les rapports. Utiliser alors `./harness context --out /chemin` pour les retrouver. Les rapports et les captures restent locaux. Le dossier `.harness/` peut être supprimé après consultation.
 
@@ -64,4 +64,12 @@ Cette isolation protège le bureau pendant les tests habituels. Le code lancé c
 
 Exécuter `./harness test -k test_visual_editor` pour les gestes Qt, la sélection, les groupes, les matériaux, les limites, la reprise des projets v1 et l’enregistrement v2. Le test de transfert supprime les fichiers d’origine avant la réouverture. Le test d’aperçu vérifie le retour à l’éditeur avec Échap et l’absence d’appel aux services de thèmes.
 
-Avec `./harness check`, contrôler les 15 captures et les trois projets produits dans le dossier du rapport. Dans `Studio 3D.png`, vérifier les anneaux et les poignées de la planète. Dans `Studio Turbine.png`, vérifier le modèle, la jauge et le graphique après annulation, rétablissement, sauvegarde et réouverture sans les sources. Dans `Test bureau.png`, vérifier que la grille, la lumière de repérage et les poignées sont masquées.
+Avec `./harness check`, contrôler les 16 captures et les quatre projets produits dans le dossier du rapport. Dans `Studio 3D.png`, vérifier les anneaux et les poignées de la planète. Dans `Studio Turbine.png`, vérifier le modèle, la jauge et le graphique après annulation, rétablissement, sauvegarde et réouverture sans les sources. Dans `Test bureau.png`, vérifier que la grille, la lumière de repérage et les poignées sont masquées.
+
+## Animations et données système · 1.2.9
+
+Exécuter `./harness test -k test_motion` pour le moteur d’animation, les mesures lues dans une arborescence `/proc` et `/sys` factice, le format et l’inspecteur. Le test de référence vérifie 10, 65 et 120 tr/min pour une charge de 0, 50 et 100 %. Dans `Studio Animation.png`, vérifier la jauge à 80 % et les réglages de la liaison. Exécuter `./harness test -k test_desktop_scene` pour l’activation d’une scène. Les moteurs et les fenêtres X11 sont réels. `tools/fake_session.py` remplace `systemd-run`, `systemctl` et `journalctl`. Les tests comptent les fenêtres après un remplacement, une mise à jour, un échec et une restauration de session.
+
+Exécuter `./harness test -k test_performance` pour les profils de qualité, la réduction des textures et la pause en plein écran. `./harness bench` mesure les moteurs sur l’écran et le GPU de la session en cours, sans activer de thème. Voir [Qualité et consommation](performances-1.2.10.md).
+
+Ces tests ne mesurent ni la fluidité ni la consommation sur un GPU réel.

@@ -10,6 +10,7 @@ import zlib
 from pathlib import Path
 
 import model_import
+import motion
 import portable
 from language import tr
 from portable import check
@@ -39,6 +40,8 @@ MAX_ASSETS = 24
 MAX_SIZE = 128 << 20
 BASE = {k: v for k, v in portable.LIMITS.items() if k != portable.MODEL}
 BASE["scene.json"] = 256 << 10
+BASE["animations.json"] = BASE["bindings.json"] = 64 << 10
+MOTION = ("animations", "bindings")
 ASSET = re.compile(r"assets/[a-f0-9]{64}\.(glb|png)")
 DEFAULT_CAMERA = {"yaw": 0, "pitch": 0, "zoom": 1, "panX": 0, "panY": 0}
 
@@ -101,6 +104,8 @@ def empty():
         "azimuth": -38,
         "elevation": -35,
         "shadows": False,
+        "animations": [],
+        "bindings": [],
     }
 
 
@@ -114,6 +119,9 @@ def starter():
     halo = item("Ring", y=12, rx=69, rz=26, sx=2.14, sy=2.14, sz=0.23)
     finish(halo, "Neon")
     halo.update(color="#ffb356", emission=55)
+    load = item("Bar", color="#58e3cf", value=68, y=-88, z=0, sx=1.25, sy=0.8)
+    scene["animations"] = [motion.animation("Glow", ring["id"])]
+    scene["bindings"] = [motion.binding("cpu.load", load["id"], "value")]
     scene["objects"] = [
         core,
         ring,
@@ -121,7 +129,7 @@ def starter():
         item("Particles", color="#6eeedd", y=12, sx=1.2, sy=1.2),
         item("Text", text="O R B I T   /   0 1", color="#87e9d8", y=88, z=0, sx=0.75, sy=0.75),
         item("Clock", y=-67, z=0, sx=1.28, sy=1.28),
-        item("Bar", color="#58e3cf", value=68, y=-88, z=0, sx=1.25, sy=0.8),
+        load,
     ]
     return scene
 
@@ -171,6 +179,7 @@ def validate(scene):
         check(obj["kind"] != "Image" or obj["texture"])
     check(len(assets) <= MAX_ASSETS)
     check(sum(o["kind"] == "Light" for o in objects) <= 6)
+    motion.validate(scene["animations"], scene["bindings"], objects)
     return assets
 
 
@@ -232,6 +241,8 @@ class Assets:
         names = {o[k] for o in items for k in ("texture", "model") if o[k]}
         if len(items) > MAX_ITEMS or len(names) > MAX_ASSETS or sum(o["kind"] == "Light" for o in items) > 6:
             raise ValueError(tr("A scene supports up to 64 objects, 24 assets and 6 point lights."))
+        if max(len(scene[key]) for key in MOTION) > motion.MAX_ENTRIES:
+            raise ValueError(tr("A scene supports up to 64 animations and 64 system links."))
         names = validate(scene)
         check(names <= self.paths.keys())
         if sum(self.pixels.get(key, 0) for key in names) > model_import.MAX_PIXELS:
@@ -262,14 +273,35 @@ def is_scene(path):
         return False
 
 
+def members(z):
+    """Check the archive layout. Return its assets, size limits and manifest."""
+    names = set(z.namelist()) - BASE.keys()
+    check(all(ASSET.fullmatch(key) for key in names))
+    limits = dict(BASE, **{key: MAX_SIZE for key in names})
+    portable.check_entries(z, limits)
+    check(sum(z.getinfo(n).file_size for n in names) <= MAX_SIZE)
+    return names, portable.manifest(z, 2, limits)
+
+
+def summary(path):
+    """Identity and thumbnail for the theme library. The player validates the whole scene."""
+    if not is_scene(path):
+        raise ValueError(tr("Unsupported .atelier version."))
+    with portable.open_archive(path, max_entries=len(BASE) + MAX_ASSETS) as z:
+        _, info = members(z)
+        preview = z.read("preview.png")
+    check(digest(preview) == info["sha256"]["preview.png"])
+    portable.check_preview(preview)
+    return info["id"], info["name"], preview
+
+
 def write(path, scene, assets, project, overwrite=False):
     names = assets.verify(scene)
     project.validate()
     data = {
-        "scene.json": portable.encode(scene),
+        "scene.json": portable.encode({k: v for k, v in scene.items() if k not in MOTION}),
         "preview.png": project.preview,
-        "animations.json": b"[]",
-        "bindings.json": b"[]",
+        **{key + ".json": portable.encode(scene[key]) for key in MOTION},
         "LICENSE": project.license.encode(),
     }
     hashes = {k: digest(v) for k, v in data.items()}
@@ -280,7 +312,8 @@ def write(path, scene, assets, project, overwrite=False):
             project.meta,
             id=project.uid,
             formatVersion=2,
-            minAtelier="1.2.8",
+            # Still scenes stay readable by the first Studio.
+            minAtelier="1.2.9" if any(scene[key] for key in MOTION) else "1.2.8",
             resolution=project.resolution,
             parameters={},
             license="LICENSE",
@@ -319,12 +352,7 @@ def load(path, assets):
         return scene, project, True
     try:
         with portable.open_archive(path, max_entries=len(BASE) + MAX_ASSETS) as z:
-            names = set(z.namelist()) - BASE.keys()
-            check(all(ASSET.fullmatch(key) for key in names))
-            limits = dict(BASE, **{key: MAX_SIZE for key in names})
-            portable.check_entries(z, limits)
-            check(sum(z.getinfo(n).file_size for n in names) <= MAX_SIZE)
-            info = portable.manifest(z, 2, limits)
+            names, info = members(z)
 
             def read(name):
                 raw = z.read(name)
@@ -332,8 +360,9 @@ def load(path, assets):
                 return raw
 
             scene = portable.decode(read("scene.json"))
+            check(isinstance(scene, dict) and not scene.keys() & set(MOTION))
+            scene.update({key: portable.decode(read(key + ".json")) for key in MOTION})
             check(validate(scene) == names)
-            check(portable.decode(read("animations.json")) == portable.decode(read("bindings.json")) == [])
             project = portable.Project(
                 info["id"],
                 info["id"],

@@ -8,6 +8,7 @@ from PyQt6.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QDialog, QDialo
                              QFormLayout, QGridLayout, QHBoxLayout, QLabel, QPushButton,
                              QSpinBox, QVBoxLayout, QWidget)
 
+import performance
 import studio
 from language import tr
 
@@ -103,6 +104,52 @@ class Preview(QWidget):
         if self.process.state() != QProcess.ProcessState.NotRunning:
             self.process.kill()
             self.process.waitForFinished(1000)
+
+
+class SceneEditor(QDialog):
+    """Rendering quality of a Studio scene on this computer."""
+    def __init__(self, theme, parent, cost=None):
+        super().__init__(parent)
+        self.theme = deepcopy(theme)
+        self.cost = cost
+        self.setWindowTitle(tr("Customize") + " · " + theme["name"])
+        layout = QVBoxLayout(self)
+        layout.setSpacing(12)
+        heading = QLabel(theme["name"])
+        heading.setObjectName("name")
+        layout.addWidget(heading)
+        form = QFormLayout()
+        layout.addLayout(form)
+        self.qualities = QComboBox()
+        for name in performance.QUALITIES:
+            self.qualities.addItem(performance.describe(name), name)
+        form.addRow(tr("Quality"), self.qualities)
+        self.hint = QLabel()
+        self.hint.setObjectName("muted")
+        self.hint.setWordWrap(True)
+        self.hint.setMinimumSize(390, 96)
+        self.hint.setAlignment(Qt.AlignmentFlag.AlignTop)
+        layout.addWidget(self.hint)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save |
+                                   QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+        self.qualities.currentIndexChanged.connect(self.changed)
+        self.qualities.setCurrentIndex(self.qualities.findData(performance.selected(theme)))
+        self.changed()
+
+    def changed(self):
+        name = self.qualities.currentData()
+        self.theme["style"] = {**self.theme.get("style", {}), "quality": name}
+        lines = [tr("Quality hint " + name)]
+        if performance.QUALITIES[name].fps:
+            lines.append(tr("On battery, animation is limited to 10 FPS."))
+        if self.cost is not None:
+            lines.append(tr("Measured on this computer: {n} ms per frame.").format(n=self.cost))
+            if performance.fitting(self.cost, name) != name:
+                lines.append(tr("This scene is too heavy for this quality."))
+        self.hint.setText("\n".join(lines))
 
 
 class Editor(QDialog):

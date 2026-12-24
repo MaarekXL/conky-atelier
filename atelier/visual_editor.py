@@ -3,25 +3,36 @@
 import json
 import sys
 import tempfile
+import time
+import uuid
 from copy import deepcopy
 from pathlib import Path
 
 import language
 import library
 import model_import
+import performance
 import portable
 import scene_store as store
+import studio
 from language import tr
+from metrics import Sampler
+from motion import Motion
+from motion_panel import Animations, Bindings
 from project_dialog import ProjectDialog
 from PyQt6.QtCore import (
     QDate,
     QLibraryInfo,
+    QObject,
+    QProcess,
     QSignalBlocker,
     Qt,
+    QThread,
     QTime,
     QTimer,
     QTranslator,
     QUrl,
+    pyqtSignal,
 )
 from PyQt6.QtGui import QColor, QIcon, QKeySequence, QShortcut
 from PyQt6.QtQuickWidgets import QQuickWidget
@@ -47,6 +58,7 @@ from PyQt6.QtWidgets import (
     QMessageBox,
     QPushButton,
     QScrollArea,
+    QSlider,
     QVBoxLayout,
     QWidget,
 )
@@ -80,6 +92,7 @@ QMenu::item {padding:6px 18px;}
 QToolTip {color:#152329; background:#dbefea;}
 """
 XYZ = ("x", "y", "z", "rx", "ry", "rz", "sx", "sy", "sz")
+DRIFT = 360 / 76  # particle rotation in degrees per second
 FILE_FILTER = "Conky Atelier (*.atelier *.ATELIER)"
 
 
@@ -129,7 +142,30 @@ def menu_button(text, options):
     return b
 
 
+class Measure(QThread):
+    """Read sensors away from the interface. A battery can take 100 ms to answer."""
+
+    done = pyqtSignal(object, bool)
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.sampler = Sampler()
+        self.names = ()
+        self.primed = False
+
+    def run(self):
+        unplugged = studio.power_source() == "battery"
+        if self.names and not self.primed:
+            self.sampler.prime()
+            self.primed = True
+            self.msleep(350)
+        self.done.emit(self.sampler.sample(self.names), unplugged)
+
+
 class Canvas(QQuickWidget):
+    sampled = pyqtSignal(dict)
+    state = pyqtSignal(str)
+
     def __init__(self):
         super().__init__()
         self.setResizeMode(QQuickWidget.ResizeMode.SizeRootObjectToView)
@@ -142,7 +178,130 @@ class Canvas(QQuickWidget):
         self.clock = QTimer(self, interval=1000)
         self.clock.timeout.connect(self.tick)
         self.clock.start()
+        self.scene = store.empty()
+        self.motion = Motion()
+        self.measure = Measure(self)
+        self.measure.done.connect(self.measured)
+        self.values = {}
+        self.readings = {}
+        self.simulated = None
+        self.mode = "stopped"
+        self.frames = []
+        self.last = time.monotonic()
+        self.unplugged = False
+        self.suspended = False
+        self.quality = performance.QUALITIES[performance.DEFAULT]
+        self.animation = QTimer(self)
+        self.animation.setTimerType(Qt.TimerType.PreciseTimer)
+        self.animation.timeout.connect(self.animate)
+        self.sampling = QTimer(self)
+        self.sampling.timeout.connect(self.request)
+        self.panel.modelLoaded.connect(self.hold_clips)
         self.tick()
+
+    def play(self, mode):
+        """stopped shows the edited pose, paused holds the current frame."""
+        if mode == "stopped":
+            self.motion.reset()
+            self.panel.setProperty("drift", 0)
+        self.mode = mode
+        self.last = time.monotonic()
+        self.schedule()
+        self.advance(0)
+        self.state.emit(mode)
+
+    def set_quality(self, name):
+        self.quality = quality = performance.QUALITIES[name]
+        self.panel.setProperty("samples", quality.samples)
+        self.panel.setProperty("shadowsAllowed", quality.shadows)
+        self.panel.setProperty("particleCount", quality.particles)
+        self.schedule()
+
+    def suspend(self, hidden):
+        """Stop drawing and measuring while a fullscreen application hides the scene."""
+        self.suspended = hidden
+        self.last = time.monotonic()
+        self.schedule()
+
+    def hold_clips(self):
+        """Clips embedded in a GLB start on their own, render at full speed and
+        add their movement to the scene. Keep the first frame."""
+        found = {name: [] for name in ("QQuickTimelineAnimation", "QQuickTimeline")}
+        for child in self.panel.findChildren(QObject):
+            found.get(child.metaObject().className(), []).append(child)
+        for clip in found["QQuickTimelineAnimation"]:
+            clip.setProperty("running", False)
+        for timeline in found["QQuickTimeline"]:
+            timeline.setProperty("currentFrame", 0)
+
+    def animated(self):
+        return any(self.scene[key] for key in store.MOTION) or any(
+            obj["kind"] == "Particles" and obj["visible"] for obj in self.scene["objects"]
+        )
+
+    def schedule(self):
+        """Run timers only for a scene that needs them."""
+        rate = performance.frame_rate(self.quality.fps, self.unplugged)
+        moving = self.mode == "playing" and self.animated() and rate > 0 and not self.suspended
+        if not moving:
+            self.animation.stop()
+        elif not self.animation.isActive() or self.animation.interval() != round(1000 / rate):
+            self.animation.start(round(1000 / rate))
+        links = self.scene["bindings"]
+        self.readings = {link["id"]: self.values[link["source"]] for link in links if link["source"] in self.values}
+        if self.suspended or (not links and not moving):
+            self.sampling.stop()
+            return
+        delay = 3000 if self.unplugged else 1000
+        if not self.sampling.isActive() or self.sampling.interval() != delay:
+            self.sampling.start(delay)
+            self.request()
+        elif len(self.readings) < len(links):
+            self.request()
+
+    def request(self):
+        """The power source sets the frame rate even without a system link."""
+        if self.isVisible() and not self.measure.isRunning():
+            self.measure.names = {link["source"] for link in self.scene["bindings"]}
+            self.measure.start()
+
+    def measured(self, values, unplugged):
+        self.values, self.unplugged = values, unplugged
+        self.schedule()
+        if not self.quality.fps:
+            self.advance(self.sampling.interval() / 1000)
+        self.sampled.emit(self.readings)
+
+    def shutdown(self):
+        # A late reading must not restart the timers.
+        self.mode, self.scene = "stopped", store.empty()
+        for timer in (self.clock, self.animation, self.sampling):
+            timer.stop()
+        self.measure.done.disconnect()
+        self.measure.wait()
+
+    def inputs(self):
+        if self.simulated is None:
+            return self.readings
+        return {
+            link["id"]: link["in_low"] + self.simulated * (link["in_high"] - link["in_low"])
+            for link in self.scene["bindings"]
+        }
+
+    def animate(self):
+        now = time.monotonic()
+        # A long interruption must not make the scene jump.
+        elapsed, self.last = min(now - self.last, 0.25), now
+        if self.isVisible():
+            self.panel.setProperty("drift", (self.panel.property("drift") + elapsed * DRIFT) % 360)
+            self.advance(elapsed)
+
+    def advance(self, elapsed):
+        step = self.motion.step if self.quality.fps else self.motion.still
+        frames = [] if self.mode == "stopped" else step(self.scene, elapsed, self.inputs())
+        if frames != self.frames:
+            self.frames = frames
+            self.panel.setProperty("live", frames)
 
     def tick(self):
         self.panel.setProperty("stamp", QTime.currentTime().toString("HH:mm"))
@@ -157,12 +316,16 @@ class Canvas(QQuickWidget):
                     obj[key] = QUrl.fromLocalFile(str(doc.assets.paths[obj[key]].absolute())).toString()
         self.panel.setProperty("payload", json.dumps(data, allow_nan=False))
         self.panel.setProperty("current", doc.current)
+        self.scene = doc.data
+        self.schedule()
+        self.advance(0)
 
     def picture(self):
         if not self.panel.modelsReady():
             raise ValueError(tr("Wait for the 3D models to load or remove the unreadable model."))
         previous = self.panel.property("clean")
         self.panel.setProperty("clean", True)
+        self.panel.setProperty("live", [])
         try:
             frame = self.grabFramebuffer()
             if frame.isNull():
@@ -170,6 +333,7 @@ class Canvas(QQuickWidget):
             return frame
         finally:
             self.panel.setProperty("clean", previous)
+            self.panel.setProperty("live", self.frames)
 
 
 class Studio(QMainWindow):
@@ -182,6 +346,7 @@ class Studio(QMainWindow):
         self.setAcceptDrops(True)
         self.folder = library.BASE / "models"
         self.preview = None
+        self.chosen = None
         self.temp = None
         self.spins = {}
         self.tools = {}
@@ -189,6 +354,7 @@ class Studio(QMainWindow):
         self.layout_ui()
         self.shortcuts()
         self._building = False
+        self.simulation()
         self.new(demo and not path)
         if path:
             QTimer.singleShot(0, lambda: self.open_path(Path(path)))
@@ -225,6 +391,7 @@ class Studio(QMainWindow):
                 self.undo,
                 self.redo,
                 button("Desktop test", self.test_desktop),
+                button("Activate", self.activate),
                 button("Save", lambda: self.save(), True),
                 button("Export .atelier", self.share),
             )
@@ -305,12 +472,25 @@ class Studio(QMainWindow):
         grid = QCheckBox(tr("Grid"))
         grid.setChecked(True)
         grid.toggled.connect(lambda v: self.canvas.panel.setProperty("grid", v))
+        self.playback = button("▶ Play", self.toggle_play)
+        self.stop = button("■ Stop", lambda: self.canvas.play("stopped"))
+        self.simulate = QCheckBox(tr("Simulate"))
+        self.simulate.setToolTip(tr("Replace every system reading with this share of its input range."))
+        self.level = QSlider(Qt.Orientation.Horizontal)
+        self.level.setRange(0, 100)
+        self.level.setValue(50)
+        self.level.setMaximumWidth(150)
+        self.percent = label("", "muted")
+        self.simulate.toggled.connect(self.simulation)
+        self.level.valueChanged.connect(self.simulation)
+        self.canvas.state.connect(self.playing)
+        middle.addLayout(row(self.playback, self.stop, None, self.simulate, self.level, self.percent))
         self.count = label("", "muted")
         middle.addLayout(row(self.count, None, grid, button("Fit view", self.reset_camera)))
         self.canvas.panel.beginEdit.connect(self.begin)
         self.canvas.panel.motion.connect(self.drag_motion)
         self.canvas.panel.endEdit.connect(self.end)
-        scroll = QScrollArea()
+        self.scroll = scroll = QScrollArea()
         scroll.setFixedWidth(276)
         scroll.setWidgetResizable(True)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
@@ -388,12 +568,30 @@ class Studio(QMainWindow):
         self.shadow = QCheckBox(tr("Cast shadows"))
         self.shadow.toggled.connect(lambda value: self.change("shadow", value))
         form.addWidget(self.shadow)
+        self.animations = Animations(self.edit_motion)
+        self.bindings = Bindings(self.edit_motion)
+        self.canvas.sampled.connect(self.bindings.show_reading)
+        form.addWidget(self.animations)
+        form.addWidget(self.bindings)
         section(layout, "Scene")
         self.bg = button("", lambda: self.choose_color("background"))
         layout.addWidget(self.bg)
         self.shadows = QCheckBox(tr("Scene shadows"))
         self.shadows.toggled.connect(lambda value: self.change("shadows", value, True))
         layout.addWidget(self.shadows)
+        self.quality = QComboBox()
+        for name in performance.QUALITIES:
+            self.quality.addItem(performance.describe(name), name)
+        self.quality.setCurrentIndex(self.quality.findData(performance.DEFAULT))
+        self.quality.setToolTip(tr("For the desktop test and the activation. This choice stays on this computer."))
+        self.quality.currentIndexChanged.connect(self.advise)
+        # Without a choice here, the scene keeps the quality set in the library.
+        self.quality.activated.connect(lambda _: setattr(self, "chosen", self.quality.currentData()))
+        self.advice = label("", "muted")
+        self.advice.setWordWrap(True)
+        layout.addWidget(label("Desktop quality", "muted"))
+        layout.addWidget(self.quality)
+        layout.addWidget(self.advice)
         global_form = QFormLayout()
         for key, text, lo, hi, step in (
             ("light", "Key light", 0, 10, 0.1),
@@ -417,6 +615,11 @@ class Studio(QMainWindow):
         self.spins[key] = spin
         return spin
 
+    def advise(self):
+        lines = performance.notes(self.doc.items, self.doc.assets.stats, self.quality.currentData())
+        self.advice.setText("\n".join(lines))
+        self.advice.setVisible(bool(lines))
+
     def shortcuts(self):
         for key, fn in (
             ("Ctrl+N", lambda: self.new(False)),
@@ -432,6 +635,35 @@ class Studio(QMainWindow):
             shortcut = QShortcut(QKeySequence(key), self)
             shortcut.activated.connect(fn)
 
+    def toggle_play(self):
+        self.canvas.play("paused" if self.canvas.mode == "playing" else "playing")
+
+    def playing(self, mode):
+        self.playback.setText(tr("❚❚ Pause" if mode == "playing" else "▶ Play"))
+        self.stop.setEnabled(mode != "stopped")
+
+    def simulation(self):
+        on = self.simulate.isChecked()
+        self.level.setEnabled(on)
+        self.percent.setText(f"{self.level.value()} %" if on else "")
+        self.canvas.simulated = self.level.value() / 100 if on else None
+        self.canvas.advance(0)
+
+    def edit_motion(self, change, start=False):
+        """Apply one undoable change to the animations or system links."""
+        if self._building:
+            return
+        before = self.doc.snapshot()
+        change(self.doc.data)
+        try:
+            self.doc.commit(before)
+        except ValueError as exc:
+            self.message(exc)
+            start = False
+        self.refresh(False)
+        if start and self.canvas.mode != "playing":
+            self.canvas.play("playing")
+
     def message(self, exc):
         box = QMessageBox(self)
         box.setWindowTitle("Conky Atelier")
@@ -443,7 +675,9 @@ class Studio(QMainWindow):
         old = self.temp
         self.temp = temp
         self.doc = Document(data, assets)
+        self.canvas.play("stopped")
         self.project = project
+        self.activated = None
         self.exported = None
         self.path = path
         self.legacy_source = None
@@ -473,6 +707,8 @@ class Studio(QMainWindow):
                     entry.setCheckState(Qt.CheckState.Checked if obj["visible"] else Qt.CheckState.Unchecked)
                     self.layers.addItem(entry)
                     entry.setSelected(i in doc.selected)
+        self.playback.setEnabled(self.canvas.animated())
+        self.simulate.setEnabled(bool(doc.data["bindings"]))
         self.count.setText(tr("{n} objects · {s} selected").format(n=len(doc.items), s=len(doc.selected)))
         self.undo.setEnabled(bool(doc.undo_stack))
         self.redo.setEnabled(bool(doc.redo_stack))
@@ -480,6 +716,7 @@ class Studio(QMainWindow):
         self.title.setText(title if len(title) <= 24 else title[:19] + "…" + title[-4:])
         self.setWindowTitle(title + " · Conky Atelier Studio")
         self.object_panel.setVisible(doc.current >= 0)
+        self.advise()
         for key in ("yaw", "pitch", "zoom"):
             block(self.spins[key], "setValue", doc.data["camera"][key])
         for key in ("light", "azimuth", "elevation"):
@@ -513,6 +750,9 @@ class Studio(QMainWindow):
             self.settings.setRowVisible(self.spins["power"], obj["kind"] == "Light")
             for key in ("metal", "rough", "reflection", "emission"):
                 self.settings.setRowVisible(self.spins[key], shape)
+            self.animations.load(obj, doc.data)
+            self.bindings.load(obj, doc.data)
+            self.bindings.show_reading(self.canvas.readings)
         self._building = False
 
     @staticmethod
@@ -740,11 +980,22 @@ class Studio(QMainWindow):
         self.writable(path)
         if copy and self.path and path.resolve() == self.path.resolve():
             raise ValueError(tr("Choose a different file to keep the original."))
+        project = self.make_project(path.stem[:100], copy)
+        store.write(path, self.doc.data, self.doc.assets, project, overwrite=True)
+        self.project = project
+        self.activated = None
+        self.exported = None
+        self.path = self.source = path
+        self.help.setText(self.instructions)
+        self.saved = deepcopy(self.doc.data)
+        self.refresh(False)
+
+    def make_project(self, name, copy=False):
         meta = (
             dict(self.project.meta)
             if self.project
             else {
-                "name": path.stem[:100],
+                "name": name,
                 "author": tr("Local"),
                 "version": "1.0.0",
                 "category": "3D",
@@ -755,17 +1006,34 @@ class Studio(QMainWindow):
             self.project.license if self.project else tr("Private project. Check rights before sharing.")
         )
         if copy:
-            meta["name"] = path.stem[:100]
-        project = portable.Project.create(
-            meta, self.doc.data["camera"], license, self.canvas.picture(), None if copy else self.project
-        )
-        store.write(path, self.doc.data, self.doc.assets, project, overwrite=True)
-        self.project = project
-        self.exported = None
-        self.path = self.source = path
-        self.help.setText(self.instructions)
-        self.saved = deepcopy(self.doc.data)
-        self.refresh(False)
+            meta["name"] = name
+        # An unsaved scene keeps the identifier it was activated with.
+        previous = None if copy else self.project or self.activated
+        return portable.Project.create(meta, self.doc.data["camera"], license, self.canvas.picture(), previous)
+
+    def activate(self):
+        """Hand a copy of the scene to the manager, which replaces the desktop."""
+        if self.preview:
+            self.preview.close()
+        path = library.PENDING / (uuid.uuid4().hex + ".atelier")
+        try:
+            if not self.doc.items:
+                raise ValueError(tr("Add an object before activating the scene."))
+            project = self.make_project(self.source.stem[:100])
+            path.parent.mkdir(parents=True, exist_ok=True)
+            store.write(path, self.doc.data, self.doc.assets, project)
+            manager = str(Path(__file__).resolve().with_name("app.py"))
+            started, _ = QProcess.startDetached(
+                "/usr/bin/python3", [manager, "--activate", str(path), *([self.chosen] if self.chosen else [])]
+            )
+            if not started:
+                path.unlink()
+                raise ValueError(tr("The command failed."))
+        except (ValueError, OSError) as exc:
+            self.message(exc)
+            return
+        self.activated = project
+        self.help.setText(tr("Scene sent to the desktop. It replaces the current theme once it is ready."))
 
     def copy_project(self):
         self.save(True)
@@ -806,19 +1074,24 @@ class Studio(QMainWindow):
         layout.setContentsMargins(0, 0, 0, 0)
         canvas = Canvas()
         canvas.panel.setProperty("clean", True)
+        canvas.set_quality(self.quality.currentData())
         canvas.render_scene(self.doc)
         layout.addWidget(canvas)
-        layout.addWidget(button("Close preview · Esc", preview.reject))
+        layout.addLayout(
+            row(button("Activate on desktop", self.activate, True), button("Close preview · Esc", preview.reject))
+        )
         area = self.screen().availableGeometry()
         width = min(460, area.width() - 32)
         preview.resize(width, min(560, area.height() - 32))
         preview.move(area.right() - width - 18, area.top() + 16)
         preview.finished.connect(self.finish_preview)
         preview.show()
+        canvas.play("playing")
         self.preview = preview
         self.hide()
 
     def finish_preview(self):
+        self.preview.findChild(Canvas).shutdown()
         self.preview = None
         self.show()
         self.raise_()
@@ -829,7 +1102,7 @@ class Studio(QMainWindow):
             return
         if self.preview:
             self.preview.close()
-        self.canvas.clock.stop()
+        self.canvas.shutdown()
         self.canvas.setSource(QUrl())
         self.temp.cleanup()
         event.accept()
