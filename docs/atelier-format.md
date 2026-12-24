@@ -31,7 +31,7 @@ JSON files use UTF-8 and unique keys. Every field described here is required, ex
 | Key | Rule |
 |---|---|
 | `formatVersion` | Integer `2` |
-| `minAtelier` | Minimum application version. Atelier writes `1.2.8` for a still scene and `1.2.9` once there is an animation or link, and `1.3.1` once a source added in that version is used. It writes `1.3.2` if the scene holds `font`, `size`, `align` or a `Card` object. |
+| `minAtelier` | Minimum application version. Atelier writes `1.2.8` for a still scene and `1.2.9` once there is an animation or link, and `1.3.1` once a source added in that version is used. It writes `1.3.2` if the scene holds `font`, `size`, `align` or a `Card` object, and `1.5.2` if it uses `system.updates`. |
 | `id` | Project identifier, 32 lowercase hexadecimal characters |
 | `name` | 1 to 100 characters |
 | `author` | 1 to 100 characters |
@@ -229,6 +229,7 @@ The input ranges below are the ones Studio suggests.
 | `sensor.volt` | V | 0 to 20 |
 | `process.count` | processes | 0 to 500 |
 | `system.failed` | services | 0 to 5 |
+| `system.updates` | packages to upgrade, with apt | 0 to 50 |
 
 Since 1.3.1, a source can follow one element of the computer. Its name comes after a colon, with at most 120 printable characters.
 

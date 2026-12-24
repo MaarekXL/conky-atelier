@@ -29,7 +29,7 @@ Cette étape passe en premier : les modèles de la galerie en dépendent.
 - [x] Cartes graphiques : fréquence et temps d’éveil Intel, plus de mesures AMD, lecture par la bibliothèque NVIDIA.
 - [ ] Vérifier AMD et NVIDIA sur de vraies cartes.
 - [x] Système : programmes les plus actifs, nombre de processus, services en échec, nom et version.
-- [ ] Mises à jour disponibles.
+- [x] Mises à jour disponibles sur Debian, Ubuntu et Linux Mint, avec `apt`.
 - [x] Afficher la valeur en direct dans une liste avec recherche, et signaler les capteurs absents de cet ordinateur.
 - [x] Vérifier qu’une mesure non utilisée ne coûte rien.
 
@@ -87,5 +87,6 @@ Chaque modèle est une scène modifiable, créée pour Atelier, avec sa miniatur
 | **1.4.0** | Étape 3, douze modèles et galerie. La 1.3.3 prévue avec six modèles n’est pas nécessaire. |
 | **1.5.0** | Étape 4, modèles de la communauté et Wayland `layer-shell` |
 | **1.5.1** | Étape 4, Flatpak d’essai. Paquet Debian sans nouveauté visible, non publié |
+| **1.5.2** | Étape 1, mises à jour disponibles. Non publié |
 
 Les images clés et les effets holographiques, prévus pour la 1.3.1 et la 1.3.2 dans le [plan 1.3](plan-1.3.md), passent après la 1.4.0. Ils apportent moins à un nouvel utilisateur.

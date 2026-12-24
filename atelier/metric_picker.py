@@ -22,7 +22,8 @@ GROUPS = {
     "gpu": "Graphics card", "battery": "Battery", "sensor": "Sensors", "process": "Programs", "system": "System",
     "uptime": "System", "time": "Time",
 }
-WHOLE = {"cpu.freq", "gpu.freq", "sensor.fan", "process.count", "system.failed", "battery.charging", "time.day"}
+WHOLE = {"cpu.freq", "gpu.freq", "sensor.fan", "process.count", "system.failed", "system.updates", "battery.charging",
+         "time.day"}
 SOURCE = Qt.ItemDataRole.UserRole
 MIME = "application/x-atelier-measurement"
 

@@ -3,6 +3,7 @@
 import ctypes
 import json
 import math
+import os
 import shutil
 import subprocess
 import sys
@@ -336,6 +337,38 @@ class MetricTests(unittest.TestCase):
         self.assertEqual(self.sampler.items("net.down"), ["eth0"])
         self.assertEqual(self.sampler.top("memory.free"), 8)
 
+    def test_available_updates_are_counted_once_per_change(self):
+        """apt runs in the background, only after its files changed and at most once a minute."""
+        answer = ("NOTE: This is only a simulation!\nInst libc6 [2.41-12] (2.41-12+deb13u1 Debian:13.2/stable [amd64])\n"
+                  "Inst linux-image-6.12.90 (6.12.90-1 Debian:13.2/stable [amd64])\n"
+                  "Inst bash [5.2.37-2] (5.2.37-3 Debian:13.2/stable [amd64]) []\nConf bash (5.2.37-3 Debian:13.2/stable [amd64])\n")
+        read = self.sampler.system_updates
+        with patch.object(metrics.Updates, "ask", side_effect=[answer, "", OSError("apt")]) as ask:
+            with self.assertRaises(OSError):  # a system without apt
+                read()
+            (self.root / "var/lib/apt/lists").mkdir(parents=True)
+
+            def install(package):
+                self.put("var/lib/dpkg/status", package)
+                stamp = 1_700_000_000 + len(package)
+                os.utime(self.root / "var/lib/dpkg/status", (stamp, stamp))
+
+            def settled():
+                read()
+                self.sampler.updates.thread.join()
+                return read()
+
+            install("a")
+            self.assertEqual([settled(), read(), ask.call_count], [2, 2, 1])  # a new package is not an update
+            install("ab")
+            self.assertEqual([settled(), ask.call_count], [2, 1])  # the known number stays until the next count
+            self.now += metrics.Updates.PAUSE
+            self.assertEqual([settled(), ask.call_count], [0, 2])
+            self.now += 10 * metrics.Updates.PAUSE
+            self.assertEqual([settled(), ask.call_count], [0, 2])
+            install("abc")
+            self.assertEqual([settled(), ask.call_count], [None, 3])  # a failure hides a number that may be wrong
+
     def test_programs_group_their_processes(self):
         def process(pid, name, ticks, pages, start=50):
             fields = ["S", *["0"] * 10, str(ticks), "0", *["0"] * 5, "0", str(start), "0"]
@@ -467,7 +500,8 @@ class ProjectTests(unittest.TestCase):
 
     def test_new_measurements_ask_for_this_version(self):
         for kind, source, prop, version in (("Cube", "cpu.load", "scale", "1.2.9"), ("Cube", "cpu.load:2", "scale", "1.3.1"),
-                                            ("Cube", "disk.read", "scale", "1.3.1"), ("Text", "system.host", "text", "1.3.1")):
+                                            ("Cube", "disk.read", "scale", "1.3.1"), ("Text", "system.host", "text", "1.3.1"),
+                                            ("Cube", "system.updates", "scale", "1.5.2")):
             data, uid = scene(kind)
             data["bindings"].append(motion.binding(source, uid, prop))
             path = self.work / "links.atelier"

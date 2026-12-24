@@ -30,7 +30,7 @@ Les fichiers JSON sont en UTF-8, sans clé répétée. Tous les champs décrits 
 | Clé | Règle |
 |---|---|
 | `formatVersion` | Entier `2` |
-| `minAtelier` | Version minimale de l’application. Atelier écrit `1.2.8` pour une scène fixe et `1.2.9` dès qu’il y a une animation ou une liaison, et `1.3.1` dès qu’une source ajoutée dans cette version est utilisée. Il écrit `1.3.2` si la scène contient `font`, `size`, `align` ou un objet `Card`. |
+| `minAtelier` | Version minimale de l’application. Atelier écrit `1.2.8` pour une scène fixe et `1.2.9` dès qu’il y a une animation ou une liaison, et `1.3.1` dès qu’une source ajoutée dans cette version est utilisée. Il écrit `1.3.2` si la scène contient `font`, `size`, `align` ou un objet `Card`, et `1.5.2` si elle utilise `system.updates`. |
 | `id` | Identifiant du projet, 32 caractères hexadécimaux minuscules |
 | `name` | 1 à 100 caractères |
 | `author` | 1 à 100 caractères |
@@ -228,6 +228,7 @@ Les plages d’entrée ci-dessous sont celles proposées par le Studio.
 | `sensor.volt` | V | 0 à 20 |
 | `process.count` | processus | 0 à 500 |
 | `system.failed` | services | 0 à 5 |
+| `system.updates` | paquets à mettre à jour, avec apt | 0 à 50 |
 
 Depuis la 1.3.1, une source peut suivre un élément de l’ordinateur. Son nom s’ajoute après deux-points, en 120 caractères imprimables au maximum.
 
