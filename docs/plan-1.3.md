@@ -1,6 +1,6 @@
 # Conky Atelier 1.3.0 — Plan d’action pour le Studio 3D
 
-**Statut** — Jalon 1.2.12 en développement. Les cases cochées correspondent aux vérifications du harness sous Debian 13.
+**Statut** — Jalon 1.2.13 en développement. Les cases cochées correspondent aux vérifications du harness sous Debian 13.
 
 **Point de départ** — [Conky Atelier 1.2.5](https://github.com/MaarekXL/conky-dashboard/releases/tag/v1.2.5), Debian 13 sous X11, PyQt6 et Qt Quick 3D.
 
@@ -33,6 +33,7 @@ Les numéros intermédiaires servent de repères de développement. Ils n’impl
 | 1.2.10 | Qualité et consommation | La scène respecte la qualité choisie et s’arrête en plein écran. | Moyenne |
 | 1.2.11 | Coût processeur du Studio | Une scène animée demande moins de processeur, avec le même rendu. | Moyenne |
 | 1.2.12 | Exemple et tutoriel | Un débutant refait à la souris le ventilateur piloté par le processeur. | Faible |
+| 1.2.13 | Compatibilité et transfert | Un bureau 1.2.5 et un projet reçu d’un autre poste s’ouvrent sans perte. | Moyenne |
 | 1.3.0 RC | Compatibilité, sécurité et performances | Les essais sur Debian 13 et la migration depuis la 1.2.5 sont validés. | Moyenne |
 | 1.3.0 | Livraison | Le paquet Debian, les exemples et la documentation sont disponibles sur GitHub. | À confirmer après la RC |
 
@@ -229,18 +230,22 @@ Faire évoluer progressivement la navigation en conservant le style sombre et le
 
 ### Compatibilité et non-régression
 
-- [ ] Tester une installation neuve et une mise à jour depuis la 1.2.5 sur Debian 13 sous X11.
-- [ ] Vérifier Canopée, Boréal, Solaire, Nébuleuse, Carbone et Reactor 3D, ainsi que les imports Conky et ConkyForge.
-- [ ] Conserver les profils, les placements, les personnalisations, la langue et le choix de démarrage.
-- [ ] Confirmer que l’activation d’un thème remplace le précédent sans superposition et respecte les composants groupés.
+- [x] Tester une installation neuve et une mise à jour depuis la 1.2.5 sur Debian 13 sous X11.
+- [x] Vérifier Canopée, Boréal, Solaire, Nébuleuse, Carbone et Reactor 3D, ainsi que les imports Conky et ConkyForge.
+- [x] Conserver les profils, les placements, les personnalisations, la langue et le choix de démarrage.
+- [x] Confirmer que l’activation d’un thème remplace le précédent sans superposition et respecte les composants groupés.
+
+**État du jalon 1.2.13** — `test_upgrade.py` personnalise un bureau avec le vrai code de la 1.2.5, puis l’ouvre avec la version actuelle : réglages, fichiers et positions restent identiques. Les six thèmes, un import Conky et un import ConkyForge se remplacent sans superposition, et un groupe enregistré revient entier. Le contrôle Debian met aussi à jour le paquet 1.2.5 avec `apt`.
 
 ### Création et partage
 
-- [ ] Valider le parcours du ventilateur sur deux installations distinctes.
-- [ ] Tester les textures manquantes, archives invalides, doublons, versions incompatibles et ressources trop lourdes.
-- [ ] Vérifier le glisser-déposer, l’annulation, la sauvegarde, la réouverture et l’exportation.
+- [x] Valider le parcours du ventilateur sur deux installations distinctes.
+- [x] Tester les textures manquantes, archives invalides, doublons, versions incompatibles et ressources trop lourdes.
+- [x] Vérifier le glisser-déposer, l’annulation, la sauvegarde, la réouverture et l’exportation.
 - [ ] Tester les données simulées, réelles et indisponibles, sur secteur et sur batterie.
 - [ ] Consigner les résultats de performance et les limites matérielles observées.
+
+**État du jalon 1.2.13** — `test_transfer.py` crée le ventilateur, efface la première installation, puis ouvre, modifie et active le projet sur une seconde, avant de le renvoyer. Le même parcours a réussi entre trois conteneurs Debian sans réseau, avec un rendu identique au pixel près. Un projet d’un format plus récent affiche désormais « Version .atelier incompatible » au lieu d’une erreur d’archive.
 
 ### Livraison
 

@@ -6,6 +6,7 @@ import sys
 import tempfile
 import time
 import unittest
+import warnings
 import zipfile
 from copy import deepcopy
 from pathlib import Path
@@ -125,6 +126,51 @@ class DocumentTests(unittest.TestCase):
                     archive.writestr(key, raw)
             with self.assertRaises(ValueError):
                 store.load(dest, self.assets)
+
+    def test_version_two_names_missing_newer_repeated_or_heavy_content(self):
+        """Archives whose checksums are right, refused for what they contain."""
+        image = QImage(8, 8, QImage.Format.Format_RGB32)
+        project = portable.Project.create(META, store.DEFAULT_CAMERA, "test", image)
+        with tempfile.TemporaryDirectory() as folder:
+            texture = Path(folder) / "texture.png"
+            image.save(str(texture))
+            key = self.assets.add(texture.read_bytes(), ".png")
+        self.doc.data["objects"][0]["texture"] = key
+        path = self.work / "ok.atelier"
+        store.write(path, self.doc.data, self.assets, project)
+        store.load(path, self.assets)
+        with zipfile.ZipFile(path) as archive:
+            members = {k: archive.read(k) for k in archive.namelist()}
+        theme = json.loads(members["theme.json"])
+        less = {k: v for k, v in theme["sha256"].items() if k != key}
+        cases = dict(
+            missing=({**members, "theme.json": portable.encode({**theme, "sha256": less}), key: None}, ()),
+            license=({**members, "LICENSE": None}, ()),
+            format=({**members, "theme.json": portable.encode({**theme, "formatVersion": 3}),
+                     "particles.json": b"[]"}, ()),
+            newer=({**members, "theme.json": portable.encode({**theme, "minAtelier": "99.0.0"})}, ()),
+            repeated=(members, (key,)),
+            truncated=({**members, key: members[key][:20]}, ()),
+        )
+        dest = self.work / "bad.atelier"
+        for name, (content, again) in cases.items():
+            with self.subTest(name), warnings.catch_warnings():
+                warnings.simplefilter("ignore", UserWarning)  # repeated names
+                with zipfile.ZipFile(dest, "w") as archive:
+                    for entry, raw in content.items():
+                        if raw is not None:
+                            archive.writestr(entry, raw)
+                    for entry in again:
+                        archive.writestr(entry, content[entry])
+                newer = name in ("format", "newer")
+                with self.assertRaisesRegex(ValueError, "version" if newer else "Invalid|verification"):
+                    store.load(dest, self.assets)
+                # The library reads the manifest only. The player checks the resources.
+                if name not in ("missing", "truncated"):
+                    with self.assertRaises(ValueError):
+                        store.summary(dest)
+        with patch.object(store, "MAX_SIZE", len(members[key]) - 1), self.assertRaises(ValueError):
+            store.load(path, self.assets)
 
 
 class VisualEditorTests(unittest.TestCase):

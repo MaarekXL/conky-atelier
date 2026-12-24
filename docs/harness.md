@@ -53,6 +53,14 @@ Le test du générateur compare les octets de géométrie et de texture des deux
 
 Utiliser `./harness test -k test_portable` pour contrôler le [format .atelier v1](format-atelier-v1.md), les archives incorrectes et les doublons. Le test graphique exporte un modèle texturé, supprime la bibliothèque d’origine, importe la copie par glisser-déposer et vérifie le cadrage après réouverture. Les changements de la visionneuse lancent les suites de modèles et de projets.
 
+## Compatibilité et transfert · 1.2.13
+
+`./harness test -k test_upgrade_keeps` extrait le paquet 1.2.5 du dépôt. `tools/earlier_desktop.py` y prépare un bureau personnalisé avec le code de cette version et laisse les thèmes ouverts. Le test lance ensuite la version actuelle, compare les réglages, les fichiers et les positions, puis active chaque thème et compte les fenêtres.
+
+`./harness test -k test_fan_travels` déroule `tools/transfer.py` dans deux dossiers personnels séparés. Seul le dossier d’échange est commun. Les étapes `create`, `receive` et `return` peuvent aussi être lancées sur des machines ou des conteneurs différents.
+
+Après la comparaison du SHA-256, `./packaging/check-deb.sh` retire le paquet, installe la 1.2.5 puis la met à jour avec `apt`. La version obtenue est écrite dans `upgrade.txt`.
+
 ## Portée de l’isolation
 
 Chaque exécution utilise un dossier personnel temporaire, des répertoires XDG privés, une adresse de bus de session inactive, Xvfb et le rendu logiciel. Le contrôle visuel vérifie les dimensions et la présence de couleurs variées. Les captures permettent de relire la composition. Les tests de bascule simulent les services de session.
