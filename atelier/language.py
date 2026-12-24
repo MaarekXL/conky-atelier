@@ -48,6 +48,7 @@ FRENCH = {
     "Received since startup": "Reçu depuis le démarrage", "Sent since startup": "Envoyé depuis le démarrage",
     "Temperature sensor": "Sonde de température", "Fan speed": "Vitesse du ventilateur", "Voltage": "Tension",
     "Running processes": "Processus en cours", "Failed services": "Services en échec",
+    "Available updates": "Mises à jour disponibles",
     "Busiest program": "Programme le plus actif", "Largest program": "Programme le plus gros en mémoire",
     "Local address": "Adresse locale", "Computer name": "Nom de l’ordinateur",
     "System version": "Version du système", "Kernel version": "Version du noyau",

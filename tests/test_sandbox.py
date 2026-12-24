@@ -166,6 +166,7 @@ class ReadingTests(unittest.TestCase):
             self.assertIsNone(reader.process_count())
             self.assertIsNone(reader.process_cpu())
             self.assertIsNone(reader.system_failed())
+            self.assertIsNone(reader.system_updates())
             self.assertGreater(reader.disk_free(), 0)
         with patch.object(sandbox, "ACTIVE", True):
             self.assertTrue(metrics.Sampler().boxed)

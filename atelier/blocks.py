@@ -44,7 +44,8 @@ BLOCKS = {
 LAYOUTS = ("Tiles", "Column", "Banner", "Minimal")
 # A counter shows the whole reading, a dial only its usual range.
 WHOLE = {"KiB/s": (0, 1_000_000), "MiB/s": (0, 100_000), "°C": (-50, 200), "rpm": (0, 100_000), "W": (0, 2000)}
-OPEN = {"uptime": (0, 100_000), "process.count": (0, 100_000), "cpu.average": (0, 1000), "system.failed": (0, 1000)}
+OPEN = {"uptime": (0, 100_000), "process.count": (0, 100_000), "cpu.average": (0, 1000), "system.failed": (0, 1000),
+        "system.updates": (0, 10_000)}
 GAP, MARGIN = 6, 8
 TILE, WIDE, ROW = (112, 96), (230, 58), (156, 36)
 
