@@ -14,9 +14,6 @@ Rectangle {
     property bool grid: true
     property string stamp: ""
     property string dateText: ""
-    // Offsets computed by motion.py, one entry per layer. Empty when stopped.
-    property var live: []
-    readonly property var still: ({})
     property real drift: 0  // particle rotation, advanced by the same timer
     // Rendering quality, set by performance.py.
     property int samples: 2
@@ -29,17 +26,21 @@ Rectangle {
     signal motion(real dx, real dy)
     signal endEdit()
     color: doc ? doc.background : "#0f1b24"
-    function rotationXYZ(o) {
-        const a = (o.rx||0)*Math.PI/360, b = (o.ry||0)*Math.PI/360, c = (o.rz||0)*Math.PI/360
+    function rotationXYZ(rx, ry, rz) {
+        const a = rx*Math.PI/360, b = ry*Math.PI/360, c = rz*Math.PI/360
         const x = Math.sin(a), y = Math.sin(b), z = Math.sin(c)
         const i = Math.cos(a), j = Math.cos(b), k = Math.cos(c)
         return Qt.quaternion(i*j*k+x*y*z, x*j*k-i*y*z, i*y*k+x*j*z, i*j*z-x*y*k)
     }
-    function project(o, m) {
+    function movable(row) {
+        // Object whose movement properties are written by visual_editor.py.
+        return layers[row].overlay ? labels.itemAt(row) : nodes.objectAt(row)
+    }
+    function project(o, dx, dy, dz) {
         // Camera bindings are dependencies even when the object stays in place.
         const cameraState = cam
         const size = width + height
-        return stage.mapFrom3DScene(Qt.vector3d(o.x+(m.x||0), o.y+(m.y||0), o.z+(m.z||0)))
+        return stage.mapFrom3DScene(Qt.vector3d(o.x+dx, o.y+dy, o.z+dz))
     }
     function hit(x,y) {
         for (let i = labels.count - 1; i >= 0; --i) {
@@ -114,16 +115,28 @@ Rectangle {
                 required property int index
                 readonly property int layerIndex: index
                 readonly property var obj: root.layers[index] || ({})
-                readonly property var mod: root.live[index] || root.still
-                readonly property color paintColor: mod.color || obj.color || "#ffffff"
+                // Current movement. Only the values that change are written.
+                property real shiftX: 0
+                property real shiftY: 0
+                property real shiftZ: 0
+                property real turnX: 0
+                property real turnY: 0
+                property real turnZ: 0
+                property real swell: 1
+                property real fade: 1
+                property string tint: ""
+                property real glow: -1  // negative keeps the emission of the object
+                property real gain: 1
+                readonly property quaternion pose: root.rotationXYZ(obj.rx||0, obj.ry||0, obj.rz||0)
+                readonly property color paintColor: tint || obj.color || "#ffffff"
                 readonly property bool loaded: asset.status===RuntimeLoader.Success && asset.radius>0
                 readonly property bool shape: ["Cube","Sphere","Cylinder","Cone","Plane","Ring"].includes(obj.kind)
                 visible: !!obj.visible
-                position: Qt.vector3d((obj.x||0)+(mod.x||0),(obj.y||0)+(mod.y||0),(obj.z||0)+(mod.z||0))
+                position: Qt.vector3d((obj.x||0)+shiftX,(obj.y||0)+shiftY,(obj.z||0)+shiftZ)
                 // Motion turns the object around its own axes.
-                rotation: root.rotationXYZ(obj).times(root.rotationXYZ(mod))
-                scale: Qt.vector3d(obj.sx||1,obj.sy||1,obj.sz||1).times(mod.k ?? 1)
-                opacity: mod.fade ?? 1
+                rotation: pose.times(root.rotationXYZ(turnX,turnY,turnZ))
+                scale: Qt.vector3d(obj.sx||1,obj.sy||1,obj.sz||1).times(swell)
+                opacity: fade
                 Texture { id: tex; source: node.obj.texture || "" }
                 PrincipledMaterial {
                     id: coating
@@ -133,7 +146,7 @@ Rectangle {
                     roughness: (node.obj.rough||0)/100
                     specularAmount: (node.obj.reflection||0)/100
                     opacity: (node.obj.opacity||0)/100
-                    emissiveFactor: Qt.vector3d(baseColor.r,baseColor.g,baseColor.b).times((node.mod.emission ?? node.obj.emission ?? 0)/100)
+                    emissiveFactor: Qt.vector3d(baseColor.r,baseColor.g,baseColor.b).times((node.glow<0 ? node.obj.emission||0 : node.glow)/100)
                     cullMode: Material.NoCulling
                 }
                 Model {
@@ -192,7 +205,7 @@ Rectangle {
                 PointLight {
                     visible: node.obj.kind==="Light"
                     color: node.paintColor
-                    brightness: (node.obj.power || 0) * (node.mod.power ?? 1)
+                    brightness: (node.obj.power || 0) * node.gain
                     quadraticFade: 1
                 }
                 Model {
@@ -232,19 +245,28 @@ Rectangle {
             id: tag
             required property int index
             readonly property var obj: root.layers[index] || ({})
-            readonly property var mod: root.live[index] || root.still
+            property real shiftX: 0
+            property real shiftY: 0
+            property real shiftZ: 0
+            property real turnZ: 0
+            property real swell: 1
+            property real fade: 1
+            property string tint: ""
+            property bool missing: false
+            property real reading: NaN  // NaN keeps the value of the object
+            property string columns: ""
             readonly property string kind: obj.kind || ""
-            readonly property real amount: mod.missing ? 0 : (mod.value ?? obj.value ?? 0)
+            readonly property real amount: missing ? 0 : isNaN(reading) ? (obj.value ?? 0) : reading
             readonly property real level: Math.max(0,Math.min(100,amount))
-            readonly property string series: mod.missing ? "" : (mod.text ?? obj.text ?? "")
+            readonly property string series: missing ? "" : (columns || obj.text || "")
             readonly property point pos: Qt.point(projected.x,projected.y)
-            readonly property vector3d projected: root.project(obj,mod)
-            readonly property real factor: Math.min(20,(mod.k ?? 1) * root.unit * (350/root.cam.zoom) / Math.max(1,projected.z))
-            readonly property color ink: mod.color || obj.color || "#ffffff"
+            readonly property vector3d projected: root.project(obj,shiftX,shiftY,shiftZ)
+            readonly property real factor: Math.min(20,swell * root.unit * (350/root.cam.zoom) / Math.max(1,projected.z))
+            readonly property color ink: tint || obj.color || "#ffffff"
             visible: !!obj.visible && !!obj.overlay && projected.z>0
             x: pos.x-width/2; y: pos.y-height/2
-            rotation: -(obj.rz||0)-(mod.rz||0)
-            opacity: (obj.opacity||0)/100*(mod.fade ?? 1)
+            rotation: -(obj.rz||0)-turnZ
+            opacity: (obj.opacity||0)/100*fade
             width: Math.min(2048, Math.max(1, factor * (obj.sx||1) * (kind==="Image" || kind==="Gauge" ? 50 : 86)))
             height: Math.min(2048, Math.max(1, factor * (obj.sy||1) * (kind==="Image" || kind==="Gauge" ? 50 :
                                             kind==="Chart" ? 24 : kind==="Bar" ? 6 : 16)))
@@ -266,7 +288,7 @@ Rectangle {
                 fontSizeMode: Text.Fit
                 minimumPixelSize: 1
                 text: tag.kind==="Clock" ? root.stamp : tag.kind==="Date" ? root.dateText :
-                      (tag.kind==="Counter" || tag.kind==="Gauge") ? (tag.mod.missing ? "—" : tag.amount + (tag.obj.text||"")) : (tag.obj.text||"")
+                      (tag.kind==="Counter" || tag.kind==="Gauge") ? (tag.missing ? "—" : tag.amount + (tag.obj.text||"")) : (tag.obj.text||"")
             }
             Rectangle {
                 visible: tag.kind==="Bar"
@@ -310,7 +332,7 @@ Rectangle {
     Item {
         id: handles
         property var obj: root.layers[root.current]
-        property vector3d center: obj ? root.project(obj,root.still) : Qt.vector3d(0,0,0)
+        property vector3d center: obj ? root.project(obj,0,0,0) : Qt.vector3d(0,0,0)
         x: center.x; y: center.y
         visible: !root.clean && root.tool!=="camera" && !!obj && !!obj.visible && center.z>0
         Rectangle { x:-6; y:-6; width:12; height:12; radius:6; color:"#162933"; border.width:2; border.color:"white" }

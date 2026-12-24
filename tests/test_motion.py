@@ -20,7 +20,7 @@ from PyQt6.QtGui import QImage
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication
 from scene_actions import Document
-from visual_editor import Canvas, Studio
+from visual_editor import LIVE_NODE, LIVE_WIDGET, Canvas, Studio
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from model_fixtures import fixtures
@@ -392,6 +392,67 @@ class StudioMotionTests(unittest.TestCase):
         self.assertEqual(v.canvas.frames, [])
         QTest.qWait(80)
         self.assertEqual(v.canvas.grabFramebuffer(), rest)
+
+    def still_canvas(self):
+        """Three objects at rest. Frames are given by hand, no timer runs."""
+        v = self.editor
+        for kind in ("Cube", "Sphere", "Counter"):
+            v.add(kind)
+        for timer in (v.canvas.animation, v.canvas.sampling, v.canvas.clock):
+            timer.stop()
+        v.canvas.show_frames([{}, {}, {}])
+        return v.canvas
+
+    def test_a_frame_writes_only_the_properties_that_changed(self):
+        canvas = self.still_canvas()
+        written = []
+
+        class Spy:
+            def __init__(self, row):
+                self.row = row
+
+            def setProperty(self, name, value):
+                written.append((self.row, name, value))
+
+        canvas.items = [Spy(row) for row in range(3)]
+        for frames, expected in (
+            ([{}, {}, {}], []),
+            ([{"rz": 5}, {}, {"value": 40}], [(0, "turnZ", 5), (2, "reading", 40)]),
+            ([{"rz": 5}, {}, {"value": 40}], []),
+            ([{"rz": 6, "k": 1.2}, {}, {"value": 40}], [(0, "turnZ", 6), (0, "swell", 1.2)]),
+            # A property without movement goes back to its rest value.
+            ([{"rz": 6}, {}, {"missing": True}], [(0, "swell", 1.0), (2, "missing", True)]),
+        ):
+            written.clear()
+            canvas.show_frames(frames)
+            found = [entry for entry in written if entry[1] != "reading" or entry[2] == entry[2]]
+            self.assertCountEqual(found, expected)
+
+    def test_live_properties_exist_in_the_scene_with_the_same_rest_value(self):
+        canvas = self.still_canvas()
+        for item, live in ((canvas.items[0], LIVE_NODE), (canvas.items[2], LIVE_WIDGET)):
+            for name, rest in live.values():
+                self.assertGreaterEqual(item.metaObject().indexOfProperty(name), 0, name)
+                self.assertEqual(str(item.property(name)), str(rest), name)
+
+    def test_movement_follows_its_object_after_an_edit(self):
+        canvas = self.still_canvas()
+        canvas.mode = "paused"
+        with patch.object(canvas.motion, "step", lambda scene, *_: [
+                {"rz": 30} if obj["kind"] == "Sphere" else {} for obj in scene["objects"]]):
+            canvas.advance(0)
+            turns = lambda: [canvas.panel.movable(row).property("turnZ") for row in range(len(self.editor.doc.items))]
+            self.assertEqual(turns(), [0, 30, 0])
+            objects = self.editor.doc.data["objects"]
+            objects.reverse()
+            objects.insert(0, objects.pop(1))
+            canvas.render_scene(self.editor.doc)
+            self.assertEqual(turns(), [30, 0, 0])
+            objects.pop()
+            canvas.render_scene(self.editor.doc)
+            self.assertEqual(turns(), [30, 0])
+            canvas.play("stopped")
+            self.assertEqual(turns(), [0, 0])
 
     def test_unavailable_sensor_and_fallback_in_inspector(self):
         v = self.editor
