@@ -1,8 +1,9 @@
 # Conky Atelier guide
 
-This guide covers version 1.3.1. Features marked **1.3** are missing from 1.2.8 and earlier. [Français](guide.fr.md)
+This guide covers version 1.3.2. Features marked **1.3** are missing from 1.2.8 and earlier. [Français](guide.fr.md)
 
 - [Choose and adjust a theme](#choose-and-adjust-a-theme)
+- [Create a dashboard](#create-a-dashboard)
 - [Create a scene in Studio 3D](#create-a-scene-in-studio-3d)
 - [Animate the scene](#animate-the-scene--13)
 - [Link the scene to your computer](#link-the-scene-to-your-computer--13)
@@ -27,6 +28,22 @@ For a first try, start with the [fan tutorial](fan-tutorial.md).
 
 **Import** accepts a Conky theme folder, a ZIP or tar archive, a ConkyForge export, a public GitHub repository, a 3D model or an `.atelier` project. A Conky theme can run commands with your account permissions. Import only from sources you trust.
 
+## Create a dashboard
+
+This is the shortest way to a personal desktop (1.3.2).
+
+1. Click **New dashboard…** in the main window, or in the **File** menu of Studio.
+2. Choose a layout: **Tiles**, **Column**, **Banner** or **Minimal**.
+3. Choose the colors and the font, then check the readings. The preview uses those of your computer.
+4. Click **Activate on desktop**, or **Edit in Studio** to go on.
+
+Studio opens in **2D** view, made for dashboards: there is no depth to set, and objects align with each other as you move them.
+
+- **+ Block** adds a card that is already linked: clock, processor, memory, disk, network, battery or programs. **Compact** offers smaller ones.
+- **Measurements…** opens the list of readings. Drag a line onto the scene: the widget that suits it is created and linked.
+- **Colors** and **Font** change the whole scene in one click. Your images and the original materials of models stay the same.
+- **Size on the desktop** sets the window, whose edge is visible in Studio. **Fit to the content** sets it for you. Every size follows the screen, except **Standard**.
+
 ## Create a scene in Studio 3D
 
 Select **Studio 3D** in the main window. **File** offers a **New scene** and two editable examples, **Orbit example** and **Fan example** (1.3).
@@ -36,7 +53,7 @@ Select **Studio 3D** in the main window. **File** offers a **New scene** and two
 - Six shapes: **Cube**, **Sphere**, **Cylinder**, **Ring**, **Cone** and **Plane**.
 - **Light** lights up what is around it. A scene accepts six. Its marker is hidden on the desktop.
 - **Particles** adds a cloud of dots.
-- **+ Widget** adds a text, clock, date, counter, bar, gauge, chart or image. Widgets always face the screen.
+- **+ Widget** adds a text, clock, date, counter, bar, gauge, chart, card or image. Widgets always face the screen.
 - **Import GLB / glTF…** adds your own model. You can also drop it on the window. If a texture is missing, Atelier asks where it is.
 
 The clock shows hours and minutes. The date is written day/month/year in both languages.
@@ -138,7 +155,7 @@ To share it, choose **Export .atelier**. Enter the author, version and license, 
 
 On the other computer, double-click the file, drop it on the window or use **Import → Atelier project…**. A scene opens in Studio, ready to edit or activate. It uses the readings of that computer.
 
-An animated or linked project needs 1.2.9 or later. A still scene opens from 1.2.8. The readings added in 1.3.1 need that version.
+An animated or linked project needs 1.2.9 or later. A still scene opens from 1.2.8. The readings added in 1.3.1 need that version. A scene with a card, another font or another size needs 1.3.2.
 
 The shared project holds the names of the chosen readings and elements, such as a disk or a folder, but not their values. On another computer, a missing element is **Unavailable**: choose another one.
 

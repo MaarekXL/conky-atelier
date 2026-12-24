@@ -27,7 +27,7 @@ docker run --rm -v "$PWD:/src:ro" "$@" -w /src debian:13-slim sh -eu -c '
     cd /src/packages
     sha256sum -c /reports/package.sha256
     # The checks above ran on a new installation. Now upgrade the plan reference and the last releases.
-    for old in 1.2.5 1.2.8 1.3.0; do
+    for old in 1.2.5 1.2.8 1.3.0 1.3.1; do
         apt-get purge -y conky-atelier
         test ! -e /usr/share/conky-atelier
         apt-get install -y --no-install-recommends ./conky-atelier_$old-1_all.deb

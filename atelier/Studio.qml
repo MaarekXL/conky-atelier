@@ -21,7 +21,25 @@ Rectangle {
     property int particleCount: 48
     property real nudge: 0
     signal modelLoaded()
-    readonly property real unit: Math.min(width,height) / 241 * cam.zoom
+    // The desktop window of the scene. The standard one keeps the original view.
+    readonly property var frame: doc && doc.size ? doc.size : [460,524]
+    readonly property bool framed: flat || frame[0]!==460 || frame[1]!==524
+    readonly property real fit: clean && !locked ? 1 : 0.94
+    readonly property real base: framed ? Math.min(width/frame[0],height/frame[1])*fit*460/241 : Math.min(width,height)/241
+    readonly property real unit: base * cam.zoom
+    readonly property var typeface: ({Sans:["",Font.DemiBold], Thin:["",Font.Light], Serif:["serif",Font.DemiBold],
+                                      Monospace:["monospace",Font.DemiBold]})[doc && doc.font ? doc.font : "Sans"]
+    property bool flat: false    // front view without depth
+    property bool locked: false  // a picture that cannot be edited
+    property string comma: "."  // decimal mark of the interface
+    property var guides: []      // alignment lines: axis and position
+    readonly property bool bright: color.hslLightness > 0.6
+    function ground(px, py) {
+        // Point of the plane z = 0 under the pointer.
+        const a = stage.mapTo3DScene(Qt.vector3d(px,py,1)), b = stage.mapTo3DScene(Qt.vector3d(px,py,101))
+        const t = Math.abs(b.z-a.z) < 1e-6 ? -1 : a.z/(a.z-b.z)
+        return t > 0 ? Qt.point(a.x+(b.x-a.x)*t, a.y+(b.y-a.y)*t) : Qt.point(0,0)
+    }
     signal beginEdit(int row, string mode, string axis, bool extend)
     signal motion(real dx, real dy)
     signal endEdit()
@@ -39,8 +57,13 @@ Rectangle {
     function project(o, dx, dy, dz) {
         // Camera bindings are dependencies even when the object stays in place.
         const cameraState = cam
-        const size = width + height
-        return stage.mapFrom3DScene(Qt.vector3d(o.x+dx, o.y+dy, o.z+dz))
+        const size = width + height + base
+        const x = o.x+dx, y = o.y+dy, z = o.z+dz
+        const point = stage.mapFrom3DScene(Qt.vector3d(x,y,z))
+        // Depth along the view, so that a widget keeps its size away from the center.
+        const yaw = (cam.yaw+nudge)*Math.PI/180, pitch = cam.pitch*Math.PI/180
+        point.z = 350/cam.zoom - (x*Math.sin(yaw)+z*Math.cos(yaw))*Math.cos(pitch) + y*Math.sin(pitch)
+        return point
     }
     function hit(x,y) {
         for (let i = labels.count - 1; i >= 0; --i) {
@@ -64,12 +87,17 @@ Rectangle {
     Canvas {
         anchors.fill: parent
         visible: root.grid && !root.clean
+        property string look: [root.flat,root.unit,root.cam.panX,root.cam.panY].join()
+        onLookChanged: if (root.flat || visible) requestPaint()
         onPaint: {
             let c = getContext("2d")
             c.clearRect(0,0,width,height)
             c.fillStyle="#365055"
-            for(let x=width/2%24; x<width; x+=24)
-                for(let y=height/2%24; y<height; y+=24) c.fillRect(x,y,1,1)
+            // In the front view a dot is 10 units away from the next, like the snap grid.
+            const step = root.flat ? Math.max(8,10*root.unit) : 24
+            const cx = width/2 - (root.flat ? root.cam.panX*root.unit : 0), cy = height/2 + (root.flat ? root.cam.panY*root.unit : 0)
+            for(let x=(cx%step+step)%step; x<width; x+=step)
+                for(let y=(cy%step+step)%step; y<height; y+=step) c.fillRect(x,y,1,1)
             c.fillStyle="#14394950"
             c.fillRect(width/2,0,1,height)
             c.fillRect(0,height/2,width,1)
@@ -88,7 +116,8 @@ Rectangle {
             eulerRotation: Qt.vector3d(root.cam.pitch, root.cam.yaw + root.nudge, 0)
             PerspectiveCamera {
                 id: lens
-                fieldOfView: 38
+                // 241 units fill the short side of a standard window at a distance of 350.
+                fieldOfView: root.framed ? Math.atan(Math.min(stage.width,stage.height)/(700*root.base))*360/Math.PI : 38
                 fieldOfViewOrientation: stage.width >= stage.height ? PerspectiveCamera.Vertical : PerspectiveCamera.Horizontal
                 clipNear: 0.1
                 clipFar: 15000
@@ -279,7 +308,13 @@ Rectangle {
             opacity: (obj.opacity||0)/100*fade
             width: Math.min(2048, Math.max(1, factor * (obj.sx||1) * (kind==="Image" || kind==="Gauge" ? 50 : 86)))
             height: Math.min(2048, Math.max(1, factor * (obj.sy||1) * (kind==="Image" || kind==="Gauge" ? 50 :
-                                            kind==="Chart" ? 24 : kind==="Bar" ? 6 : 16)))
+                                            kind==="Chart" ? 24 : kind==="Bar" ? 6 : kind==="Card" ? 48 : 16)))
+            Rectangle {
+                anchors.fill: parent
+                visible: tag.kind==="Card"
+                radius: Math.min(width/2,height/2,5*tag.factor)
+                color: tag.ink
+            }
             Image {
                 anchors.fill: parent
                 visible: tag.kind==="Image"
@@ -291,19 +326,20 @@ Rectangle {
                 visible: ["Clock","Date","Counter","Text","Gauge"].includes(tag.kind)
                 color: tag.ink
                 textFormat: Text.PlainText
-                horizontalAlignment: Text.AlignHCenter
+                horizontalAlignment: tag.obj.align==="left" ? Text.AlignLeft : tag.obj.align==="right" ? Text.AlignRight : Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
                 font.pixelSize: Math.min(256,Math.max(1,parent.height * (tag.kind==="Gauge" ? .26 : .88)))
-                font.weight: Font.DemiBold
+                font.weight: root.typeface[1]
+                font.family: root.typeface[0] || Qt.application.font.family
                 fontSizeMode: Text.Fit
                 minimumPixelSize: 1
                 text: tag.kind==="Clock" ? root.stamp : tag.kind==="Date" ? root.dateText :
-                      (tag.kind==="Counter" || tag.kind==="Gauge") ? (tag.missing ? "—" : tag.amount + (tag.obj.text||"")) :
+                      (tag.kind==="Counter" || tag.kind==="Gauge") ? (tag.missing ? "—" : String(tag.amount).replace(".",root.comma) + (tag.obj.text||"")) :
                       tag.missing ? "—" : (tag.columns || tag.obj.text || "")
             }
             Rectangle {
                 visible: tag.kind==="Bar"
-                anchors.fill: parent; radius: height/2; color: "#405361"
+                anchors.fill: parent; radius: height/2; color: root.bright ? "#cdd5d9" : "#405361"
                 Rectangle { width: parent.width*tag.level/100; height: parent.height; radius: height/2; color: tag.ink }
             }
             Canvas {
@@ -324,7 +360,7 @@ Rectangle {
                         for (let layer of [0,1]) {
                             const v=layer ? tag.level : 100
                             c.beginPath()
-                            c.strokeStyle = !layer ? "#41515a" : tag.ink
+                            c.strokeStyle = !layer ? (root.bright ? "#cdd5d9" : "#41515a") : tag.ink
                             c.arc(width/2,height/2, Math.min(width,height)*.43,Math.PI*.75, Math.PI*(.75+1.5*v/100))
                             c.stroke()
                         }
@@ -332,12 +368,30 @@ Rectangle {
                         c.fillStyle=tag.ink
                         let values=tag.series.split(",")
                         for(let i=0;i<values.length;i++) {
-                            let h=height*Math.max(0, Math.min(100,Number(values[i])||0))/100
+                            let h=Math.max(1,height*Math.max(0, Math.min(100,Number(values[i])||0))/100)
                             c.fillRect(width*i/values.length,height-h,width*.72/values.length,h)
                         }
                     }
                 }
             }
+        }
+    }
+    Item {
+        // Edge of the desktop window.
+        anchors.centerIn: parent
+        width: root.frame[0]*root.base*241/460; height: root.frame[1]*root.base*241/460
+        visible: root.framed && (!root.clean || root.locked)
+        Rectangle { anchors.fill: parent; anchors.margins: -1; color: "transparent"; border.width: 1; border.color: root.bright ? "#8a9aa1" : "#5d757c" }
+    }
+    Repeater {
+        model: root.clean ? [] : root.guides
+        delegate: Rectangle {
+            required property var modelData
+            readonly property bool upright: modelData[0]==="x"
+            color: "#ff5fa2"
+            x: upright ? root.width/2+(modelData[1]-root.cam.panX)*root.unit : 0
+            y: upright ? 0 : root.height/2-(modelData[1]-root.cam.panY)*root.unit
+            width: upright ? 1 : root.width; height: upright ? root.height : 1
         }
     }
     Item {
@@ -348,7 +402,7 @@ Rectangle {
         visible: !root.clean && root.tool!=="camera" && !!obj && !!obj.visible && center.z>0
         Rectangle { x:-6; y:-6; width:12; height:12; radius:6; color:"#162933"; border.width:2; border.color:"white" }
         Repeater {
-            model: ["X","Y","Z"]
+            model: !root.flat ? ["X","Y","Z"] : root.tool==="rotate" ? [] : ["X","Y"]
             delegate: Item {
                 required property int index
                 required property string modelData
@@ -365,17 +419,19 @@ Rectangle {
     }
     MouseArea {
         anchors.fill: parent
+        enabled: !root.locked
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
         property point start
         onPressed: mouse => {
             start=Qt.point(mouse.x,mouse.y)
-            let mode=mouse.button===Qt.RightButton ? "camera" : mouse.button===Qt.MiddleButton ? "pan" : root.tool
+            let mode=mouse.button===Qt.RightButton ? (root.flat ? "pan" : "camera") : mouse.button===Qt.MiddleButton ? "pan" : root.tool
             let axis=""
             if (handles.visible && mouse.button===Qt.LeftButton) {
                 const px=mouse.x-handles.x, py=mouse.y-handles.y
-                if (Math.hypot(px-60,py)<15) axis="x"
-                else if (Math.hypot(px,py+60)<15) axis="y"
-                else if (Math.hypot(px+42,py-42)<15) axis="z"
+                const turning = root.flat && root.tool==="rotate"
+                if (!turning && Math.hypot(px-60,py)<15) axis="x"
+                else if (!turning && Math.hypot(px,py+60)<15) axis="y"
+                else if (!root.flat && Math.hypot(px+42,py-42)<15) axis="z"
                 else if (Math.hypot(px,py)<10) axis="center"
             }
             const i = axis || mode==="camera" || mode==="pan" ? root.current : root.hit(mouse.x,mouse.y)

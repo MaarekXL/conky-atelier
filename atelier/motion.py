@@ -8,7 +8,7 @@ import metrics
 from portable import check, valid_id
 
 SHAPES = ("Cube", "Sphere", "Cylinder", "Ring", "Cone", "Plane", "Model")
-WIDGETS = ("Text", "Clock", "Date", "Counter", "Bar", "Gauge", "Chart", "Image")
+WIDGETS = ("Text", "Clock", "Date", "Counter", "Bar", "Gauge", "Chart", "Card", "Image")
 MAX_ENTRIES = 64
 HISTORY = 24
 
@@ -286,6 +286,7 @@ class Motion:
         age, columns = self.history.get(link["id"], (1, []))
         age += dt
         if age >= 1:
-            age, columns = age % 1, (columns + [height])[-HISTORY:]
+            count = min(int(age), HISTORY)  # readings are less frequent on battery
+            age, columns = age % 1, (columns + [height] * count)[-HISTORY:]
         self.history[link["id"]] = (age, columns)
         return ",".join(map(str, [0] * (HISTORY - len(columns)) + columns))

@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 import language
 import library as lib
+import blocks
 import motion
 import portable
 import scene_store as store
@@ -63,10 +64,10 @@ class ProjectTests(unittest.TestCase):
         saved = self.earlier("1.2.8", "scene", *self.sources)
         scene, project, imported = store.load(self.path, self.assets)
         self.assertFalse(imported)
-        self.assertEqual({key: scene[key] for key in saved}, saved)
+        self.assertEqual({key: store.pack(scene)[key] for key in saved}, saved)
         self.assertEqual((scene["animations"], scene["bindings"]), ([], []))
         self.assertEqual((project.meta["name"], project.license), ("Ancien projet", "CC0"))
-        self.assertEqual({obj["kind"] for obj in scene["objects"]}, set(store.KINDS))
+        self.assertEqual({obj["kind"] for obj in scene["objects"]}, set(store.KINDS) - {"Card"})
 
     def test_model_saved_by_1_2_7_opens_in_the_viewer_and_the_studio(self):
         saved = self.earlier("1.2.7", "model", self.sources[0])
@@ -82,7 +83,7 @@ class ProjectTests(unittest.TestCase):
 
         earlier_project.main("scene", self.path, *self.sources)
         scene, project, _ = store.load(self.path, self.assets)
-        self.assertEqual(self.earlier("1.2.8", "open")["objects"], scene["objects"])
+        self.assertEqual(self.earlier("1.2.8", "open")["objects"], store.pack(scene)["objects"])
         scene["animations"] = [motion.animation("Spin", scene["objects"][0]["id"])]
         store.write(self.path, scene, self.assets, project, overwrite=True)
         result = run(self.work / "1.2.8/usr/share/conky-atelier", "earlier_project.py", "open", self.path)
@@ -102,6 +103,20 @@ class ProjectTests(unittest.TestCase):
         scene["bindings"].append(motion.binding("cpu.load:0", target, "opacity"))
         store.write(self.path, scene, self.assets, project, overwrite=True)
         result = run(self.work / "1.3.0/usr/share/conky-atelier", "earlier_project.py", "open", self.path)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Unsupported .atelier version", result.stderr)
+
+
+    def test_1_3_1_opens_usual_scenes_and_refuses_dashboards(self):
+        import earlier_project
+
+        earlier_project.main("scene", self.path, *self.sources)
+        scene, project, _ = store.load(self.path, self.assets)
+        store.write(self.path, scene, self.assets, project, overwrite=True)
+        self.assertEqual(self.earlier("1.3.1", "open")["objects"], store.pack(scene)["objects"])
+        dashboard = blocks.dashboard("Tiles", "Night", "Sans", list(blocks.BLOCKS))
+        store.write(self.path, dashboard, self.assets, project, overwrite=True)
+        result = run(self.work / "1.3.1/usr/share/conky-atelier", "earlier_project.py", "open", self.path)
         self.assertEqual(result.returncode, 1)
         self.assertIn("Unsupported .atelier version", result.stderr)
 

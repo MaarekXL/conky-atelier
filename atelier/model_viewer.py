@@ -121,6 +121,7 @@ class Models(QDialog):
         self.placeholder.setStyleSheet("background: #102023; border: 1px dashed #47635d; padding: 18px;")
         self.stack.addWidget(self.placeholder)
         self.canvas = QQuickWidget()
+        self.canvas.setAcceptDrops(False)  # the window receives them
         self.canvas.setResizeMode(QQuickWidget.ResizeMode.SizeRootObjectToView)
         self.stack.addWidget(self.canvas)
         right.addWidget(self.stack, 1)
