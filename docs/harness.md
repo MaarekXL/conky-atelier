@@ -20,7 +20,7 @@ Le lanceur utilise `/usr/bin/python3` et sa bibliothèque standard. Pour les con
 
 ## Rapports GitHub Actions
 
-Sur les pull requests vers `main`, après fusion et lors des exécutions manuelles, le workflow Debian 13 lance la suite complète sur le paquet installé. Le résumé indique le nombre de tests, de tests ignorés et de captures validées. Dans **Actions**, ouvrir l’exécution puis télécharger l’archive `atelier-debian13-…` depuis **Artifacts**. La durée de conservation est de 14 jours.
+Sur les pull requests vers `main`, après fusion et lors des exécutions manuelles, le workflow Debian 13 lance la suite complète sur le paquet installé. Le résumé indique le nombre de tests, de tests ignorés, de captures validées et de tests par domaine : import, rendu, sauvegarde et compatibilité. Le contrôle échoue si une suite de l’un de ces domaines manque. Les suites sont listées dans `DOMAINS`, dans `tools/atelier_harness.py`. Dans **Actions**, ouvrir l’exécution puis télécharger l’archive `atelier-debian13-…` depuis **Artifacts**. La durée de conservation est de 14 jours.
 
 Les rapports JSON, journaux et captures déjà produits sont également collectés en cas d’échec. La somme SHA-256 du paquet est ajoutée au moment de la comparaison. Si la construction ou l’installation échoue avant le lancement du harness, consulter le journal du job directement.
 
@@ -28,7 +28,7 @@ Pour conserver les mêmes fichiers lors d’une vérification Docker locale, lan
 
 ## Sélection des tests
 
-Par défaut, `--changed` compare le contenu de travail à HEAD et inclut les fichiers non suivis hors exclusions Git. Les changements de Reactor, du QML et des shaders ciblent la suite Reactor. Les changements de la visionneuse, du lecteur glTF et de `ModelView.qml` ciblent `test_models.py`. Les fichiers Lua et la configuration Conky ciblent la suite Studio. Un fichier de test modifié ajoute sa propre suite. Les composants partagés, les chemins inconnus, une sélection vide et une archive sans Git déclenchent la suite complète. Une référence explicite introuvable produit une erreur.
+Par défaut, `--changed` compare le contenu de travail à HEAD et inclut les fichiers non suivis hors exclusions Git. Les changements de Reactor, du QML et des shaders ciblent la suite Reactor. Les changements de la visionneuse, du lecteur glTF et de `ModelView.qml` ciblent `test_models.py`. Les fichiers Lua et la configuration Conky ciblent la suite Studio. Un guide sous `docs/` ou un module Python à suite ciblée ajoute `test_language.py`. Un fichier de test modifié ajoute sa propre suite. Les composants partagés, les chemins inconnus, une sélection vide et une archive sans Git déclenchent la suite complète. Une référence explicite introuvable produit une erreur.
 
 ## Lire un échec
 
@@ -52,6 +52,16 @@ Le test du générateur compare les octets de géométrie et de texture des deux
 ## Transfert de projets
 
 Utiliser `./harness test -k test_portable` pour contrôler le [format .atelier v1](format-atelier-v1.md), les archives incorrectes et les doublons. Le test graphique exporte un modèle texturé, supprime la bibliothèque d’origine, importe la copie par glisser-déposer et vérifie le cadrage après réouverture. Les changements de la visionneuse lancent les suites de modèles et de projets.
+
+## Compatibilité et transfert · 1.2.13
+
+`./harness test -k test_upgrade` extrait les paquets 1.2.5 et 1.2.8 du dépôt. `tools/earlier_desktop.py` y prépare un bureau personnalisé avec le code de cette version et laisse les thèmes ouverts. Le test lance ensuite la version actuelle, compare les réglages, les fichiers et les positions, puis active chaque thème et compte les fenêtres.
+
+`tools/earlier_project.py` enregistre un modèle avec la 1.2.7 et une scène avec la 1.2.8. La version actuelle les ouvre sans différence. En sens inverse, la 1.2.8 ouvre une scène fixe récente et refuse une scène animée avec un message clair. Commande : `./harness test -k ProjectTests`.
+
+`./harness test -k test_fan_travels` déroule `tools/transfer.py` dans deux dossiers personnels séparés. Seul le dossier d’échange est commun. Les étapes `create`, `receive` et `return` peuvent aussi être lancées sur des machines ou des conteneurs différents.
+
+`./packaging/check-deb.sh` construit le paquet deux fois, dans deux dossiers, avec un fuseau horaire et des droits par défaut différents, puis compare les octets. Après la comparaison du SHA-256 avec le paquet versionné, il installe la 1.2.5, puis la 1.2.8, et met chacune à jour avec `apt`. Les versions obtenues sont écrites dans `upgrade.txt`.
 
 ## Portée de l’isolation
 

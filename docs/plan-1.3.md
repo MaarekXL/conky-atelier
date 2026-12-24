@@ -1,6 +1,6 @@
 # Conky Atelier 1.3.0 — Plan d’action pour le Studio 3D
 
-**Statut** — Jalon 1.2.12 en développement. Les cases cochées correspondent aux vérifications du harness sous Debian 13.
+**Statut** — Version 1.3.0 prête, publication à faire. Les cases cochées correspondent aux vérifications du harness sous Debian 13.
 
 **Point de départ** — [Conky Atelier 1.2.5](https://github.com/MaarekXL/conky-dashboard/releases/tag/v1.2.5), Debian 13 sous X11, PyQt6 et Qt Quick 3D.
 
@@ -33,6 +33,8 @@ Les numéros intermédiaires servent de repères de développement. Ils n’impl
 | 1.2.10 | Qualité et consommation | La scène respecte la qualité choisie et s’arrête en plein écran. | Moyenne |
 | 1.2.11 | Coût processeur du Studio | Une scène animée demande moins de processeur, avec le même rendu. | Moyenne |
 | 1.2.12 | Exemple et tutoriel | Un débutant refait à la souris le ventilateur piloté par le processeur. | Faible |
+| 1.2.13 | Compatibilité et transfert | Un bureau 1.2.5 et un projet reçu d’un autre poste s’ouvrent sans perte. | Moyenne |
+| 1.2.14 | Textes et documentation | L’interface, le guide et la description du format sont à jour en français et en anglais. | Faible |
 | 1.3.0 RC | Compatibilité, sécurité et performances | Les essais sur Debian 13 et la migration depuis la 1.2.5 sont validés. | Moyenne |
 | 1.3.0 | Livraison | Le paquet Debian, les exemples et la documentation sont disponibles sur GitHub. | À confirmer après la RC |
 
@@ -55,7 +57,7 @@ Les numéros intermédiaires servent de repères de développement. Ils n’impl
 
 ## 4. Définir le format portable `.atelier`
 
-La [spécification v1](format-atelier-v1.md) définit les sept fichiers acceptés par la 1.2.7. Le tableau décrit la cible à terme. En v1, les ressources sont intégrées à un GLB autonome, la caméra est enregistrée et les tableaux de commandes et de liaisons restent vides. Les droits de redistribution sont vérifiés par la personne qui exporte et confirmés dans la fenêtre de partage.
+La [spécification v1](format-atelier-v1.md) définit les sept fichiers acceptés par la 1.2.7. La [spécification v2](format-atelier-v2.md) décrit les scènes du Studio. Le tableau décrit la cible à terme. En v1, les ressources sont intégrées à un GLB autonome, la caméra est enregistrée et les tableaux de commandes et de liaisons restent vides. Les droits de redistribution sont vérifiés par la personne qui exporte et confirmés dans la fenêtre de partage.
 
 | Élément | Rôle |
 |---|---|
@@ -188,13 +190,15 @@ Les cadences suivantes sont des cibles à mesurer sur l’Intel Iris Xe du porta
 - [x] Conserver le mode image fixe et permettre le réglage des ombres, de la qualité des textures et du nombre de particules.
 - [x] Réduire la cadence sur batterie et suspendre les animations lorsqu’une application plein écran masque le bureau.
 - [x] Mesurer la cadence réelle, les charges CPU et GPU, la mémoire, la consommation électrique et le délai de démarrage.
-- [ ] Comparer un thème classique, Reactor 1.2.5 et la même scène dans le Studio 1.3.0, à réglages et conditions identiques.
+- [x] Comparer un thème classique, Reactor 1.2.5 et la même scène dans le Studio 1.3.0, à réglages et conditions identiques.
 - [x] Prévenir l’utilisateur si une scène dépasse les capacités mesurées. Proposer une qualité réduite ou un thème classique.
 - [x] Vérifier le retour au bureau précédent si le moteur ne parvient pas à produire la première image.
 
-**État du jalon 1.2.10** — Le [guide](performances-1.2.10.md) décrit les profils et donne les mesures sur l’Intel Iris Xe. Le mode Ultra a tenu 59,8 images/s sur la scène du ventilateur. Sur batterie, la scène limitée à 10 images/s ne se distingue pas du bruit de mesure, et Ultra sans limite ajoute environ 1 W. La [comparaison avec Reactor 1.2.5](performances-1.2.10.md#reactor-125-et-la-même-scène-dans-le-studio) donne environ deux fois plus de CPU et 1,5 fois plus de GPU pour la même scène dans le Studio 1.2.10. La comparaison reste à refaire avec le Studio 1.3.0, d’où la case ouverte.
+**État du jalon 1.2.10** — Le [guide](performances-1.2.10.md) décrit les profils et donne les mesures sur l’Intel Iris Xe. Le mode Ultra a tenu 59,8 images/s sur la scène du ventilateur. Sur batterie, la scène limitée à 10 images/s ne se distingue pas du bruit de mesure, et Ultra sans limite ajoute environ 1 W. La [comparaison avec Reactor 1.2.5](performances-1.2.10.md#reactor-125-et-la-même-scène-dans-le-studio) donne environ deux fois plus de CPU et 1,5 fois plus de GPU pour la même scène dans le Studio 1.2.10.
 
 **État du jalon 1.2.11** — Le Studio n’écrit plus que les propriétés modifiées à chaque image. Pour la scène de Reactor à 24 images/s, le CPU passe de 18,1 à 12,2 % d’un cœur, soit environ 1,2 fois Reactor 1.2.5. Le [guide](performances-1.2.10.md#coût-processeur-réduit-dans-la-1211) donne les mesures.
+
+**État du jalon 1.2.14** — La [comparaison a été refaite](performances-1.2.10.md#mesures-de-la-1214) avec le paquet 1.2.14 installé. Pour la même scène, le Studio demande environ 1,1 fois le processeur de Reactor 1.2.5 et jusqu’à 1,6 fois son GPU. Refaire ces mesures si le moteur change avant la 1.3.0.
 
 ## 8. Préparer les thèmes d’exemple et la navigation
 
@@ -229,27 +233,37 @@ Faire évoluer progressivement la navigation en conservant le style sombre et le
 
 ### Compatibilité et non-régression
 
-- [ ] Tester une installation neuve et une mise à jour depuis la 1.2.5 sur Debian 13 sous X11.
-- [ ] Vérifier Canopée, Boréal, Solaire, Nébuleuse, Carbone et Reactor 3D, ainsi que les imports Conky et ConkyForge.
-- [ ] Conserver les profils, les placements, les personnalisations, la langue et le choix de démarrage.
-- [ ] Confirmer que l’activation d’un thème remplace le précédent sans superposition et respecte les composants groupés.
+- [x] Tester une installation neuve et une mise à jour depuis la 1.2.5 sur Debian 13 sous X11.
+- [x] Vérifier Canopée, Boréal, Solaire, Nébuleuse, Carbone et Reactor 3D, ainsi que les imports Conky et ConkyForge.
+- [x] Conserver les profils, les placements, les personnalisations, la langue et le choix de démarrage.
+- [x] Confirmer que l’activation d’un thème remplace le précédent sans superposition et respecte les composants groupés.
+
+**État du jalon 1.2.13** — `test_upgrade.py` personnalise un bureau avec le vrai code de la 1.2.5, puis l’ouvre avec la version actuelle : réglages, fichiers et positions restent identiques. Les six thèmes, un import Conky et un import ConkyForge se remplacent sans superposition, et un groupe enregistré revient entier. Le contrôle Debian met aussi à jour le paquet 1.2.5 avec `apt`.
 
 ### Création et partage
 
-- [ ] Valider le parcours du ventilateur sur deux installations distinctes.
-- [ ] Tester les textures manquantes, archives invalides, doublons, versions incompatibles et ressources trop lourdes.
-- [ ] Vérifier le glisser-déposer, l’annulation, la sauvegarde, la réouverture et l’exportation.
-- [ ] Tester les données simulées, réelles et indisponibles, sur secteur et sur batterie.
-- [ ] Consigner les résultats de performance et les limites matérielles observées.
+- [x] Valider le parcours du ventilateur sur deux installations distinctes.
+- [x] Tester les textures manquantes, archives invalides, doublons, versions incompatibles et ressources trop lourdes.
+- [x] Vérifier le glisser-déposer, l’annulation, la sauvegarde, la réouverture et l’exportation.
+- [x] Tester les données simulées, réelles et indisponibles, sur secteur et sur batterie.
+- [x] Consigner les résultats de performance et les limites matérielles observées.
+
+**État du jalon 1.2.13** — `test_transfer.py` crée le ventilateur, efface la première installation, puis ouvre, modifie et active le projet sur une seconde, avant de le renvoyer. Le même parcours a réussi entre trois conteneurs Debian sans réseau, avec un rendu identique au pixel près. Un projet d’un format plus récent affiche désormais « Version .atelier incompatible » au lieu d’une erreur d’archive.
+
+**État du jalon 1.2.14** — Sur un portable réel, les 21 mesures ont été comparées à d’autres sources, sur secteur puis sur batterie. Les capteurs absents, la valeur de repli et la simulation ont été vérifiés dans les deux cas. Le [guide des performances](performances-1.2.10.md#mesures-de-la-1214) donne les résultats et les limites du matériel.
 
 ### Livraison
 
-- [ ] Finaliser les traductions française et anglaise, le guide utilisateur et la spécification du format `.atelier`.
+- [x] Finaliser les traductions française et anglaise, le guide utilisateur et la spécification du format `.atelier`.
 - [x] Préparer un exemple modifiable et un tutoriel de création sans programmation.
 - [ ] Étendre GitHub Actions aux tests d’import, de rendu, de sauvegarde et de compatibilité.
-- [ ] Construire le paquet Debian, l’installer dans un environnement propre et vérifier sa reproductibilité.
-- [ ] Rédiger les notes dans `releases/v1.3.0.md` et vérifier la version du paquet.
+- [x] Construire le paquet Debian, l’installer dans un environnement propre et vérifier sa reproductibilité.
+- [x] Rédiger les notes dans `releases/v1.3.0.md` et vérifier la version du paquet.
 - [ ] Après validation, fusionner dans `main`, contrôler le tag `v1.3.0`, la release et les fichiers Debian et `SHA256SUMS`.
+
+**État de la 1.3.0** — Le paquet est construit deux fois dans des conditions différentes, avec le même résultat. Il est installé dans un Debian 13 neuf, testé, puis mis à jour depuis la 1.2.5 et la 1.2.8. Le [harness](harness.md#rapports-github-actions) refuse un contrôle où manque une suite d’import, de rendu, de sauvegarde ou de compatibilité. La case GitHub Actions reste ouverte jusqu’à une exécution réussie de ce workflow sur GitHub.
+
+**État du jalon 1.2.14** — Le guide ([français](guide.fr.md), [anglais](guide.md)), le tutoriel ([français](tutoriel-ventilateur.md), [anglais](fan-tutorial.md)) et la description du format ([v1](format-atelier-v1.md), [v2](format-atelier-v2.md), [anglais](atelier-format.md)) décrivent la version actuelle. `test_language.py` ouvre les fenêtres principales dans les deux langues, vérifie que les guides nomment des commandes existantes et compare la description du format au code. Les pages 1.2.8 à 1.2.10 restent en français.
 
 ## 10. Périmètre des versions suivantes
 

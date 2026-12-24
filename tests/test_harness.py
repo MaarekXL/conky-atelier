@@ -3,6 +3,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import re
 import struct
 import subprocess
 import tempfile
@@ -22,8 +23,9 @@ class HarnessTests(unittest.TestCase):
         self.assertEqual(harness.select(["atelier/ModelView.qml"]), ["test_models.py", "test_portable.py", "test_visual_editor.py"])
         self.assertEqual(harness.select(["atelier/Studio.qml"]), ["test_performance.py", "test_visual_editor.py"])
         self.assertEqual(harness.select(["atelier/motion.py"]),
-                         ["test_desktop_scene.py", "test_motion.py", "test_performance.py",
+                         ["test_desktop_scene.py", "test_language.py", "test_motion.py", "test_performance.py",
                           "test_visual_editor.py"])
+        self.assertEqual(harness.select(["docs/guide.md"]), ["test_language.py"])
         self.assertEqual(harness.select(["dashboard.lua"]), ["test_studio.py"])
         self.assertEqual(harness.select(["tests/test_regressions.py"]), ["test_regressions.py"])
         self.assertEqual(harness.select(["materiel.lua", "atelier/plasma.frag"]),
@@ -73,8 +75,20 @@ class HarnessTests(unittest.TestCase):
                     data = json.loads((work / "tests.json").read_text())
                     self.assertEqual(data["skipped"], expected)
                     self.assertEqual(data["problems"], ["test_demo.Example.test_one"])
+                    self.assertEqual(data["suites"], {"test_demo": 1})
                 else:
                     self.assertIn(b"Aucun test", result.stderr)
+
+    def test_package_check_covers_every_domain(self):
+        found = {path.stem: 1 for path in (ROOT / "tests").glob("test_*.py")}
+        self.assertEqual(harness.coverage(found).keys(), {"Import", "Rendu", "Sauvegarde", "Compatibilité"})
+        for suites in ({**found, "test_upgrade": 0}, {k: v for k, v in found.items() if k != "test_models"}, {}):
+            with self.assertRaisesRegex(ValueError, "suites absentes"):
+                harness.coverage(suites)
+
+    def test_versions_agree(self):
+        code = re.search('^VERSION = "(.+)"$', (ROOT / "atelier/portable.py").read_text(), re.M)[1]
+        self.assertEqual(harness.version(), code + "-1")
 
     def test_timeout_stops_process(self):
         with tempfile.TemporaryDirectory() as folder:

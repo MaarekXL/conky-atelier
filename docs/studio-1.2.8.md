@@ -1,6 +1,6 @@
 # Conky Atelier 1.2.8 · Studio 3D
 
-À partir de la 1.2.9, voir aussi [Animations et données système](animations-1.2.9.md), qui décrit aussi l’activation permanente d’une scène sur le bureau.
+Cette page décrit la 1.2.8. Le [guide de Conky Atelier](guide.fr.md) décrit la version actuelle, avec les animations, les données du système et l’activation d’une scène sur le bureau.
 
 Ouvrez **Studio 3D** dans la fenêtre principale. La scène **Orbite** sert de point de départ. Vous pouvez la retrouver avec **Fichier → Exemple Orbite** ou commencer avec **Fichier → Nouvelle scène**.
 
@@ -13,7 +13,7 @@ Ouvrez **Studio 3D** dans la fenêtre principale. La scène **Orbite** sert de p
 5. Cliquez sur **Tester sur le bureau**. L’aperçu temporaire masque la grille et les poignées. Appuyez sur **Échap** pour retrouver la scène. Votre thème actif et vos préférences de démarrage sont conservés.
 6. Cliquez sur **Enregistrer**. Rouvrez le fichier avec **Ouvrir…** ou par double-clic. Les modèles et les textures sont inclus.
 
-L’horloge et la date suivent le système. Les jauges, barres, compteurs et graphiques utilisent des valeurs saisies à la main. Le raccordement aux mesures du système est prévu pour la 1.2.9. La 1.2.8 propose un aperçu temporaire du projet sur le bureau. L’activation permanente d’une scène personnalisée reste à venir.
+L’horloge et la date suivent le système. Les jauges, barres, compteurs et graphiques utilisent des valeurs saisies à la main. La 1.2.8 propose seulement un aperçu temporaire du projet sur le bureau. Les mesures du système et l’activation permanente d’une scène sont arrivées avec la 1.2.9.
 
 ## Gestes et raccourcis
 
@@ -41,7 +41,7 @@ Le panneau **Aspect** propose le métal brossé, le chrome, le plastique, le car
 ## Compatibilité et limites
 
 - La visionneuse conserve le format v1 de la 1.2.7 pour un modèle unique. Le Studio lit la v1 et demande un nouveau fichier pour enregistrer la scène v2. Les projets v2 nécessitent Conky Atelier 1.2.8 ou une version compatible.
-- L’archive v2 contient `theme.json`, `scene.json`, `preview.png`, `LICENSE`, `animations.json`, `bindings.json` et les ressources utilisées sous `assets/`. Les deux tableaux d’animations et de liaisons sont vides dans cette version. Les modèles sont intégrés en GLB et les images en PNG. Les ressources identiques sont stockées une seule fois.
+- L’archive v2 contient `theme.json`, `scene.json`, `preview.png`, `LICENSE`, `animations.json`, `bindings.json` et les ressources utilisées sous `assets/`. Les deux tableaux d’animations et de liaisons sont vides dans cette version. Voir la [description complète](format-atelier-v2.md). Les modèles sont intégrés en GLB et les images en PNG. Les ressources identiques sont stockées une seule fois.
 - À l’ouverture, Atelier vérifie la structure, les empreintes SHA-256, les types, les plages de valeurs et les ressources avant de remplacer la scène. Les empreintes vérifient l’intégrité du contenu sans garantir son origine. Utilisez des fichiers de confiance.
 - Une scène accepte 64 objets dont 6 lumières ponctuelles au maximum, 24 ressources, 128 Mio de ressources et deux millions de triangles importés, copies comprises. Les images ajoutées séparément sont limitées à 16 mégapixels chacune et 32 mégapixels au total. Les modèles conservent les contrôles de l’importateur glTF.
 - Si le rendu ralentit, désactivez les ombres et réduisez le nombre de particules, de lumières ou de modèles détaillés.

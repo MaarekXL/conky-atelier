@@ -7,10 +7,11 @@ Commencer par `./harness` pour identifier la version, les changements, les véri
 | Composant | Sources | Tests à consulter |
 |---|---|---|
 | Bibliothèque, import, processus, restauration | `atelier/library.py`, `atelier/app.py` | `test_regressions.py`, `test_studio.py` |
-| Profils, migrations, rendu Cairo | `atelier/studio.py`, `dashboard.lua`, `materiel.lua`, `conky.conf` | `test_studio.py` |
-| Éditeur, placement, traductions | `atelier/editor.py`, `atelier/placement.py`, `atelier/language.py` | `test_studio.py`, `test_reactor.py` |
+| Profils, migrations, rendu Cairo | `atelier/studio.py`, `dashboard.lua`, `materiel.lua`, `conky.conf` | `test_studio.py`, `test_upgrade.py` |
+| Éditeur, placement | `atelier/editor.py`, `atelier/placement.py` | `test_studio.py`, `test_reactor.py` |
+| Textes français et anglais, guides, format documenté | `atelier/language.py`, `docs/guide*.md`, `docs/*tutor*.md`, `docs/*format*.md`, `README*.md` | `test_language.py` |
 | Import et aperçu glTF | `atelier/model_import.py`, `atelier/model_viewer.py`, `atelier/ModelView.qml` | `test_models.py`, `./harness fixtures` |
-| Projets portables | `atelier/portable.py`, `atelier/project_dialog.py`, `docs/format-atelier-v1.md` | `test_portable.py`, `./harness render` |
+| Projets portables | `atelier/portable.py`, `atelier/project_dialog.py`, `docs/format-atelier-v1.md`, `docs/format-atelier-v2.md` | `test_portable.py`, `test_transfer.py`, `./harness render` |
 | Studio 3D et projets v2 | `atelier/visual_editor.py`, `atelier/Studio.qml`, `atelier/scene_actions.py`, `atelier/scene_store.py`, `atelier/examples/`, `docs/studio-1.2.8.md`, `docs/tutoriel-ventilateur.md` | `test_visual_editor.py`, `./harness render` |
 | Animations et données système | `atelier/motion.py`, `atelier/motion_panel.py`, `atelier/metrics.py`, `docs/animations-1.2.9.md` | `test_motion.py`, `test_visual_editor.py`, `./harness render` |
 | Scène du Studio sur le bureau | `atelier/scene_player.py`, `atelier/library.py`, `atelier/app.py` | `test_desktop_scene.py`, `test_regressions.py` |

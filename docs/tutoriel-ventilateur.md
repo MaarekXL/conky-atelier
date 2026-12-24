@@ -1,6 +1,6 @@
 # Tutoriel · Un ventilateur piloté par le processeur
 
-Construisez à la souris un thème 3D dont les pales accélèrent avec la charge du processeur. Aucun fichier à modifier. Il faut Conky Atelier 1.2.12 ou une version plus récente.
+Construisez à la souris un thème 3D dont les pales accélèrent avec la charge du processeur. Aucun fichier à modifier. Il faut Conky Atelier 1.2.12 ou une version plus récente. [English](fan-tutorial.md)
 
 ![Résultat du tutoriel dans le Studio 3D](tutoriel-ventilateur.png)
 
@@ -41,13 +41,13 @@ Une erreur ? **Annuler** revient en arrière, étape par étape.
 
 1. Cliquez sur **Enregistrer** et choisissez un nom. Le modèle est inclus dans le fichier `.atelier`.
 2. Cliquez sur **Tester sur le bureau** pour un aperçu temporaire. **Échap** ramène au Studio.
-3. Cliquez sur **Activer** pour remplacer le thème affiché. En cas d’échec, Atelier rétablit le précédent.
+3. Cliquez sur **Activer** pour remplacer le thème affiché. En cas d’échec, Atelier tente de rétablir le précédent.
 4. Pour le partager, cliquez sur **Exporter en .atelier**, puis renseignez l’auteur et la licence. Sur l’autre ordinateur, ouvrez le fichier depuis le Studio et choisissez **Activer**. Le ventilateur suit alors le processeur de cette machine.
 
 ## Pour aller plus loin
 
 - Reliez la couleur du halo à **Température du processeur**. Si votre ordinateur ne fournit pas cette mesure, le Studio affiche **Indisponible**.
-- Changez les plages, le lissage ou la valeur de repli dans **Données système**. Voir [Animations et données système](animations-1.2.9.md).
-- Choisissez une qualité adaptée à votre ordinateur. Voir [Qualité et consommation](performances-1.2.10.md).
+- Changez les plages, le lissage ou la valeur de repli dans **Données système**. Voir [Relier la scène à l’ordinateur](guide.fr.md#relier-la-scène-à-lordinateur--13).
+- Choisissez une qualité adaptée à votre ordinateur. Voir [Afficher la scène sur le bureau](guide.fr.md#afficher-la-scène-sur-le-bureau--13).
 
 Le modèle du ventilateur est généré par `tools/fan_fixture.py`, sans ressource externe.

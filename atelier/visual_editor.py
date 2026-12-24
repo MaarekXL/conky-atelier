@@ -77,7 +77,8 @@ QLabel#doc {color:#d8e6e5; font-weight:600; font-size:15px;}
 QPushButton, QComboBox, QLineEdit, QDoubleSpinBox {background:#23363b; border:1px solid #354c50;
  padding:6px; border-radius:5px;}
 QPushButton:hover, QComboBox:hover {background:#314b4e; border-color:#55877e;}
-QPushButton:checked, QPushButton#primary {background:#b4edaf; border-color:#b4edaf; color:#132e27; font-weight:600;}
+QPushButton:checked, QPushButton#primary {background:#b4edaf; border-color:#b4edaf; color:#132e27;}
+QPushButton#primary {font-weight:600;}
 QPushButton:disabled {color:#667c80; background:#1b292e;}
 QListWidget, QComboBox QAbstractItemView {background:#101d22; border:1px solid #2b4046; border-radius:6px; outline:0;}
 QListWidget::item {padding:6px 3px; border-radius:4px;}
@@ -755,7 +756,7 @@ class Studio(QMainWindow):
                     entry.setSelected(i in doc.selected)
         self.playback.setEnabled(self.canvas.animated())
         self.simulate.setEnabled(bool(doc.data["bindings"]))
-        self.count.setText(tr("{n} objects · {s} selected").format(n=len(doc.items), s=len(doc.selected)))
+        self.count.setText(tr("Objects · {n}     Selected · {s}").format(n=len(doc.items), s=len(doc.selected)))
         self.undo.setEnabled(bool(doc.undo_stack))
         self.redo.setEnabled(bool(doc.redo_stack))
         title = self.source.stem + (" *" if doc.data != self.saved else "")

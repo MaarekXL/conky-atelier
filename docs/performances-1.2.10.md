@@ -1,6 +1,6 @@
 # Conky Atelier 1.2.10 · Qualité et consommation
 
-Ce guide complète [Animations et données système](animations-1.2.9.md). La 1.2.11 garde les mêmes réglages et [réduit le coût processeur du Studio](#coût-processeur-réduit-dans-la-1211). La dernière version publiée reste la 1.2.8.
+Cette page donne les mesures. Pour l’utilisation, lisez le [guide de Conky Atelier](guide.fr.md). La 1.2.11 garde les mêmes réglages et [réduit le coût processeur du Studio](#coût-processeur-réduit-dans-la-1211).
 
 ## Choisir une qualité
 
@@ -100,6 +100,65 @@ Jusqu’à la 1.2.10, le Studio renvoyait l’état de tous les objets à chaque
 
 Reactor 1.2.5 demande 10,1 % à 24 images/s dans la même série. La charge GPU, la mémoire et le démarrage changent peu.
 
+## Mesures de la 1.2.14
+
+Relevés du 24 décembre 2026 avec le paquet installé, sur Debian 13, Cinnamon sous X11 et Intel Iris Xe. Chaque ligne donne la médiane de trois passages, dans un ordre différent. D’autres applications étaient ouvertes.
+
+### Sur secteur
+
+| Moteur | Cadence | CPU, un cœur | GPU | Mémoire | Démarrage |
+|---|---:|---:|---:|---:|---:|
+| Boréal, thème classique | — | 1,4 % | — | 9 Mio | 0,05 s |
+| Reactor 1.2.5, 24 images/s | 24,6 | 10,5 % | 2,8 % | 126 Mio | 0,54 s |
+| Même scène dans le Studio, 24 images/s | 24,8 | 11,6 % | 4,5 % | 134 Mio | 0,69 s |
+| Reactor 1.2.5, 10 images/s | 10,8 | 4,5 % | 1,4 % | 130 Mio | 0,65 s |
+| Même scène dans le Studio, 10 images/s | 10,6 | 5,2 % | 2,0 % | 133 Mio | 0,65 s |
+| Ventilateur, image fixe | 1,5 | 0,9 % | 0,1 % | 115 Mio | 0,58 s |
+| Ventilateur, économique | 11,7 | 4,0 % | 1,1 % | 115 Mio | 0,56 s |
+| Ventilateur, équilibré | 26,6 | 8,7 % | 2,6 % | 116 Mio | 0,59 s |
+| Ventilateur, fluide | 34,4 | 11,0 % | 3,1 % | 116 Mio | 0,56 s |
+| Ventilateur, ultra | 59,9 | 20,5 % | 5,6 % | 115 Mio | 0,53 s |
+
+Pour la même scène, le Studio demande environ 1,1 fois le processeur de Reactor 1.2.5 et 1,4 à 1,6 fois son GPU. Avec la 1.2.10, le rapport était de deux pour le processeur.
+
+### Sur batterie
+
+Passages de 8 secondes, avec la limite de 10 images/s sauf pour la dernière ligne. L’écart compare la consommation de l’ordinateur, d’après le compteur `psys`, à la référence sans moteur du même tour.
+
+| Moteur | Cadence | CPU, un cœur | GPU | Écarts relevés |
+|---|---:|---:|---:|---:|
+| Boréal, thème classique | — | 1,9 % | — | −0,7 à +0,3 W |
+| Reactor 1.2.5 | 10,5 | 4,4 % | 1,4 % | −0,2 à +0,8 W |
+| Même scène dans le Studio | 10,9 | 5,7 % | 2,0 % | −0,5 à +0,2 W |
+| Ventilateur, image fixe | 0,7 | 0,9 % | 0,0 % | −0,2 à +0,3 W |
+| Ventilateur, équilibré | 11,7 | 4,7 % | 1,3 % | −0,4 à +1,1 W |
+| Ventilateur, ultra sans limite | 60,1 | 21,2 % | 6,6 % | +0,3 à +1,1 W |
+
+L’ordinateur consomme 12 à 14 W sans moteur. Tous les écarts restent proches des variations des autres applications, donc cette série ne classe pas les moteurs. L’écran s’est assombri à la fin du premier tour. Le premier passage d’Ultra, qui tombait à ce moment, n’est pas compté dans les écarts.
+
+### Données système
+
+Les 21 mesures ont été comparées à une autre source du même ordinateur (`/proc`, `sensors`, `upower`, `free`, `df`), puis affichées par une scène sur le bureau, sur secteur et sur batterie.
+
+| Mesure | Sur secteur | Sur batterie |
+|---|---|---|
+| Processeur, mémoire, disque, réseau, heure, durée de fonctionnement | Conformes | Conformes |
+| Charge de la batterie | Conforme | Conforme |
+| En charge | 1 | 0 |
+| Autonomie | Indisponible, comme prévu | 1,8 h, comme `upower` |
+| Charge, température et mémoire du GPU | Indisponibles | Indisponibles |
+
+- La moitié des cœurs occupés pendant quelques secondes a fait passer la charge de 22 à 58 % et la température de 48 à 71 °C.
+- Une mesure indisponible affiche un tiret, ou sa valeur de repli.
+- Dans le Studio, **Simuler** à 0, 50 et 100 % donne les valeurs attendues avec les deux alimentations, y compris pour les capteurs absents.
+
+### Limites observées sur ce matériel
+
+- Le pilote Intel ne fournit pas les mesures du GPU demandées par Atelier.
+- La fréquence du processeur change plusieurs fois par seconde. Deux lectures successives peuvent différer du simple au triple.
+- Le signal Wi-Fi reprend la qualité de liaison du noyau. `nmcli` utilise une autre échelle et affichait 74 % au lieu de 87 %.
+- La plage proposée pour la durée de fonctionnement s’arrête à 24 h. Au-delà, élargissez l’entrée et la sortie de la liaison.
+
 ## Limites
 
-La consommation dépend de l’ordinateur, de l’écran et des applications ouvertes. La charge GPU dépend des informations publiées par le pilote. Le premier tableau compare Reactor de la 1.2.10 à une scène différente.
+La consommation dépend de l’ordinateur, de l’écran et des applications ouvertes. La charge GPU dépend des informations publiées par le pilote. Le tableau de la 1.2.10 compare Reactor à une scène différente. Ces relevés portent sur un seul ordinateur.

@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+umask 022  # same permissions and checksum for every builder
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 output=${1:-"$root/packages"}
 stage=$(mktemp -d)

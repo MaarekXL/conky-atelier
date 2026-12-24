@@ -286,7 +286,7 @@ class Bindings(Section):
     def arrange(self, entry):
         prop = entry["property"]
         for key in ("in_low", "in_high"):
-            self.suffix(key, METRICS[entry["source"]][1])
+            self.suffix(key, tr(METRICS[entry["source"]][1]))
         for key in ("out_low", "out_high", "fallback"):
             with QSignalBlocker(self.fields[key]):
                 self.fields[key].setRange(*motion.PROPERTIES[prop][0])
@@ -307,4 +307,4 @@ class Bindings(Section):
             return
         value = readings[entry["id"]]
         self.reading.setText(tr("Unavailable") if value is None else
-                             (QLocale().toString(float(value), "f", 1) + " " + METRICS[entry["source"]][1]).strip())
+                             (QLocale().toString(float(value), "f", 1) + " " + tr(METRICS[entry["source"]][1])).strip())

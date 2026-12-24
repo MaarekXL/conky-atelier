@@ -18,7 +18,7 @@ from PyQt6.QtGui import QImage
 from language import tr
 import model_import
 
-VERSION = "1.2.12"
+VERSION = "1.3.0"
 MODEL = "models/object.glb"
 LIMITS = {"theme.json": 16384, "scene.json": 16384, "animations.json": 4096,
           "bindings.json": 4096, "LICENSE": 65536, "preview.png": 2 << 20,
@@ -213,6 +213,15 @@ def open_archive(path, max_entries=None):
     return zipfile.ZipFile(path)
 
 
+def refuse_newer(path):
+    """Say that a later format needs an update, whatever members it has."""
+    with open_archive(path, max_entries=65535) as archive:
+        check(archive.getinfo("theme.json").file_size <= LIMITS["theme.json"])
+        found = decode(archive.read("theme.json")).get("formatVersion")
+        if type(found) is int and found > 2:
+            raise ValueError(tr("Unsupported .atelier version."))
+
+
 def project_name(path):
     """Read only the small manifest when listing local projects."""
     with open_archive(path) as archive:
@@ -225,6 +234,7 @@ def project_name(path):
 def load(path, preview):
     """Read only fixed members. The GLB is normalized again before Qt sees it."""
     try:
+        refuse_newer(path)
         with open_archive(path) as archive:
             check_entries(archive)
             info = manifest(archive)

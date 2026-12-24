@@ -4,29 +4,36 @@ Qt 6 theme manager and system dashboard for Conky on Debian 13 with X11. [Franç
 
 ## Install
 
-Download the [Debian package](packages/conky-atelier_1.2.8-1_all.deb) and run this command from the download directory.
+Download the [Debian package](packages/conky-atelier_1.3.0-1_all.deb) and run this command from the download directory.
 
 ```sh
-sudo apt install ./conky-atelier_1.2.8-1_all.deb
+sudo apt install ./conky-atelier_1.3.0-1_all.deb
 ```
 
 Open **Conky Atelier** from the applications menu. The manager also starts at sign-in and is available from the system tray. On first use, it adds six official themes to the library. Choose **Settings → Language** for English, French or the desktop language.
 
-After upgrading, quit the manager from the system tray and reopen it. Version 1.2 keeps imports, placements and sign-in preferences. The unmodified 1.1.1 dashboard becomes Canopée. If you edited the configuration or scripts, your copy stays in the library alongside the six official themes.
+After upgrading, quit the manager from the system tray and reopen it. The upgrade keeps imports, placements and sign-in preferences. The unmodified 1.1.1 dashboard becomes Canopée. If you edited the configuration or scripts, your copy stays in the library alongside the six official themes.
 
-## Studio 3D · New in 1.2.8
+## Studio 3D
 
-Open **Studio 3D** to edit the sample planet or choose **File → New scene** to start from scratch. Add primitives, GLB or glTF models, lights and widgets. Select a layer and drag the colored handles with **Move**, **Rotate** or **Scale**. Adjust numeric values and materials in the inspector.
+Open **Studio 3D** to edit the sample planet or choose **File → New scene** to start from scratch. Add shapes, GLB or glTF models, lights and widgets. Place them with the mouse and change their materials. **Desktop test** opens a temporary preview. Press **Esc** to return to Studio.
 
-**Desktop test** opens a temporary preview. Press **Esc** to return to Studio. The clock and date use system time. Gauges, bars, counters and charts use manual values. Studio saves multi-object `.atelier` v2 projects that require 1.2.8. Open a v1 project in Studio to save a new copy. See the [Studio guide in French](docs/studio-1.2.8.md).
+The [guide](docs/guide.md) covers Studio step by step, lists the shortcuts and helps with common problems.
 
-## Portable projects · New in 1.2.7
+### New in 1.3.0
+
+- Animate objects without programming.
+- Link a speed, color, size or gauge to the processor, memory, battery, network or time.
+- Activate a Studio scene as your desktop theme and choose its quality.
+- Start from the fan example and follow its [tutorial](docs/fan-tutorial.md).
+
+## Portable projects
 
 In **3D models**, open a model, adjust the camera and select **Export .atelier**. Fill in the author, version and license and confirm permission to share. The file includes the model, textures, camera settings and a thumbnail.
 
-On another installation, double-click the file, drop it on the application or choose **Import → Atelier project…**. Review **Project details** and select **Add to library**. For a duplicate, keep a copy, update the existing project or cancel. [Format v1](docs/format-atelier-v1.md) supports a single 3D object. The active desktop remains unchanged.
+On another installation, double-click the file, drop it on the application or choose **Import → Atelier project…**. Review **Project details** and select **Add to library**. For a duplicate, keep a copy, update the existing project or cancel. Version 1 of the [format](docs/atelier-format.md) holds one model and version 2 holds a Studio scene. The active desktop remains unchanged.
 
-## 3D models · New in 1.2.6
+## 3D models
 
 1. Choose **Import → 3D model (GLB, glTF)…** or drop a local file on the main window. **3D models** also opens the library.
 2. For glTF, keep binary buffers and PNG or JPEG textures alongside the file or in subfolders. Locate missing resources in the file picker or cancel without adding the model.
@@ -39,7 +46,7 @@ Use trusted files. The viewer runs in a separate process with your account permi
 
 From a checkout, run `./harness fixtures` for an animated fan, a logo and two glTF examples including one missing texture.
 
-## Reactor 3D · New in 1.2.5
+## Reactor 3D
 
 Select **Reactor 3D → Activate**. CPU load controls three spinning rings and a glowing core. The panel also displays the clock, CPU history, memory usage and battery level when available.
 

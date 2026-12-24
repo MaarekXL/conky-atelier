@@ -4,29 +4,36 @@ Gestionnaire de thèmes Qt 6 et tableau de bord système pour Conky sous Debian 
 
 ## Installation
 
-Téléchargez le [paquet Debian](packages/conky-atelier_1.2.8-1_all.deb), puis exécutez cette commande depuis le dossier de téléchargement.
+Téléchargez le [paquet Debian](packages/conky-atelier_1.3.0-1_all.deb), puis exécutez cette commande depuis le dossier de téléchargement.
 
 ```sh
-sudo apt install ./conky-atelier_1.2.8-1_all.deb
+sudo apt install ./conky-atelier_1.3.0-1_all.deb
 ```
 
 Ouvrez **Conky Atelier** depuis le menu des applications. Le gestionnaire démarre aussi à l’ouverture de session et reste accessible depuis son icône dans le panneau. Au premier lancement, il ajoute six thèmes officiels à la bibliothèque. **Réglages → Langue** permet de choisir le français, l’anglais ou la langue du système.
 
-En cas de mise à jour, quittez le gestionnaire depuis son icône puis relancez-le. La version 1.2 conserve les imports, les placements et la sélection de démarrage. Le tableau de bord 1.1.1 d’origine devient Canopée. Si vous avez modifié ses scripts ou sa configuration, il reste dans la bibliothèque à côté des six thèmes officiels.
+En cas de mise à jour, quittez le gestionnaire depuis son icône puis relancez-le. La mise à jour conserve les imports, les placements et la sélection de démarrage. Le tableau de bord 1.1.1 d’origine devient Canopée. Si vous avez modifié ses scripts ou sa configuration, il reste dans la bibliothèque à côté des six thèmes officiels.
 
-## Studio 3D · Nouveauté de la 1.2.8
+## Studio 3D
 
-Choisissez **Studio 3D** pour modifier la planète de démonstration ou **Fichier → Nouvelle scène** pour partir de zéro. Ajoutez des formes, des fichiers GLB ou glTF, des lumières et des widgets. Sélectionnez un calque, choisissez **Déplacer**, **Tourner** ou **Échelle** et faites glisser une poignée colorée. Le panneau de droite permet d’affiner les valeurs et de changer les matériaux.
+Choisissez **Studio 3D** pour modifier la planète de démonstration ou **Fichier → Nouvelle scène** pour partir de zéro. Ajoutez des formes, des fichiers GLB ou glTF, des lumières et des widgets. Placez-les à la souris et changez leurs matériaux. **Tester sur le bureau** ouvre un aperçu temporaire. **Échap** ramène au Studio.
 
-**Tester sur le bureau** ouvre un aperçu temporaire. Appuyez sur **Échap** pour revenir au Studio. L’horloge et la date suivent le système. Les jauges, barres, compteurs et graphiques affichent les valeurs saisies à la main. Le Studio enregistre des projets multi-objets `.atelier` v2 qui nécessitent la 1.2.8. Pour reprendre un projet v1, ouvrez-le dans le Studio et enregistrez une nouvelle copie. Consultez le [guide du Studio 3D](docs/studio-1.2.8.md).
+Le [guide](docs/guide.fr.md) explique le Studio pas à pas, donne les raccourcis et aide à résoudre les problèmes courants.
 
-## Projets portables · Nouveauté de la 1.2.7
+### Nouveau dans la 1.3.0
+
+- Animer les objets, sans programmer.
+- Relier une vitesse, une couleur, une taille ou une jauge au processeur, à la mémoire, à la batterie, au réseau ou à l’heure.
+- Activer une scène du Studio comme thème du bureau et choisir sa qualité.
+- Partir de l’exemple du ventilateur et suivre son [tutoriel](docs/tutoriel-ventilateur.md).
+
+## Projets portables
 
 Dans **Modèles 3D**, ouvrez un modèle, réglez le cadrage et choisissez **Exporter en .atelier**. Renseignez l’auteur, la version et la licence, puis confirmez vos droits de partage. Le fichier contient le modèle, ses textures, la caméra et une miniature.
 
-Sur un autre poste, ouvrez le fichier par double-clic, par glisser-déposer ou via **Importer → Projet Atelier…**. Consultez **Détails du projet** et choisissez **Ajouter à la bibliothèque**. En cas de doublon, vous pouvez garder une copie, mettre à jour le projet existant ou annuler. La [version 1 du format](docs/format-atelier-v1.md) prend en charge un objet 3D. Le bureau actif reste inchangé.
+Sur un autre poste, ouvrez le fichier par double-clic, par glisser-déposer ou via **Importer → Projet Atelier…**. Consultez **Détails du projet** et choisissez **Ajouter à la bibliothèque**. En cas de doublon, vous pouvez garder une copie, mettre à jour le projet existant ou annuler. La [version 1 du format](docs/format-atelier-v1.md) contient un modèle. La [version 2](docs/format-atelier-v2.md) contient une scène du Studio. Le bureau actif reste inchangé.
 
-## Modèles 3D · Nouveauté de la 1.2.6
+## Modèles 3D
 
 1. Choisissez **Importer → Modèle 3D (GLB, glTF)…** ou déposez un fichier local sur la fenêtre principale. Le bouton **Modèles 3D** ouvre aussi la bibliothèque.
 2. Pour un glTF, conservez les fichiers binaires et les textures PNG ou JPEG à côté du modèle ou dans ses sous-dossiers. Si une ressource manque, sélectionnez-la dans la boîte de dialogue. Vous pouvez annuler sans ajouter le modèle.
@@ -39,7 +46,7 @@ Utilisez des fichiers de confiance. La visionneuse s’exécute dans un processu
 
 Pour essayer l’import depuis le dépôt, `./harness fixtures` génère une turbine animée, un logo et deux exemples glTF, dont un avec une texture à retrouver.
 
-## Reactor 3D · Nouveauté de la 1.2.5
+## Reactor 3D
 
 Choisissez **Reactor 3D → Activer**. Les trois anneaux accélèrent et le noyau lumineux réagit à la charge CPU. Le tableau de bord affiche aussi l’heure, l’historique du processeur, la mémoire et le niveau de batterie lorsqu’il est disponible.
 
