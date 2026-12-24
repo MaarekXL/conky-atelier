@@ -1,6 +1,6 @@
 # Conky Atelier guide
 
-This guide covers the development version that will become 1.3.0. Features marked **1.3** are missing from 1.2.8, the latest published version. [Français](guide.fr.md)
+This guide covers version 1.3.0. Features marked **1.3** are missing from 1.2.8 and earlier. [Français](guide.fr.md)
 
 - [Choose and adjust a theme](#choose-and-adjust-a-theme)
 - [Create a scene in Studio 3D](#create-a-scene-in-studio-3d)

@@ -256,7 +256,7 @@ class VisualEditorTests(unittest.TestCase):
         self.assertFalse(v.canvas.picture().isNull())
         self.assertFalse(self.errors)
 
-    def test_rings_stay_visible_after_one_is_removed(self):
+    def test_rings_follow_layer_visibility_and_removal(self):
         v = self.editor
 
         def drawn(count):
@@ -272,6 +272,9 @@ class VisualEditorTests(unittest.TestCase):
 
         v.add("Ring", sx=2, sy=2)
         drawn(1)
+        for state, count in ((Qt.CheckState.Unchecked, 0), (Qt.CheckState.Checked, 1)):
+            v.layers.item(0).setCheckState(state)
+            drawn(count)
         v.add("Ring", sx=1.5, sy=1.5)
         v.action("delete")
         drawn(1)

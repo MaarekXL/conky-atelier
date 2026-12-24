@@ -32,8 +32,13 @@ jobs:
               jq -r '"### Conky Atelier · Debian 13",
                      "Tests exécutés · \(.tests.count // 0)",
                      "", "Tests ignorés · \(.tests.skipped // 0)",
-                     "", "Captures validées · \((.images // []) | length)"' "$report" >> "$GITHUB_STEP_SUMMARY"
+                     "", "Captures validées · \((.images // []) | length)",
+                     "", "| Domaine | Tests |", "|---|---:|",
+                     ((.domains // {}) | to_entries[] | "| \(.key) | \(.value) |")' "$report" >> "$GITHUB_STEP_SUMMARY"
             done
+            if [[ -f "$report_dir/upgrade.txt" ]]; then
+              { echo; echo "Mises à jour avec apt"; echo; sed 's/^/- /' "$report_dir/upgrade.txt"; } >> "$GITHUB_STEP_SUMMARY"
+            fi
           fi
       - name: Conserver les rapports, journaux et captures du harness
         if: always()

@@ -126,6 +126,20 @@ class GuideTests(unittest.TestCase):
                     if anchor:
                         self.assertIn(anchor, anchors(target.read_text()))
 
+    def test_release_notes_and_readmes_offer_the_current_package(self):
+        version = portable.VERSION
+        package = f"conky-atelier_{version}-1_all.deb"
+        self.assertTrue((ROOT / "packages" / package).is_file())
+        notes = ROOT / f"releases/v{version}.md"
+        for page in (notes, *ROOT.glob("README*.md")):
+            with self.subTest(page.name):
+                self.assertEqual(set(re.findall(r"conky-atelier_[\d.]+-\d+_all\.deb", page.read_text())), {package})
+        links = re.findall(r"/blob/v([\d.]+)/([^)]+)", notes.read_text())
+        self.assertTrue(links)
+        for tag, path in links:
+            self.assertEqual(tag, version)
+            self.assertTrue((ROOT / path).is_file(), path)
+
     def test_quality_tables_match_the_code(self):
         for name, table in (("guide.fr.md", language.FRENCH), ("guide.md", {})):
             text = re.sub(r"(?<=\d)[ ,](?=\d{3})", "", (ROOT / "docs" / name).read_text())

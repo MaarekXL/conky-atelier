@@ -17,6 +17,11 @@ ROOT = Path(__file__).resolve().parents[1]
 PYTHON = "/usr/bin/python3"
 INSTALLED = Path("/usr/share/conky-atelier")
 PLAN = ROOT / "docs/plan-1.3.md"
+# What a package must prove before a release. A missing suite is a failed check.
+DOMAINS = {"Import": ("test_models", "test_regressions"),
+           "Rendu": ("test_reactor", "test_performance", "test_desktop_scene"),
+           "Sauvegarde": ("test_portable", "test_visual_editor", "test_motion"),
+           "Compatibilité": ("test_upgrade", "test_transfer")}
 XVFB = ["xvfb-run", "-a", "-s", "-screen 0 1280x1024x24 -nolisten tcp"]
 ALL = "test_*.py"
 
@@ -77,6 +82,13 @@ def select(files):
         if path.startswith("atelier/") and path.endswith(".py"):
             patterns.add("test_language.py")  # every window text needs its translation
     return sorted(patterns) or [ALL]
+
+
+def coverage(suites):
+    missing = [name for names in DOMAINS.values() for name in names if not suites.get(name)]
+    if missing:
+        raise ValueError("Contrôle incomplet · suites absentes · " + ", ".join(missing))
+    return {domain: sum(suites[name] for name in names) for domain, names in DOMAINS.items()}
 
 
 def fingerprint():
@@ -251,6 +263,8 @@ def run(args):
                                data["filter"], *patterns], env)
                 if not (out / "tests.json").exists():
                     raise ValueError("Résultats de tests absents.")
+                if command != "test":
+                    data["domains"] = coverage(json.loads((out / "tests.json").read_text())["suites"])
             if command != "test":
                 step("render", [*XVFB, PYTHON, "tools/capture.py", str(out)], env)
                 data["images"] = sorted(p.name for p in out.glob("*.png"))

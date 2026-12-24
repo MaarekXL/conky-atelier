@@ -20,7 +20,7 @@ Le lanceur utilise `/usr/bin/python3` et sa bibliothèque standard. Pour les con
 
 ## Rapports GitHub Actions
 
-Sur les pull requests vers `main`, après fusion et lors des exécutions manuelles, le workflow Debian 13 lance la suite complète sur le paquet installé. Le résumé indique le nombre de tests, de tests ignorés et de captures validées. Dans **Actions**, ouvrir l’exécution puis télécharger l’archive `atelier-debian13-…` depuis **Artifacts**. La durée de conservation est de 14 jours.
+Sur les pull requests vers `main`, après fusion et lors des exécutions manuelles, le workflow Debian 13 lance la suite complète sur le paquet installé. Le résumé indique le nombre de tests, de tests ignorés, de captures validées et de tests par domaine : import, rendu, sauvegarde et compatibilité. Le contrôle échoue si une suite de l’un de ces domaines manque. Les suites sont listées dans `DOMAINS`, dans `tools/atelier_harness.py`. Dans **Actions**, ouvrir l’exécution puis télécharger l’archive `atelier-debian13-…` depuis **Artifacts**. La durée de conservation est de 14 jours.
 
 Les rapports JSON, journaux et captures déjà produits sont également collectés en cas d’échec. La somme SHA-256 du paquet est ajoutée au moment de la comparaison. Si la construction ou l’installation échoue avant le lancement du harness, consulter le journal du job directement.
 
@@ -55,11 +55,13 @@ Utiliser `./harness test -k test_portable` pour contrôler le [format .atelier v
 
 ## Compatibilité et transfert · 1.2.13
 
-`./harness test -k test_upgrade_keeps` extrait le paquet 1.2.5 du dépôt. `tools/earlier_desktop.py` y prépare un bureau personnalisé avec le code de cette version et laisse les thèmes ouverts. Le test lance ensuite la version actuelle, compare les réglages, les fichiers et les positions, puis active chaque thème et compte les fenêtres.
+`./harness test -k test_upgrade` extrait les paquets 1.2.5 et 1.2.8 du dépôt. `tools/earlier_desktop.py` y prépare un bureau personnalisé avec le code de cette version et laisse les thèmes ouverts. Le test lance ensuite la version actuelle, compare les réglages, les fichiers et les positions, puis active chaque thème et compte les fenêtres.
+
+`tools/earlier_project.py` enregistre un modèle avec la 1.2.7 et une scène avec la 1.2.8. La version actuelle les ouvre sans différence. En sens inverse, la 1.2.8 ouvre une scène fixe récente et refuse une scène animée avec un message clair. Commande : `./harness test -k ProjectTests`.
 
 `./harness test -k test_fan_travels` déroule `tools/transfer.py` dans deux dossiers personnels séparés. Seul le dossier d’échange est commun. Les étapes `create`, `receive` et `return` peuvent aussi être lancées sur des machines ou des conteneurs différents.
 
-Après la comparaison du SHA-256, `./packaging/check-deb.sh` retire le paquet, installe la 1.2.5 puis la met à jour avec `apt`. La version obtenue est écrite dans `upgrade.txt`.
+`./packaging/check-deb.sh` construit le paquet deux fois, dans deux dossiers, avec un fuseau horaire et des droits par défaut différents, puis compare les octets. Après la comparaison du SHA-256 avec le paquet versionné, il installe la 1.2.5, puis la 1.2.8, et met chacune à jour avec `apt`. Les versions obtenues sont écrites dans `upgrade.txt`.
 
 ## Portée de l’isolation
 

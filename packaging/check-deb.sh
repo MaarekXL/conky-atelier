@@ -12,6 +12,11 @@ docker run --rm -v "$PWD:/src:ro" "$@" -w /src debian:13-slim sh -eu -c '
     export DEBIAN_FRONTEND=noninteractive PYTHONDONTWRITEBYTECODE=1
     apt-get update -qq
     ./packaging/build-deb.sh /tmp/packages
+    # Another folder, time zone and umask must give the same bytes.
+    mkdir "/tmp/other folder"
+    cp -r atelier packaging conky.conf dashboard.lua materiel.lua apercu-conky.png "/tmp/other folder"
+    (umask 077; TZ=Asia/Tokyo "/tmp/other folder/packaging/build-deb.sh" "/tmp/other folder/out")
+    cmp /tmp/packages/*.deb "/tmp/other folder/out/"*.deb
     apt-get install -y --no-install-recommends /tmp/packages/*.deb fonts-dejavu-core xvfb xauth
     ./harness installed --out /reports
     cd /tmp/packages
@@ -21,12 +26,14 @@ docker run --rm -v "$PWD:/src:ro" "$@" -w /src debian:13-slim sh -eu -c '
     sha256sum "$1" > /reports/package.sha256
     cd /src/packages
     sha256sum -c /reports/package.sha256
-    # The checks above ran on a new installation. Now upgrade the 1.2.5 package.
-    apt-get purge -y conky-atelier
-    test ! -e /usr/share/conky-atelier
-    apt-get install -y --no-install-recommends ./conky-atelier_1.2.5-1_all.deb
-    test ! -e /usr/share/conky-atelier/scene_player.py
-    apt-get install -y --no-install-recommends /tmp/packages/*.deb
-    dpkg --verify conky-atelier
-    dpkg-query -W conky-atelier | tee /reports/upgrade.txt
+    # The checks above ran on a new installation. Now upgrade the plan reference and the last release.
+    for old in 1.2.5 1.2.8; do
+        apt-get purge -y conky-atelier
+        test ! -e /usr/share/conky-atelier
+        apt-get install -y --no-install-recommends ./conky-atelier_$old-1_all.deb
+        test ! -e /usr/share/conky-atelier/scene_player.py
+        apt-get install -y --no-install-recommends /tmp/packages/*.deb
+        dpkg --verify conky-atelier
+        echo "$old → $(dpkg-query -W conky-atelier)" | tee -a /reports/upgrade.txt
+    done
 '

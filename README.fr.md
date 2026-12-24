@@ -4,15 +4,15 @@ Gestionnaire de thèmes Qt 6 et tableau de bord système pour Conky sous Debian 
 
 ## Installation
 
-Téléchargez le [paquet Debian](packages/conky-atelier_1.2.8-1_all.deb), puis exécutez cette commande depuis le dossier de téléchargement.
+Téléchargez le [paquet Debian](packages/conky-atelier_1.3.0-1_all.deb), puis exécutez cette commande depuis le dossier de téléchargement.
 
 ```sh
-sudo apt install ./conky-atelier_1.2.8-1_all.deb
+sudo apt install ./conky-atelier_1.3.0-1_all.deb
 ```
 
 Ouvrez **Conky Atelier** depuis le menu des applications. Le gestionnaire démarre aussi à l’ouverture de session et reste accessible depuis son icône dans le panneau. Au premier lancement, il ajoute six thèmes officiels à la bibliothèque. **Réglages → Langue** permet de choisir le français, l’anglais ou la langue du système.
 
-En cas de mise à jour, quittez le gestionnaire depuis son icône puis relancez-le. La version 1.2 conserve les imports, les placements et la sélection de démarrage. Le tableau de bord 1.1.1 d’origine devient Canopée. Si vous avez modifié ses scripts ou sa configuration, il reste dans la bibliothèque à côté des six thèmes officiels.
+En cas de mise à jour, quittez le gestionnaire depuis son icône puis relancez-le. La mise à jour conserve les imports, les placements et la sélection de démarrage. Le tableau de bord 1.1.1 d’origine devient Canopée. Si vous avez modifié ses scripts ou sa configuration, il reste dans la bibliothèque à côté des six thèmes officiels.
 
 ## Studio 3D
 
@@ -20,9 +20,7 @@ Choisissez **Studio 3D** pour modifier la planète de démonstration ou **Fichie
 
 Le [guide](docs/guide.fr.md) explique le Studio pas à pas, donne les raccourcis et aide à résoudre les problèmes courants.
 
-### Prévu pour la 1.3.0
-
-Ces fonctions sont dans les sources de ce dépôt. Elles manquent dans le paquet 1.2.8 à télécharger ci-dessus.
+### Nouveau dans la 1.3.0
 
 - Animer les objets, sans programmer.
 - Relier une vitesse, une couleur, une taille ou une jauge au processeur, à la mémoire, à la batterie, au réseau ou à l’heure.

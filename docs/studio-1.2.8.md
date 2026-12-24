@@ -1,6 +1,6 @@
 # Conky Atelier 1.2.8 · Studio 3D
 
-Cette page décrit la 1.2.8, dernière version publiée. Le [guide de Conky Atelier](guide.fr.md) décrit la version actuelle, avec les animations, les données du système et l’activation d’une scène sur le bureau.
+Cette page décrit la 1.2.8. Le [guide de Conky Atelier](guide.fr.md) décrit la version actuelle, avec les animations, les données du système et l’activation d’une scène sur le bureau.
 
 Ouvrez **Studio 3D** dans la fenêtre principale. La scène **Orbite** sert de point de départ. Vous pouvez la retrouver avec **Fichier → Exemple Orbite** ou commencer avec **Fichier → Nouvelle scène**.
 

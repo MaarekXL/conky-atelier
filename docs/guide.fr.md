@@ -1,6 +1,6 @@
 # Guide de Conky Atelier
 
-Ce guide décrit la version en développement, qui deviendra la 1.3.0. Les fonctions marquées **1.3** manquent dans la 1.2.8, dernière version publiée. [English](guide.md)
+Ce guide décrit la version 1.3.0. Les fonctions marquées **1.3** manquent dans la 1.2.8 et les versions plus anciennes. [English](guide.md)
 
 - [Choisir et régler un thème](#choisir-et-régler-un-thème)
 - [Créer une scène dans le Studio 3D](#créer-une-scène-dans-le-studio-3d)
