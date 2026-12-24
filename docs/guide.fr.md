@@ -1,6 +1,6 @@
 # Guide de Conky Atelier
 
-Ce guide décrit la version 1.5.0. Les fonctions marquées **1.3** manquent dans la 1.2.8 et les versions plus anciennes. [English](guide.md)
+Ce guide décrit la version 1.5.1. Les fonctions marquées **1.3** manquent dans la 1.2.8 et les versions plus anciennes. [English](guide.md)
 
 - [Choisir et régler un thème](#choisir-et-régler-un-thème)
 - [Partir d’un modèle de la galerie](#partir-dun-modèle-de-la-galerie)

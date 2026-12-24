@@ -17,6 +17,9 @@ import templates
 from PyQt6.QtGui import QImage
 from test_gallery import Modest
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from model_fixtures import fixtures
+
 NAME = "conky-atelier-" + "a" * 32 + "-0.service"
 OTHER = "conky-atelier-" + "b" * 32 + "-1.service"
 NOTIFY = ("import os,socket,time; s=socket.socket(socket.AF_UNIX,socket.SOCK_DGRAM); a=os.environ['NOTIFY_SOCKET'];"
@@ -166,6 +169,39 @@ class ReadingTests(unittest.TestCase):
             self.assertGreater(reader.disk_free(), 0)
         with patch.object(sandbox, "ACTIVE", True):
             self.assertTrue(metrics.Sampler().boxed)
+
+
+class PortalFileTests(SandboxCase):
+    def test_projects_are_saved_where_a_folder_cannot_be_created(self):
+        """The file portal shares one document: files can be created next to it, folders cannot."""
+        frame = QImage(8, 8, QImage.Format.Format_RGB32)
+        frame.fill(0x336699)
+        meta = dict(name="Partage", author="Atelier", version="1.0.0", category="3D", description="")
+        project = portable.Project.create(meta, store.DEFAULT_CAMERA, "test", frame)
+        scene = store.empty()
+        scene["objects"].append(store.item("Cube"))
+        model = fixtures(self.work) / "logo.glb"
+        assets = store.Assets(self.work)
+        document = self.work / "doc"
+        document.mkdir()
+        path = document / "Partage.atelier"
+        mkdir = os.mkdir
+
+        def refuse(folder, *rest, **more):
+            if document in Path(folder).parents:
+                raise PermissionError(1, "Operation not permitted", str(folder))
+            mkdir(folder, *rest, **more)
+
+        writers = (lambda: store.write(path, scene, assets, project, overwrite=True),
+                   lambda: project.write(path, model, overwrite=True))
+        with patch("os.mkdir", refuse):
+            for write in writers:
+                write()
+                saved = path.read_bytes()
+                with patch("os.replace", side_effect=OSError("disk")), self.assertRaises(OSError):
+                    write()
+                self.assertEqual(path.read_bytes(), saved)
+                self.assertEqual(list(document.iterdir()), [path])
 
 
 if __name__ == "__main__":

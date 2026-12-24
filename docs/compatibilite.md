@@ -22,7 +22,7 @@ Pour refaire le contrôle : `ATELIER_IMAGE=ubuntu:26.04 ./packaging/check-deb.sh
 
 ### Autres distributions
 
-Le format choisi est Flatpak. Il apporte sa propre version de Qt et de Conky, donc il conviendrait aussi à Ubuntu 24.04 et à Linux Mint 22. Un essai local existe, voir ci-dessous.
+Le format choisi est Flatpak. Il apporte sa propre version de Qt et de Conky, donc il fonctionne aussi sur Ubuntu 24.04 et Linux Mint 22. Il a été essayé dans des conteneurs, voir ci-dessous.
 
 ## Flatpak
 
@@ -41,6 +41,9 @@ Essai du 24 décembre 2026 sur Debian 13, avec Qt 6.11 et Conky 1.22.1. Rien n�
 - Les capteurs, la batterie, le processeur, la mémoire, le réseau, le Wi-Fi et le disque système donnent les mêmes valeurs que sur le système.
 - Sur un écran virtuel : premier démarrage, activation depuis un second lancement, arrêt et reprise du gestionnaire, scène 2D, scène 3D et thème Conky classique.
 - Ouverture de session simulée avec le vrai portail de Cinnamon et une configuration séparée : le thème revient en 1 seconde, une seule fois. Une entrée retirée par l’utilisateur n’est pas réécrite.
+- Ubuntu 24.04.5 et Linux Mint 22.3, dans des conteneurs, avec un compte ordinaire et Flatpak 1.14.6 : installation, premier thème en 1,3 seconde au plus, activation d’une scène 3D et ouverture d’un fichier `.atelier` par la commande du bureau.
+- Fichiers ouverts par le portail sur ces deux systèmes, avec la vraie boîte de dialogue GTK : import d’une archive, d’un dossier, d’un modèle `.glb`, d’un `.gltf` et d’une image, ajout à la galerie, enregistrement, export, ouverture et modification d’un projet. Cet essai a révélé que l’enregistrement et l’export échouaient. Ils passent maintenant par un fichier provisoire, car le portail refuse de créer un dossier à côté du document.
+- Entrée de démarrage écrite par le portail de Linux Mint.
 - Seize suites de tests ont tourné dans le bac à sable. Deux tests y échouent à cause de l’outillage : la détection du plein écran demande `xprop`, absent du Flatpak, et le transfert de projet utilise un dossier de session au chemin trop long. Ce transfert réussit avec le vrai dossier de session.
 - `test_upgrade.py` et `test_harness.py` concernent le paquet Debian et n’ont pas été lancés dans le Flatpak.
 
@@ -51,7 +54,8 @@ Essai du 24 décembre 2026 sur Debian 13, avec Qt 6.11 et Conky 1.22.1. Rien n�
 - Quatre mesures affichent un tiret : nombre de programmes, programmes les plus gourmands en processeur et en mémoire, services en échec. Un Flatpak ne voit pas les programmes de l’ordinateur.
 - Seul le disque système est proposé, pas les autres disques.
 - Un thème Conky importé ne trouve pas les commandes installées sur l’ordinateur.
-- Non essayés : une vraie reconnexion, les portails de GNOME et de KDE, ouverture et enregistrement de fichiers par le portail, Wayland, Ubuntu 24.04, Linux Mint 22, installation sur un vrai bureau.
+- Pour un `.gltf`, une boîte de dialogue s’ouvre pour chaque fichier associé. L’application ne voit que les fichiers choisis. Un `.glb` évite ces questions.
+- Non essayés : une vraie reconnexion, les portails de GNOME et de KDE, Wayland, une carte graphique sur Ubuntu ou Linux Mint, installation sur un vrai bureau. Le portail de GNOME ne fonctionne pas sans GNOME Shell, absent des conteneurs.
 
 ## Wayland
 

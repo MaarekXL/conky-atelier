@@ -424,8 +424,7 @@ def write(path, scene, assets, project, overwrite=False):
     )
     check(all(0 < len(value) <= BASE[name] for name, value in data.items()))
     check(path.suffix.lower() == ".atelier")
-    with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
-        stage = Path(tmp) / "scene.atelier"
+    with portable.staged(path) as stage:
         with zipfile.ZipFile(stage, "x", zipfile.ZIP_STORED) as z:
             for name, value in data.items():
                 z.writestr(name, value)
