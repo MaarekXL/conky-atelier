@@ -8,7 +8,7 @@ trap 'rm -r -- "$stage"' EXIT
 cd "$root"
 install -d "$stage/DEBIAN" "$stage/usr/share/conky-atelier/dashboard" "$stage/usr/share/conky-atelier/examples/gallery" "$stage/usr/bin" "$stage/etc/xdg/autostart" "$output"
 install -m 644 packaging/control "$stage/DEBIAN/control"
-install -m 644 atelier/*.py atelier/Reactor.qml atelier/ModelView.qml atelier/Studio.qml atelier/plasma.vert atelier/plasma.frag atelier/conky-atelier.png "$stage/usr/share/conky-atelier/"
+install -m 644 atelier/*.py atelier/Reactor.qml atelier/ModelView.qml atelier/Studio.qml atelier/Layer.qml atelier/plasma.vert atelier/plasma.frag atelier/conky-atelier.png "$stage/usr/share/conky-atelier/"
 install -m 644 atelier/examples/Ventilateur.glb "$stage/usr/share/conky-atelier/examples/"
 install -m 644 atelier/examples/gallery/*.jpg "$stage/usr/share/conky-atelier/examples/gallery/"
 install -m 644 conky.conf dashboard.lua materiel.lua apercu-conky.png "$stage/usr/share/conky-atelier/dashboard/"
