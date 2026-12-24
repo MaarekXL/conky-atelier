@@ -162,7 +162,8 @@ def needles(assets, sampler=None):
         kit.picture(faces[pixels][source == "battery.charge"], x, y, side, side, name=title(source))
         needle = kit.picture(hands[pixels], x, y, side, side, name=tr("Needle"))
         limits = (30, 110) if source == "cpu.temp" else (0, 100)
-        kit.drive(needle, source, "turn z", -135, 135, limits, smooth=0.2, fallback=-135)
+        # A positive angle turns to the left.
+        kit.drive(needle, source, "turn z", 135, -135, limits, smooth=0.2, fallback=135)
         kit.label(title(source), x, y - side * 0.2, side * 0.6, side * (0.065 if side > 150 else 0.085))
         kit.reading(source, x, y - side * 0.34, side * 0.5, side * (0.125 if side > 150 else 0.14))
 
