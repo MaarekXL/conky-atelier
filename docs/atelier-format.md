@@ -24,14 +24,14 @@ A single-volume ZIP archive without encryption, global comment or ZIP64. Stored 
 
 The first six members are required. A scene uses at most 24 assets. The name of an asset is the SHA-256 of its content, as 64 lowercase hexadecimal characters. The archive contains exactly the assets named in `scene.json`. Any other member is rejected.
 
-JSON files use UTF-8 and unique keys. Every field described here is required and unknown fields are rejected. Numbers are finite. A boolean is not accepted in place of a number.
+JSON files use UTF-8 and unique keys. Every field described here is required, except `font`, `size` and `align`, and unknown fields are rejected. Numbers are finite. A boolean is not accepted in place of a number.
 
 ## theme.json
 
 | Key | Rule |
 |---|---|
 | `formatVersion` | Integer `2` |
-| `minAtelier` | Minimum application version. Atelier writes `1.2.8` for a still scene and `1.2.9` once there is an animation or link, and `1.3.1` once a source added in that version is used. |
+| `minAtelier` | Minimum application version. Atelier writes `1.2.8` for a still scene and `1.2.9` once there is an animation or link, and `1.3.1` once a source added in that version is used. It writes `1.3.2` if the scene holds `font`, `size`, `align` or a `Card` object. |
 | `id` | Project identifier, 32 lowercase hexadecimal characters |
 | `name` | 1 to 100 characters |
 | `author` | 1 to 100 characters |
@@ -56,6 +56,8 @@ Text values do not accept control characters, so they have no line breaks.
 | `azimuth` | −180 to 180 degrees | -38 |
 | `elevation` | −90 to 90 degrees | -35 |
 | `shadows` | Scene shadows, boolean | `false` |
+| `font` | Optional. Font of the widgets: `Sans`, `Thin`, `Serif` or `Monospace` | `Sans` |
+| `size` | Optional. Width and height of the desktop window in pixels, two integers from 120 to 3840 | `[460, 524]` |
 
 | Key of `camera` | Range | Studio value |
 |---|---|---:|
@@ -66,6 +68,8 @@ Text values do not accept control characters, so they have no line breaks.
 | `zoom` | 0.2 to 12 | 1 |
 
 X points right, Y points up and Z points towards the viewer. The camera looks at the origin from a distance of 350 divided by `zoom`. At scale 1, a cube is 100 units wide. An imported model is centered, then resized to a half-diagonal of 100 units.
+
+The size `[460, 524]` is fixed. The others are meant for a 1920 × 1080 screen and follow its size. One scene unit is 460 / 241 pixels on the plane Z = 0.
 
 ### Objects
 
@@ -87,6 +91,7 @@ The array order is the layer order. For widgets, the last one is drawn on top. E
 | `color` | Color `#rrggbb` |
 | `finish` | Starting material, see below |
 | `text` | 0 to 120 characters |
+| `align` | Optional. Place of the text in its frame: `left`, `center` or `right` |
 | `texture` | Empty string or path of a PNG asset |
 | `model` | Path of a GLB asset for `Model`, empty string for other kinds |
 
@@ -101,6 +106,7 @@ The array order is the layer order. For widgets, the last one is drawn on top. E
 | `Counter`, `Gauge` | `value` followed by `text`, such as `%` |
 | `Bar` | `value` from 0 to 100 |
 | `Chart` | `text` holds comma-separated heights from 0 to 100 |
+| `Card` | Rectangle with rounded corners, to place under other widgets |
 | `Image` | The image in `texture`, required for this kind |
 
 Widgets, from `Text` to `Image`, are drawn facing the screen. They only use `rz` for rotation and are hidden behind the camera. 3D objects do not cover them.

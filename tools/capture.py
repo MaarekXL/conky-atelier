@@ -11,14 +11,16 @@ from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication
 
 import app
+import blocks
 import language
 import library
 import studio
 import motion
 import scene_store
+from assistant import Assistant
 from metric_picker import MetricPicker
 from model_viewer import Models
-from visual_editor import Canvas, Studio
+from visual_editor import STYLE, Canvas, Studio
 from project_dialog import ProjectDialog
 from model_fixtures import fixtures
 
@@ -166,6 +168,15 @@ def capture_fan(editor, model, out, ready):
     QTest.qWait(1300)
     save(picker.grab(), out / "Mesures.png")
     picker.reject()
+    guide = Assistant(editor, Canvas())
+    guide.setStyleSheet(STYLE)
+    guide.show()
+    for index, name in enumerate(blocks.LAYOUTS):
+        guide.layouts.buttons()[index].click()
+        guide.palettes.buttons()[(0, 4, 7, 6)[index]].click()
+        QTest.qWait(1200)
+        save(guide.grab(), out / f"Assistant {name}.png")
+    guide.reject()
     editor.quality.setCurrentIndex(editor.quality.findData("Ultra"))
     QApplication.processEvents()
     editor.scroll.ensureWidgetVisible(editor.advice)

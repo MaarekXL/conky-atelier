@@ -4,10 +4,10 @@ Qt 6 theme manager and system dashboard for Conky on Debian 13 with X11. [Franç
 
 ## Install
 
-Download the [Debian package](packages/conky-atelier_1.3.1-1_all.deb) and run this command from the download directory.
+Download the [Debian package](packages/conky-atelier_1.3.2-1_all.deb) and run this command from the download directory.
 
 ```sh
-sudo apt install ./conky-atelier_1.3.1-1_all.deb
+sudo apt install ./conky-atelier_1.3.2-1_all.deb
 ```
 
 Open **Conky Atelier** from the applications menu. The manager also starts at sign-in and is available from the system tray. On first use, it adds six official themes to the library. Choose **Settings → Language** for English, French or the desktop language.
@@ -22,6 +22,8 @@ The [guide](docs/guide.md) covers Studio step by step, lists the shortcuts and h
 
 ### New in 1.3
 
+- Build a dashboard in one window: choose **New dashboard…**, then a layout, colors, a font and readings (1.3.2).
+- Add linked blocks, drag readings onto the scene and arrange them in 2D view (1.3.2).
 - Animate objects without programming.
 - Link a speed, color, size or gauge to the processor, memory, disks, sensors, battery, network or time.
 - Follow a single element, such as a disk or a fan, from a searchable list with live values (1.3.1).
@@ -87,6 +89,6 @@ If Forge downloads `weather.sh` separately, extract the ZIP, put the script next
 
 From the repository root on Debian, run `./packaging/build-deb.sh`. The resulting architecture-independent package is written to `packages/`. The standalone dashboard configuration is in `conky.conf`. Its `scale`, `gap_x`, `gap_y`, `ac_interval` and `battery_interval` settings control size, position and refresh rate.
 
-For development, run `./harness` and `./harness doctor`. With the package dependencies, Xvfb and xauth installed, `./harness check` tests the rebuilt package and captures the themes on a virtual display. Run `./packaging/check-deb.sh` for the Debian 13 check with Docker. See the [development guide](docs/harness.md) and [1.3 roadmap](docs/plan-1.3.md) in French.
+For development, run `./harness` and `./harness doctor`. With the package dependencies, Xvfb and xauth installed, `./harness check` tests the rebuilt package and captures the themes on a virtual display. Run `./packaging/check-deb.sh` for the Debian 13 check with Docker. See the [development guide](docs/harness.md) and [1.4 roadmap](docs/plan-1.4.md) in French.
 
 ![Conky Dashboard](apercu-conky.png)

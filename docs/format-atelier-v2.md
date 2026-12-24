@@ -23,14 +23,14 @@ Archive ZIP sur un seul volume, sans chiffrement, commentaire global ni ZIP64. L
 
 Les six premiers membres sont obligatoires. Une scène utilise 24 ressources au maximum. Le nom d’une ressource est le SHA-256 de son contenu, en 64 caractères hexadécimaux minuscules. L’archive contient exactement les ressources citées dans `scene.json`. Tout autre membre est refusé.
 
-Les fichiers JSON sont en UTF-8, sans clé répétée. Tous les champs décrits sont obligatoires et tout champ inconnu est refusé. Les nombres sont finis. Un booléen n’est pas accepté à la place d’un nombre.
+Les fichiers JSON sont en UTF-8, sans clé répétée. Tous les champs décrits sont obligatoires, sauf `font`, `size` et `align`, et tout champ inconnu est refusé. Les nombres sont finis. Un booléen n’est pas accepté à la place d’un nombre.
 
 ## theme.json
 
 | Clé | Règle |
 |---|---|
 | `formatVersion` | Entier `2` |
-| `minAtelier` | Version minimale de l’application. Atelier écrit `1.2.8` pour une scène fixe et `1.2.9` dès qu’il y a une animation ou une liaison, et `1.3.1` dès qu’une source ajoutée dans cette version est utilisée. |
+| `minAtelier` | Version minimale de l’application. Atelier écrit `1.2.8` pour une scène fixe et `1.2.9` dès qu’il y a une animation ou une liaison, et `1.3.1` dès qu’une source ajoutée dans cette version est utilisée. Il écrit `1.3.2` si la scène contient `font`, `size`, `align` ou un objet `Card`. |
 | `id` | Identifiant du projet, 32 caractères hexadécimaux minuscules |
 | `name` | 1 à 100 caractères |
 | `author` | 1 à 100 caractères |
@@ -55,6 +55,8 @@ Les textes n’acceptent pas de caractère de contrôle, donc pas de retour à l
 | `azimuth` | −180 à 180 degrés | -38 |
 | `elevation` | −90 à 90 degrés | -35 |
 | `shadows` | Ombres de la scène, booléen | `false` |
+| `font` | Facultatif. Police des widgets : `Sans`, `Thin`, `Serif` ou `Monospace` | `Sans` |
+| `size` | Facultatif. Largeur et hauteur de la fenêtre du bureau en pixels, deux entiers de 120 à 3840 | `[460, 524]` |
 
 | Clé de `camera` | Plage | Valeur du Studio |
 |---|---|---:|
@@ -65,6 +67,8 @@ Les textes n’acceptent pas de caractère de contrôle, donc pas de retour à l
 | `zoom` | 0.2 à 12 | 1 |
 
 L’axe X va vers la droite, Y vers le haut et Z vers l’utilisateur. La caméra regarde l’origine à une distance de 350 divisée par `zoom`. À l’échelle 1, un cube mesure 100 unités. Un modèle importé est centré, puis ramené à une demi-diagonale de 100 unités.
+
+La taille `[460, 524]` est fixe. Les autres sont prévues pour un écran de 1920 × 1080 pixels et suivent sa taille. Une unité de la scène mesure 460 / 241 pixels au plan Z = 0.
 
 ### Objets
 
@@ -86,6 +90,7 @@ L’ordre du tableau est celui des calques. Pour les widgets, le dernier s’aff
 | `color` | Couleur `#rrggbb` |
 | `finish` | Matériau de départ, voir plus bas |
 | `text` | 0 à 120 caractères |
+| `align` | Facultatif. Position du texte dans son cadre : `left`, `center` ou `right` |
 | `texture` | Chaîne vide ou chemin d’une ressource PNG |
 | `model` | Chemin d’une ressource GLB pour `Model`, chaîne vide pour les autres types |
 
@@ -100,6 +105,7 @@ L’ordre du tableau est celui des calques. Pour les widgets, le dernier s’aff
 | `Counter`, `Gauge` | `value` suivi de `text`, par exemple `%` |
 | `Bar` | `value` de 0 à 100 |
 | `Chart` | `text` contient des hauteurs de 0 à 100 séparées par des virgules |
+| `Card` | Rectangle aux coins arrondis, à placer sous d’autres widgets |
 | `Image` | Image de `texture`, obligatoire pour ce type |
 
 Les widgets, de `Text` à `Image`, sont dessinés face à l’écran. Ils utilisent seulement `rz` pour la rotation et sont masqués derrière la caméra. Les objets 3D ne les cachent pas.

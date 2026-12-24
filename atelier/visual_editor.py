@@ -8,6 +8,7 @@ import uuid
 from copy import deepcopy
 from pathlib import Path
 
+import blocks
 import language
 import library
 import metrics
@@ -16,7 +17,9 @@ import performance
 import portable
 import scene_store as store
 import studio
+from assistant import Assistant, swatches
 from language import tr
+from metric_picker import MetricPicker, dragged
 from motion import Motion
 from motion_panel import Animations, Bindings
 from project_dialog import ProjectDialog
@@ -62,6 +65,7 @@ from PyQt6.QtWidgets import (
     QSlider,
     QVBoxLayout,
     QWidget,
+    QWidgetAction,
 )
 from reactor import Band
 from scene_actions import Document
@@ -77,6 +81,8 @@ QLabel#doc {color:#d8e6e5; font-weight:600; font-size:15px;}
 QPushButton, QComboBox, QLineEdit, QDoubleSpinBox {background:#23363b; border:1px solid #354c50;
  padding:6px; border-radius:5px;}
 QPushButton:hover, QComboBox:hover {background:#314b4e; border-color:#55877e;}
+QPushButton#swatch {padding:2px;}
+QPushButton#swatch:checked {background:#23363b; border:2px solid #b4edaf;}
 QPushButton:checked, QPushButton#primary {background:#b4edaf; border-color:#b4edaf; color:#132e27;}
 QPushButton#primary {font-weight:600;}
 QPushButton:disabled {color:#667c80; background:#1b292e;}
@@ -194,12 +200,14 @@ class Canvas(QQuickWidget):
     def __init__(self):
         super().__init__()
         self.setResizeMode(QQuickWidget.ResizeMode.SizeRootObjectToView)
+        self.setAcceptDrops(False)  # the window receives them, a Qt Quick view would swallow them
         self.meshes = Meshes(self)
         self.rootContext().setContextProperty("meshes", self.meshes)
         self.setSource(QUrl.fromLocalFile(str(Path(__file__).with_name("Studio.qml").resolve())))
         self.panel = self.rootObject()
         if self.panel is None:
             raise RuntimeError("\n".join(e.toString() for e in self.errors()))
+        self.panel.setProperty("comma", "," if language.current == "fr" else ".")
         self.clock = QTimer(self, interval=1000)
         self.clock.timeout.connect(self.tick)
         self.clock.start()
@@ -261,15 +269,25 @@ class Canvas(QQuickWidget):
         for timeline in found["QQuickTimeline"]:
             timeline.setProperty("currentFrame", 0)
 
+    def ground(self, x, y):
+        """Point of the plane z = 0 under a pixel."""
+        return self.panel.ground(x, y)
+
     def animated(self):
         return any(self.scene[key] for key in store.MOTION) or any(
             obj["kind"] == "Particles" and obj["visible"] for obj in self.scene["objects"]
         )
 
+    def continuous(self):
+        """A scene that only shows readings is drawn when they arrive, not between them."""
+        return bool(self.scene["animations"]) or any(
+            obj["kind"] == "Particles" and obj["visible"] for obj in self.scene["objects"]
+        ) or any(link["smooth"] or link["property"].startswith("spin") for link in self.scene["bindings"])
+
     def schedule(self):
         """Run timers only for a scene that needs them."""
         rate = performance.frame_rate(self.quality.fps, self.unplugged)
-        moving = self.mode == "playing" and self.animated() and rate > 0 and not self.suspended
+        moving = self.mode == "playing" and self.continuous() and rate > 0 and not self.suspended
         if not moving:
             self.animation.stop()
         elif not self.animation.isActive() or self.animation.interval() != round(1000 / rate):
@@ -295,7 +313,7 @@ class Canvas(QQuickWidget):
     def measured(self, values, unplugged):
         self.values, self.unplugged = values, unplugged
         self.schedule()
-        if not self.quality.fps:
+        if self.mode != "paused" and not self.animation.isActive():
             self.advance(self.sampling.interval() / 1000)
         self.sampled.emit(self.readings)
 
@@ -374,6 +392,12 @@ class Canvas(QQuickWidget):
             frame = self.grabFramebuffer()
             if frame.isNull():
                 raise ValueError(tr("The 3D preview could not be loaded."))
+            size = self.scene["size"]
+            if self.panel.property("framed"):
+                # Only what the desktop window shows.
+                scale = min(frame.width() / size[0], frame.height() / size[1])
+                wide, high = (max(1, round(side * scale)) for side in size)
+                frame = frame.copy((frame.width() - wide) // 2, (frame.height() - high) // 2, wide, high)
             return frame
         finally:
             self.panel.setProperty("clean", previous)
@@ -390,6 +414,7 @@ class Studio(QMainWindow):
         self.setAcceptDrops(True)
         self.folder = library.BASE / "models"
         self.preview = None
+        self.measures = None
         self.chosen = None
         self.temp = None
         self.spins = {}
@@ -417,6 +442,7 @@ class Studio(QMainWindow):
         files = menu_button(
             "File",
             [
+                ("New dashboard…", self.assistant),
                 ("New scene", lambda: self.new(False)),
                 ("Orbit example", lambda: self.new(True)),
                 ("Fan example", lambda: self.new(store.fan)),
@@ -450,6 +476,17 @@ class Studio(QMainWindow):
         sidebar = QVBoxLayout(left)
         sidebar.setContentsMargins(0, 0, 0, 0)
         sidebar.setSpacing(7)
+        section(sidebar, "Dashboard")
+        self.add_block = button("+ Block")
+        menu = QMenu(self.add_block)
+        for name in blocks.BLOCKS:
+            menu.addAction(tr(name), lambda n=name: self.insert_block(n))
+        compact = menu.addMenu(tr("Compact"))
+        for name in blocks.BLOCKS:
+            compact.addAction(tr(name), lambda n=name: self.insert_block(n, "Column"))
+        self.add_block.setMenu(menu)
+        sidebar.addWidget(self.add_block)
+        sidebar.addWidget(button("Measurements…", self.show_measures))
         section(sidebar, "Add objects")
         palette = QGridLayout()
         palette.setSpacing(5)
@@ -478,6 +515,7 @@ class Studio(QMainWindow):
         self.layers.itemSelectionChanged.connect(self.selection)
         self.layers.itemChanged.connect(self.visibility)
         self.layers.setMinimumHeight(72)
+        self.layers.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.layers.setToolTip(tr("Ctrl + click for multiple selection"))
         sidebar.addWidget(self.layers, 1)
 
@@ -511,7 +549,11 @@ class Studio(QMainWindow):
         self.tools["move"].setChecked(True)
         self.snap = QCheckBox(tr("Snap"))
         self.snap.toggled.connect(lambda v: setattr(self.doc, "snapping", v))
-        middle.addLayout(row(*self.tools.values(), None, self.snap))
+        self.flat = button("2D")
+        self.flat.setCheckable(True)
+        self.flat.setToolTip(tr("Front view without depth. Objects align with each other as you move them."))
+        self.flat.toggled.connect(self.set_flat)
+        middle.addLayout(row(*self.tools.values(), None, self.flat, self.snap))
         self.canvas = Canvas()
         middle.addWidget(self.canvas, 1)
         grid = QCheckBox(tr("Grid"))
@@ -531,7 +573,22 @@ class Studio(QMainWindow):
         self.canvas.state.connect(self.playing)
         middle.addLayout(row(self.playback, self.stop, None, self.simulate, self.level, self.percent))
         self.count = label("", "muted")
-        middle.addLayout(row(self.count, None, grid, button("Fit view", self.reset_camera)))
+        self.colors = button("Colors")
+        looks = QMenu(self.colors)
+        panel = QWidget()
+        self.palettes = swatches(panel, self.repaint_all)
+        action = QWidgetAction(looks)
+        action.setDefaultWidget(panel)
+        looks.addAction(action)
+        self.colors.setMenu(looks)
+        self.fonts = button("Font")
+        faces = QMenu(self.fonts)
+        for name in store.FONTS:
+            action = faces.addAction(tr(name), lambda n=name: self.change("font", n, True))
+            action.setCheckable(True)
+            action.setData(name)
+        self.fonts.setMenu(faces)
+        middle.addLayout(row(self.colors, self.fonts, None, grid, button("Fit view", self.reset_camera)))
         self.canvas.panel.beginEdit.connect(self.begin)
         self.canvas.panel.motion.connect(self.drag_motion)
         self.canvas.panel.endEdit.connect(self.end)
@@ -546,7 +603,7 @@ class Studio(QMainWindow):
         self.inspector(panel)
         self.instructions = tr("Drag to edit · Right button to orbit · Middle button to pan · Wheel to zoom")
         self.help = label(self.instructions, "muted")
-        layout.addWidget(self.help)
+        layout.addLayout(row(self.help, None, self.count))
 
     def inspector(self, panel):
         layout = QVBoxLayout(panel)
@@ -582,6 +639,11 @@ class Studio(QMainWindow):
         self.text.setMaxLength(120)
         self.text.editingFinished.connect(lambda: self.change("text", self.text.text()))
         form.addWidget(self.text)
+        self.align = QComboBox()
+        for name in store.ALIGNS:
+            self.align.addItem(tr("Text on the " + name) if name != "center" else tr("Centered text"), name)
+        self.align.activated.connect(lambda _: self.change("align", self.align.currentData()))
+        form.addWidget(self.align)
         self.finish = QComboBox()
         for name in store.FINISHES:
             self.finish.addItem(tr(name), name)
@@ -624,6 +686,11 @@ class Studio(QMainWindow):
         self.shadows = QCheckBox(tr("Scene shadows"))
         self.shadows.toggled.connect(lambda value: self.change("shadows", value, True))
         layout.addWidget(self.shadows)
+        self.size = QComboBox()
+        self.size.setToolTip(tr("Every size except the standard one follows the screen."))
+        self.size.activated.connect(self.resize_scene)
+        layout.addWidget(label("Size on the desktop", "muted"))
+        layout.addWidget(self.size)
         self.quality = QComboBox()
         for name in performance.QUALITIES:
             self.quality.addItem(performance.describe(name), name)
@@ -729,6 +796,9 @@ class Studio(QMainWindow):
         self.help.setText(self.instructions)
         self.source = path or Path(project.meta["name"] if project else tr("My scene"))
         self.doc.snapping = self.snap.isChecked()
+        if data["objects"]:
+            block(self.flat, "setChecked", blocks.is_flat(data))
+        self.show_flat()
         self.saved = deepcopy(data)
         self.refresh()
         if old:
@@ -747,10 +817,98 @@ class Studio(QMainWindow):
             return
         self.switch(data, temp, assets)
 
+    def assistant(self):
+        """Build a dashboard from a few choices, then open it here or show it on the desktop."""
+        if not self.confirm():
+            return
+        window = Assistant(self, Canvas())
+        window.setStyleSheet(STYLE)
+        done = window.exec()
+        scene, activate = window.scene, window.activate
+        window.deleteLater()
+        if not done:
+            return
+        temp = tempfile.TemporaryDirectory()
+        self.switch(scene, temp, store.Assets(temp.name))
+        self.source = Path(tr("My dashboard"))
+        self.saved = store.empty()  # a new dashboard is not saved yet
+        self.doc.select([])
+        self.refresh()
+        self.canvas.play("playing")
+        if activate:
+            self.activate()
+
+    def set_flat(self, on):
+        camera = self.doc.data["camera"]
+        if on and (camera["yaw"] or camera["pitch"]):
+            self.edit_motion(lambda data: data["camera"].update(yaw=0, pitch=0))
+        self.show_flat()
+        self.refresh(False)
+
+    def show_flat(self):
+        on = self.flat.isChecked()
+        self.doc.flat = on
+        self.canvas.panel.setProperty("flat", on)
+        for key in ("z", "rx", "ry", "sz"):
+            self.spins[key].setVisible(not on)
+        for key in ("x", "y", "rz", "sx", "sy"):
+            self.spins[key].setMaximumWidth(260 if on else 84)
+        self.tools["camera"].setVisible(not on)
+        if on and self.tools["camera"].isChecked():
+            self.tools["move"].click()
+        self.help.setText(self.instructions if not on else
+                          tr("Drag to edit · Right button to move the view · Wheel to zoom"))
+
+    def repaint_all(self, name):
+        self.edit_motion(lambda data: blocks.paint(data, name))
+
+    def palette_name(self):
+        return blocks.current(self.doc.data) or blocks.DEFAULT
+
+    def insert(self, objects, bindings, size, spot=None):
+        """Add linked objects at a place of the scene, or at the first free one."""
+        data = self.doc.data
+        free = spot or blocks.free_spot(data, size)
+        grow = not free and self.flat.isChecked()
+        if grow:
+            left, bottom, *_ = blocks.bounds(data)
+            free = left + size[0] / 2, bottom - blocks.GAP - size[1] / 2
+        blocks.shift(objects, *(free or (0, 0)))
+        try:
+            self.doc.insert(objects, bindings, blocks.fit if grow else None)
+        except ValueError as exc:
+            self.message(exc)
+        self.refresh()
+        if self.canvas.mode != "playing":
+            self.canvas.play("playing")
+
+    def insert_block(self, name, style="Tiles"):
+        self.insert(*blocks.block(name, style, self.palette_name(), self.bindings.sampler))
+
+    def insert_measure(self, source, spot=None):
+        self.insert(*blocks.widget(source, self.palette_name(), self.bindings.sampler), spot)
+
+    def resize_scene(self, _):
+        size = self.size.currentData()
+        self.edit_motion(blocks.fit if size == "fit" else lambda data: data.update(size=list(size)))
+
+    def show_measures(self):
+        if not self.measures:
+            self.measures = MetricPicker(self, text=True, stay=True)
+            self.measures.picked.connect(self.insert_measure)
+            self.measures.finished.connect(self.forget_measures)
+        self.measures.show()
+        self.measures.raise_()
+
+    def forget_measures(self):
+        self.measures.deleteLater()
+        self.measures = None
+
     def refresh(self, rebuild=True):
         self._building = True
         doc = self.doc
         self.canvas.render_scene(doc)
+        self.canvas.panel.setProperty("guides", doc.guides)
         if rebuild:
             with QSignalBlocker(self.layers):
                 self.layers.clear()
@@ -774,6 +932,18 @@ class Studio(QMainWindow):
         for key in ("light", "azimuth", "elevation"):
             block(self.spins[key], "setValue", doc.data[key])
         block(self.shadows, "setChecked", doc.data["shadows"])
+        for action in self.fonts.menu().actions():
+            action.setChecked(action.data() == doc.data["font"])
+        with QSignalBlocker(self.size):
+            self.size.clear()
+            size = tuple(doc.data["size"])
+            for name, sides in store.SIZES.items():
+                self.size.addItem(tr("{name} · {w} × {h}").format(name=tr(name), w=sides[0], h=sides[1]), sides)
+            if size not in store.SIZES.values():
+                self.size.insertItem(0, tr("{name} · {w} × {h}").format(name=tr("Fitted"), w=size[0], h=size[1]), size)
+            if doc.items:
+                self.size.addItem(tr("Fit to the content"), "fit")
+            self.size.setCurrentIndex(0 if size not in store.SIZES.values() else [*store.SIZES.values()].index(size))
         self.swatch(self.bg, tr("Background"), doc.data["background"])
         if doc.current >= 0:
             obj = doc.items[doc.current]
@@ -785,6 +955,8 @@ class Studio(QMainWindow):
             self.text.setPlaceholderText(
                 tr("Comma-separated values") if obj["kind"] == "Chart" else tr("Text or suffix")
             )
+            self.align.setVisible(obj["kind"] in blocks.LETTERS)
+            self.align.setCurrentIndex(store.ALIGNS.index(obj["align"]))
             shape = obj["kind"] in store.SHAPES or obj["kind"] == "Model"
             self.original.setVisible(obj["kind"] == "Model")
             block(self.original, "setChecked", obj["original"])
@@ -863,7 +1035,7 @@ class Studio(QMainWindow):
         self.refresh()
 
     def drag_motion(self, dx, dy):
-        self.doc.motion(dx, dy, min(self.canvas.width(), self.canvas.height()))
+        self.doc.motion(dx, dy, 241 * self.canvas.panel.property("base"))
         self.refresh(False)
 
     def end(self):
@@ -893,6 +1065,10 @@ class Studio(QMainWindow):
             values.setdefault("text", "15,30,17,60,45,68,87,41,63,92")
         if kind in ("Gauge", "Counter"):
             values.setdefault("text", "%")
+        if self.flat.isChecked() and kind in store.WIDGETS:
+            values.setdefault("z", 0)
+        if kind == "Card":
+            values.setdefault("color", blocks.PALETTES[self.palette_name()].surface)
         try:
             self.doc.add(store.item(kind, **values))
         except ValueError as exc:
@@ -954,15 +1130,30 @@ class Studio(QMainWindow):
     def dragEnterEvent(self, event):
         from model_viewer import drag_enter
 
-        drag_enter(event)
+        if dragged(event):
+            event.acceptProposedAction()
+        else:
+            drag_enter(event)
 
     def dropEvent(self, event):
         from model_viewer import drag_enter, dropped_path
 
+        source = dragged(event)
+        if source:
+            place = self.canvas.mapFrom(self, event.position().toPoint())
+            if self.canvas.rect().contains(place):
+                event.acceptProposedAction()
+                self.drop_measure(source, place)
+            return
         path = dropped_path(event)
         if path:
             drag_enter(event)
             self.open_path(path)
+
+    def drop_measure(self, source, place):
+        self.canvas.panel.setProperty("current", -1)
+        point = self.canvas.ground(place.x(), place.y())
+        self.insert_measure(source, (point.x(), point.y()))
 
     def open_dialog(self):
         file, _ = QFileDialog.getOpenFileName(self, tr("Open…"), "", FILE_FILTER)
@@ -1133,8 +1324,9 @@ class Studio(QMainWindow):
             row(button("Activate on desktop", self.activate, True), button("Close preview · Esc", preview.reject))
         )
         area = self.screen().availableGeometry()
-        width = min(460, area.width() - 32)
-        preview.resize(width, min(560, area.height() - 32))
+        width, height = store.window(self.doc.data["size"], area.width() - 32, area.height() - 68)
+        canvas.setMinimumSize(1, 1)
+        preview.resize(width, height + 36)
         preview.move(area.right() - width - 18, area.top() + 16)
         preview.finished.connect(self.finish_preview)
         preview.show()
@@ -1154,6 +1346,8 @@ class Studio(QMainWindow):
             return
         if self.preview:
             self.preview.close()
+        if self.measures:
+            self.measures.reject()
         self.canvas.shutdown()
         self.canvas.setSource(QUrl())
         self.temp.cleanup()
@@ -1172,8 +1366,12 @@ def main():
         "qtbase_fr", QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)
     ):
         qt.installTranslator(translator)
-    view = Studio(sys.argv[2] if len(sys.argv) > 2 else None)
+    path = sys.argv[2] if len(sys.argv) > 2 else None
+    guided = path == "--assistant"
+    view = Studio(None if guided else path, demo=not guided)
     view.show()
+    if guided:
+        QTimer.singleShot(0, view.assistant)
     return qt.exec()
 
 

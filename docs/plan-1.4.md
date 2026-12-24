@@ -1,6 +1,6 @@
 # Conky Atelier 1.4 · Galerie, studio rapide et mesures complètes
 
-**Statut** — Étape 1 prête dans la 1.3.1, publication à faire. Cocher uniquement les tâches dont le résultat a été vérifié.
+**Statut** — Étape 1 publiée dans la 1.3.1. Étape 2 prête dans la 1.3.2, publication à faire. Cocher uniquement les tâches dont le résultat a été vérifié.
 
 ## Objectif
 
@@ -35,12 +35,12 @@ Cette étape passe en premier : les modèles de la galerie en dépendent.
 
 ## Étape 2 · Studio facile et rapide
 
-- [ ] Blocs prêts à poser, déjà reliés et stylés : processeur, mémoire, disque, réseau, batterie, horloge, processus.
-- [ ] Glisser une mesure sur la scène pour créer le widget qui convient.
-- [ ] Changer toutes les couleurs et la police de la scène en un clic, avec des palettes.
-- [ ] Mode 2D : vue de face, grille, alignement automatique, sans profondeur à gérer.
-- [ ] Assistant : modèle, couleurs, mesures, puis **Activer**.
-- [ ] Adapter la taille de la scène à l’écran.
+- [x] Blocs prêts à poser, déjà reliés et stylés : processeur, mémoire, disque, réseau, batterie, horloge, processus.
+- [x] Glisser une mesure sur la scène pour créer le widget qui convient.
+- [x] Changer toutes les couleurs et la police de la scène en un clic, avec des palettes.
+- [x] Mode 2D : vue de face, grille, alignement automatique, sans profondeur à gérer.
+- [x] Assistant : disposition, couleurs, mesures, puis **Activer**.
+- [x] Adapter la taille de la scène à l’écran.
 - [ ] Mesurer le parcours : du premier lancement au bureau personnalisé en moins de deux minutes.
 
 ## Étape 3 · Galerie de douze modèles

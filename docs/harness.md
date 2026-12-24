@@ -57,11 +57,11 @@ Utiliser `./harness test -k test_portable` pour contrôler le [format .atelier v
 
 `./harness test -k test_upgrade` extrait les paquets 1.2.5, 1.2.8 et 1.3.0 du dépôt. `tools/earlier_desktop.py` y prépare un bureau personnalisé avec le code de cette version et laisse les thèmes ouverts. Le test lance ensuite la version actuelle, compare les réglages, les fichiers et les positions, puis active chaque thème et compte les fenêtres.
 
-`tools/earlier_project.py` enregistre un modèle avec la 1.2.7 et une scène avec la 1.2.8. La version actuelle les ouvre sans différence. En sens inverse, la 1.2.8 ouvre une scène fixe récente et refuse une scène animée avec un message clair. Commande : `./harness test -k ProjectTests`.
+`tools/earlier_project.py` enregistre un modèle avec la 1.2.7 et une scène avec la 1.2.8. La version actuelle les ouvre sans différence. En sens inverse, la 1.2.8 ouvre une scène fixe récente et refuse une scène animée avec un message clair. La 1.3.1 ouvre les scènes habituelles et refuse un tableau de bord. Commande : `./harness test -k ProjectTests`.
 
 `./harness test -k test_fan_travels` déroule `tools/transfer.py` dans deux dossiers personnels séparés. Seul le dossier d’échange est commun. Les étapes `create`, `receive` et `return` peuvent aussi être lancées sur des machines ou des conteneurs différents.
 
-`./packaging/check-deb.sh` construit le paquet deux fois, dans deux dossiers, avec un fuseau horaire et des droits par défaut différents, puis compare les octets. Après la comparaison du SHA-256 avec le paquet versionné, il installe la 1.2.5, puis la 1.2.8 et la 1.3.0, et met chacune à jour avec `apt`. Les versions obtenues sont écrites dans `upgrade.txt`.
+`./packaging/check-deb.sh` construit le paquet deux fois, dans deux dossiers, avec un fuseau horaire et des droits par défaut différents, puis compare les octets. Après la comparaison du SHA-256 avec le paquet versionné, il installe la 1.2.5, puis la 1.2.8, la 1.3.0 et la 1.3.1, et met chacune à jour avec `apt`. Les versions obtenues sont écrites dans `upgrade.txt`.
 
 ## Portée de l’isolation
 
