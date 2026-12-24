@@ -142,6 +142,15 @@ def menu_button(text, options):
     return b
 
 
+# Properties of Studio.qml that follow motion.py, with their value at rest.
+LIVE_COMMON = {"x": ("shiftX", 0.0), "y": ("shiftY", 0.0), "z": ("shiftZ", 0.0), "rz": ("turnZ", 0.0),
+               "k": ("swell", 1.0), "fade": ("fade", 1.0), "color": ("tint", "")}
+LIVE_NODE = {**LIVE_COMMON, "rx": ("turnX", 0.0), "ry": ("turnY", 0.0),
+             "emission": ("glow", -1.0), "power": ("gain", 1.0)}
+LIVE_WIDGET = {**LIVE_COMMON, "value": ("reading", float("nan")), "text": ("columns", ""),
+               "missing": ("missing", False)}
+
+
 class Measure(QThread):
     """Read sensors away from the interface. A battery can take 100 ms to answer."""
 
@@ -187,6 +196,8 @@ class Canvas(QQuickWidget):
         self.simulated = None
         self.mode = "stopped"
         self.frames = []
+        self.items = []
+        self.shown = []
         self.last = time.monotonic()
         self.unplugged = False
         self.suspended = False
@@ -299,9 +310,24 @@ class Canvas(QQuickWidget):
     def advance(self, elapsed):
         step = self.motion.step if self.quality.fps else self.motion.still
         frames = [] if self.mode == "stopped" else step(self.scene, elapsed, self.inputs())
-        if frames != self.frames:
-            self.frames = frames
-            self.panel.setProperty("live", frames)
+        self.frames = frames
+        self.show_frames(frames)
+
+    def show_frames(self, frames):
+        """Write only the properties that changed. A still object costs nothing."""
+        objects = self.scene["objects"]
+        frames = frames or [{}] * len(objects)
+        if not self.items:
+            self.items = [self.panel.movable(row) for row in range(len(objects))]
+            self.shown = [None] * len(objects)
+        for row, (item, old, new) in enumerate(zip(self.items, self.shown, frames)):
+            if new != old:
+                live = LIVE_WIDGET if objects[row]["kind"] in store.WIDGETS else LIVE_NODE
+                for key in live if old is None else old.keys() | new.keys():
+                    if key in live and (old is None or old.get(key) != new.get(key)):
+                        name, rest = live[key]
+                        item.setProperty(name, new.get(key, rest))
+        self.shown = frames
 
     def tick(self):
         self.panel.setProperty("stamp", QTime.currentTime().toString("HH:mm"))
@@ -317,6 +343,7 @@ class Canvas(QQuickWidget):
         self.panel.setProperty("payload", json.dumps(data, allow_nan=False))
         self.panel.setProperty("current", doc.current)
         self.scene = doc.data
+        self.items = []  # the objects may have been created again
         self.schedule()
         self.advance(0)
 
@@ -325,7 +352,7 @@ class Canvas(QQuickWidget):
             raise ValueError(tr("Wait for the 3D models to load or remove the unreadable model."))
         previous = self.panel.property("clean")
         self.panel.setProperty("clean", True)
-        self.panel.setProperty("live", [])
+        self.show_frames([])
         try:
             frame = self.grabFramebuffer()
             if frame.isNull():
@@ -333,7 +360,7 @@ class Canvas(QQuickWidget):
             return frame
         finally:
             self.panel.setProperty("clean", previous)
-            self.panel.setProperty("live", self.frames)
+            self.show_frames(self.frames)
 
 
 class Studio(QMainWindow):
