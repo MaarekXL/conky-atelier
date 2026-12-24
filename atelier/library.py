@@ -282,7 +282,7 @@ def start_part(uid, theme, index):
             extra.append("--setenv=CONKY_ATELIER_PLACEMENT=" + json.dumps(place))
     elif place:
         args += ["-a", place[0], "-x", str(place[1]), "-y", str(place[2])]
-    args_env = [f"--setenv={key}={os.environ[key]}" for key in ("DISPLAY", "XAUTHORITY", "XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE") if key in os.environ]
+    args_env = [f"--setenv={key}={os.environ[key]}" for key in ("DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE") if key in os.environ]
     if theme.get("design"):
         args_env.extend(f"--setenv={key}={value}" for key, value in studio.environment(theme).items())
     elif theme.get("bundled") or theme.get("scene"):

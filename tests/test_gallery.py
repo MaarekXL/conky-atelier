@@ -16,6 +16,7 @@ import portable
 import scene_store as store
 import templates
 from gallery import Gallery, thumbnail
+from language import tr
 from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtGui import QImage
 from PyQt6.QtTest import QTest
@@ -48,6 +49,11 @@ class Modest:
 
     def top(self, source):
         return None
+
+
+def orange(color):
+    """The needles, not the red marks of a dial."""
+    return color.red() > 200 and 110 < color.green() < 190 and color.blue() < 110
 
 
 COMPUTERS = {
@@ -213,6 +219,43 @@ class RenderTests(unittest.TestCase):
                         self.inside(canvas, scene, size)
                 canvas.shutdown()
                 canvas.hide()
+
+    def test_needles_point_to_their_reading(self):
+        with tempfile.TemporaryDirectory() as folder:
+            assets = store.Assets(folder)
+            scene = templates.build("Needles", assets, Modest())
+            canvas = Canvas()
+            self.addCleanup(canvas.deleteLater)
+            canvas.request = lambda: None
+            canvas.clock.stop()
+            canvas.panel.setProperty("clean", True)
+            canvas.resize(980, 440)
+            document = Document(scene, assets)
+            document.selected = []
+            canvas.show()
+            canvas.render_scene(document)
+            needles = [o for o in scene["objects"] if o["name"] == tr("Needle")]
+            self.assertEqual(len(needles), 4)
+            for value, side in ((5, -1), (95, 1)):
+                span = {b["id"]: (30, 110) if b["source"] == "cpu.temp" else (0, 100) for b in scene["bindings"]}
+                readings = {uid: low + (high - low) * value / 100 for uid, (low, high) in span.items()}
+                engine = motion.Motion()
+                for _ in range(20):
+                    frames = engine.step(scene, 1, readings)
+                canvas.show_frames(frames)
+                QTest.qWait(150)
+                image = canvas.grabFramebuffer()
+                for needle in needles:
+                    with self.subTest(value=value, x=needle["x"], y=needle["y"]):
+                        point = canvas.panel.project(needle, 0, 0, 0)
+                        reach = round(store.extent(needle["kind"])[0] * needle["sx"] * canvas.panel.property("unit") * 0.33)
+                        found = [dx for dx in range(-reach, reach + 1) for dy in range(-reach, reach + 1)
+                                 if dx * dx + dy * dy > (0.55 * reach) ** 2
+                                 and orange(image.pixelColor(round(point.x()) + dx, round(point.y()) + dy))]
+                        self.assertGreater(len(found), 5)
+                        self.assertGreater(side * sum(found) / len(found), 0.4 * reach)
+            canvas.shutdown()
+            canvas.hide()
 
     def inside(self, canvas, scene, size):
         """Fixed texts stay in the window, even in front of a turned camera."""

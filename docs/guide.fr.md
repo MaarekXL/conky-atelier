@@ -1,6 +1,6 @@
 # Guide de Conky Atelier
 
-Ce guide décrit la version 1.4.0. Les fonctions marquées **1.3** manquent dans la 1.2.8 et les versions plus anciennes. [English](guide.md)
+Ce guide décrit la version 1.5.0. Les fonctions marquées **1.3** manquent dans la 1.2.8 et les versions plus anciennes. [English](guide.md)
 
 - [Choisir et régler un thème](#choisir-et-régler-un-thème)
 - [Partir d’un modèle de la galerie](#partir-dun-modèle-de-la-galerie)
@@ -52,6 +52,12 @@ Pour un premier essai, suivez plutôt le [tutoriel du ventilateur](tutoriel-vent
 | **Horlogerie** | 3D | Engrenages et heure |
 
 Chaque modèle s’adapte : une mesure absente de votre ordinateur est retirée ou remplacée. La durée d’une image est mesurée sur votre ordinateur, dans l’aperçu. Vous pouvez utiliser, modifier et partager ces modèles librement.
+
+### Ajouter un modèle reçu
+
+**Ajouter un modèle…** place dans la galerie un fichier `.atelier` que vous avez reçu (1.5.0). Atelier contrôle tout le fichier et refuse un modèle sans licence de partage. L’auteur et la licence s’affichent sous l’aperçu. **Ajoutés** montre seulement ces modèles et **Retirer de la galerie** en supprime un, sans toucher à votre fichier.
+
+Pour proposer le vôtre, consultez [Partager un modèle](modeles-communaute.md).
 
 ## Créer un tableau de bord
 

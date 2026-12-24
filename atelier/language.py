@@ -358,6 +358,16 @@ FRENCH = {
     "Upload": "Envoi",
     "Available": "Disponible",
     "Cache": "Cache",
+    "Added": "Ajoutés",
+    "Add a model…": "Ajouter un modèle…",
+    "Add a model": "Ajouter un modèle",
+    "Add an .atelier file you received to this gallery": "Ajoutez à cette galerie un fichier .atelier que vous avez reçu",
+    "Remove from the gallery": "Retirer de la galerie",
+    "“{name}” is already in the gallery. Replace it?": "« {name} » est déjà dans la galerie. Le remplacer ?",
+    "Remove “{name}” from the gallery? The file you added is not deleted.": "Retirer « {name} » de la galerie ? Le fichier que vous avez ajouté n’est pas supprimé.",
+    "Author: {name}": "Auteur : {name}",
+    "This file is not a Studio scene. Open it in the Studio, then export it.": "Ce fichier n’est pas une scène du Studio. Ouvrez-le dans le Studio, puis exportez-le.",
+    "This model has no license for sharing. Ask its author to add one.": "Ce modèle n’a pas de licence de partage. Demandez à son auteur d’en ajouter une.",
 }
 
 current = "en"

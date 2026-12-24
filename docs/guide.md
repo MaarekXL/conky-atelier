@@ -1,6 +1,6 @@
 # Conky Atelier guide
 
-This guide covers version 1.4.0. Features marked **1.3** are missing from 1.2.8 and earlier. [Français](guide.fr.md)
+This guide covers version 1.5.0. Features marked **1.3** are missing from 1.2.8 and earlier. [Français](guide.fr.md)
 
 - [Choose and adjust a theme](#choose-and-adjust-a-theme)
 - [Start from a gallery model](#start-from-a-gallery-model)
@@ -52,6 +52,12 @@ For a first try, start with the [fan tutorial](fan-tutorial.md).
 | **Clockwork** | 3D | Gears and time |
 
 Each model adapts: a reading missing from your computer is removed or replaced. The time per frame is measured on your computer, in the preview. You may use, modify and share these models freely.
+
+### Add a model you received
+
+**Add a model…** puts an `.atelier` file you received in the gallery (1.5.0). Atelier checks the whole file and refuses a model without a license for sharing. The author and the license appear below the preview. **Added** shows only these models and **Remove from the gallery** deletes one, without touching your file.
+
+To offer your own, see [Share a model](community-models.md).
 
 ## Create a dashboard
 

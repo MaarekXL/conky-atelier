@@ -1,6 +1,6 @@
 # Conky Atelier 1.4 · Galerie, studio rapide et mesures complètes
 
-**Statut** — Étape 1 publiée dans la 1.3.1. Étape 2 publiée dans la 1.3.2. Étape 3 réalisée en une fois pour la 1.4.0, publication à faire. Cocher uniquement les tâches dont le résultat a été vérifié.
+**Statut** — Étape 1 publiée dans la 1.3.1. Étape 2 publiée dans la 1.3.2. Étape 3 publiée dans la 1.4.0. Étape 4 commencée dans la 1.5.0, publication à faire. Cocher uniquement les tâches dont le résultat a été vérifié.
 
 ## Objectif
 
@@ -60,16 +60,19 @@ Chaque modèle est une scène modifiable, créée pour Atelier, avec sa miniatur
 - [x] Ouvrir une galerie avec aperçu animé, recherche et bouton **Activer**.
 - [x] Tester chaque modèle en trois tailles d’écran, sans batterie, sans carte graphique mesurable et hors réseau.
 - [x] Mesurer le coût de chaque modèle et l’afficher dans la galerie. La mesure se fait dans l’aperçu, sur l’ordinateur de l’utilisateur.
-- [ ] Mesurer la consommation des douze modèles sur un vrai bureau.
+- [x] Mesurer la consommation des douze modèles sur un vrai bureau. Résultats dans [Performances](performances-1.2.10.md#modèles-de-la-galerie).
+- [ ] Refaire cette mesure sur batterie.
 
 ## Étape 4 · Atteindre le public
 
 - [ ] Rendre le dépôt public, avec des captures et une courte vidéo. Décision du propriétaire.
 - [x] Étudier Wayland avec un prototype : KDE et les bureaux compatibles `layer-shell`, puis GNOME, qui demande une autre solution. Résultats dans [Compatibilité](compatibilite.md).
-- [ ] Prendre en charge Wayland dans l’application.
+- [x] Prendre en charge Wayland dans l’application pour les bureaux `layer-shell`, à titre expérimental.
+- [ ] Vérifier Wayland sur un vrai bureau KDE et sur GNOME.
 - [x] Vérifier Debian, Ubuntu et Linux Mint, puis choisir un format pour les autres distributions. Résultats dans [Compatibilité](compatibilite.md).
 - [ ] Construire le Flatpak.
-- [ ] Accepter les modèles de la communauté, avec contrôle du fichier et licence obligatoire.
+- [x] Accepter les modèles de la communauté, avec contrôle du fichier et licence obligatoire.
+- [ ] Ouvrir un catalogue en ligne de ces modèles. Demande un dépôt public.
 
 ## Versions proposées
 
@@ -78,6 +81,6 @@ Chaque modèle est une scène modifiable, créée pour Atelier, avec sa miniatur
 | 1.3.1 | Étape 1, mesures complètes |
 | 1.3.2 | Étape 2, studio rapide |
 | **1.4.0** | Étape 3, douze modèles et galerie. La 1.3.3 prévue avec six modèles n’est pas nécessaire. |
-| 1.5.0 | Wayland et modèles de la communauté |
+| **1.5.0** | Étape 4, modèles de la communauté et Wayland `layer-shell` |
 
 Les images clés et les effets holographiques, prévus pour la 1.3.1 et la 1.3.2 dans le [plan 1.3](plan-1.3.md), passent après la 1.4.0. Ils apportent moins à un nouvel utilisateur.

@@ -8,7 +8,7 @@ from dataclasses import dataclass
 import model_import
 from language import decimal, tr
 from PyQt6.QtCore import QBuffer, QObject, Qt, QTimer, QUrl, pyqtSignal
-from PyQt6.QtGui import QImage
+from PyQt6.QtGui import QGuiApplication, QImage
 
 BATTERY_RATE = 10
 DEFAULT = "Balanced"
@@ -247,6 +247,8 @@ class FullscreenWatch(QObject):
         super().__init__(view)
         self.view = view
         self.covered = False
+        if QGuiApplication.platformName() != "xcb":
+            return  # other windows are only known on X11
         try:
             self.screen = Screen()
         except (OSError, AttributeError):

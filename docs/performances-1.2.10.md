@@ -159,6 +159,28 @@ Les 21 mesures ont été comparées à une autre source du même ordinateur (`/p
 - Le signal Wi-Fi reprend la qualité de liaison du noyau. `nmcli` utilise une autre échelle et affichait 74 % au lieu de 87 %.
 - La plage proposée pour la durée de fonctionnement s’arrête à 24 h. Au-delà, élargissez l’entrée et la sortie de la liaison.
 
+## Modèles de la galerie
+
+Mesures du 24 décembre 2026 avec la version 1.4.0 installée, sur Debian 13, X11, écran 1920 × 1080 et carte Intel Iris Xe. Le PC était sur secteur et la qualité réglée sur Équilibré. Chaque modèle a tourné 7 secondes, sans répétition. Le modèle Aiguilles a été mesuré avant la correction du sens de rotation, qui ne change pas son coût.
+
+| Modèle | Images/s | CPU (% d’un cœur) | GPU (%) | Mémoire (Mio) |
+|---|---|---|---|---|
+| Minimal | 1,0 | 3,8 | 0,1 | 107 |
+| Aiguilles | 7,3 | 3,4 | 0,7 | 111 |
+| Terminal | 1,0 | 3,7 | 0,1 | 111 |
+| Barre latérale | 2,0 | 4,1 | 0,1 | 110 |
+| Flux | 2,0 | 2,0 | 0,2 | 110 |
+| Verre | 1,3 | 4,1 | 0,1 | 113 |
+| Fusion | 23,8 | 11,1 | 4,5 | 134 |
+| Planètes | 23,8 | 25,9 | 6,0 | 149 |
+| Ville | 23,8 | 15,4 | 4,4 | 132 |
+| Turbine | 23,9 | 9,0 | 3,8 | 140 |
+| Cristal | 23,8 | 9,0 | 4,7 | 153 |
+| Horlogerie | 23,8 | 9,4 | 5,0 | 123 |
+| Thème Conky Boréal | — | 1,7 | — | 9 |
+
+La puce consommait de 5,1 à 5,8 W sans modèle et de 5,2 à 5,9 W avec. L’écart est trop faible pour classer les modèles sur ce critère.
+
 ## Limites
 
 La consommation dépend de l’ordinateur, de l’écran et des applications ouvertes. La charge GPU dépend des informations publiées par le pilote. Le tableau de la 1.2.10 compare Reactor à une scène différente. Ces relevés portent sur un seul ordinateur.

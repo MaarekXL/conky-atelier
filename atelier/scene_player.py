@@ -10,6 +10,7 @@ from pathlib import Path
 import language
 import performance
 import scene_store as store
+import wayland
 from PyQt6.QtCore import QEventLoop, QTimer
 from PyQt6.QtWidgets import QApplication
 from reactor import desktop_window, notify_ready, place, rendered
@@ -29,6 +30,7 @@ class SceneDocument:
 
 
 def main():
+    wayland.choose()
     app = QApplication(sys.argv[:1])
     stopping = []
     language.select(os.getenv("CONKY_ATELIER_LANGUAGE", "system"))  # units inside text readings
