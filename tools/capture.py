@@ -16,6 +16,7 @@ import library
 import studio
 import motion
 import scene_store
+from metric_picker import MetricPicker
 from model_viewer import Models
 from visual_editor import Canvas, Studio
 from project_dialog import ProjectDialog
@@ -160,6 +161,11 @@ def capture_fan(editor, model, out, ready):
     if editor.canvas.frames[1].get("value") != 80:
         raise ValueError("Jauge non reliée au processeur")
     save(editor.grab(), out / "Studio Animation.png")
+    picker = MetricPicker(editor, "cpu.load:0")
+    picker.show()
+    QTest.qWait(1300)
+    save(picker.grab(), out / "Mesures.png")
+    picker.reject()
     editor.quality.setCurrentIndex(editor.quality.findData("Ultra"))
     QApplication.processEvents()
     editor.scroll.ensureWidgetVisible(editor.advice)

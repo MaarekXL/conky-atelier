@@ -26,12 +26,12 @@ docker run --rm -v "$PWD:/src:ro" "$@" -w /src debian:13-slim sh -eu -c '
     sha256sum "$1" > /reports/package.sha256
     cd /src/packages
     sha256sum -c /reports/package.sha256
-    # The checks above ran on a new installation. Now upgrade the plan reference and the last release.
-    for old in 1.2.5 1.2.8; do
+    # The checks above ran on a new installation. Now upgrade the plan reference and the last releases.
+    for old in 1.2.5 1.2.8 1.3.0; do
         apt-get purge -y conky-atelier
         test ! -e /usr/share/conky-atelier
         apt-get install -y --no-install-recommends ./conky-atelier_$old-1_all.deb
-        test ! -e /usr/share/conky-atelier/scene_player.py
+        dpkg-query -W conky-atelier | grep -qF "$old-1"
         apt-get install -y --no-install-recommends /tmp/packages/*.deb
         dpkg --verify conky-atelier
         echo "$old → $(dpkg-query -W conky-atelier)" | tee -a /reports/upgrade.txt

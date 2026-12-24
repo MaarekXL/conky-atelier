@@ -7,6 +7,7 @@ import tempfile
 import time
 from pathlib import Path
 
+import language
 import performance
 import scene_store as store
 from PyQt6.QtCore import QEventLoop, QTimer
@@ -31,6 +32,7 @@ class SceneDocument:
 def main():
     app = QApplication(sys.argv[:1])
     stopping = []
+    language.select(os.getenv("CONKY_ATELIER_LANGUAGE", "system"))  # units inside text readings
     quality = os.getenv("CONKY_ATELIER_QUALITY", performance.DEFAULT)
 
     def stop(*_):

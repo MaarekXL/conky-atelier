@@ -64,7 +64,8 @@ def select(files):
         elif path == "atelier/performance.py":
             patterns.update(("test_desktop_scene.py", "test_performance.py", "test_reactor.py"))
         elif path in {"atelier/scene_actions.py", "atelier/visual_editor.py", "atelier/scene_store.py",
-                      "atelier/motion.py", "atelier/motion_panel.py", "atelier/metrics.py"}:
+                      "atelier/motion.py", "atelier/motion_panel.py", "atelier/metrics.py",
+                      "atelier/metric_picker.py", "atelier/nvidia.py"}:
             patterns.update(("test_desktop_scene.py", "test_motion.py", "test_performance.py",
                              "test_visual_editor.py"))
         elif path in {"atelier/ModelView.qml", "atelier/model_import.py", "atelier/model_viewer.py"}:
@@ -272,7 +273,8 @@ def run(args):
                 required = {"Éditeur.png", "Bibliothèque.png", "Modèles 3D.png",
                             "Export Atelier.png", "Import Atelier.png", "Projet Atelier.png",
                             "Studio 3D.png", "Studio Turbine.png", "Test bureau.png",
-                            "Studio Animation.png", "Studio Exemple.png", "Studio Qualité.png", "Qualité.png"}
+                            "Studio Animation.png", "Studio Exemple.png", "Studio Qualité.png", "Qualité.png",
+                            "Mesures.png"}
                 projects = {"Turbine.atelier", "Orbite.atelier", "Turbine-Studio.atelier",
                             "Ventilateur.atelier", "Exemple.atelier"}
                 if not required.issubset(data["images"]) or not projects.issubset(data["projects"]):

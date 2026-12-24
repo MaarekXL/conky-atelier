@@ -1,7 +1,10 @@
 """Animations, system measurements and their round trip through the Studio."""
 
+import ctypes
 import json
 import math
+import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -14,9 +17,10 @@ from unittest.mock import patch
 import language
 import metrics
 import motion
+import nvidia
 import portable
 import scene_store as store
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtGui import QColor, QImage
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QPushButton
@@ -24,9 +28,19 @@ from scene_actions import Document
 from visual_editor import LIVE_NODE, LIVE_WIDGET, Canvas, Studio
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from metric_picker import MetricPicker
 from model_fixtures import fixtures
 
 META = {"name": "Motion test", "author": "Atelier", "version": "1.0.0", "category": "3D", "description": ""}
+
+
+def gap(first, second):
+    """The largest difference between two pictures. Edges of letters may move by a few levels in 255."""
+    if first.size() != second.size():
+        return 255
+    a, b = (bytes(i.convertToFormat(QImage.Format.Format_RGB32).constBits().asarray(i.width() * i.height() * 4))
+            for i in (first, second))
+    return max(map(abs, map(int.__sub__, a, b)))
 
 
 def scene(kind="Cube"):
@@ -122,6 +136,12 @@ class EngineTests(unittest.TestCase):
             ("animations", {"color": "red"}),
             ("bindings", {"source": "/etc/passwd"}),
             ("bindings", {"source": ["cpu.load"]}),
+            ("bindings", {"source": "cpu.load:"}),
+            ("bindings", {"source": "memory.used:0"}),
+            ("bindings", {"source": "disk.used:" + "a" * 121}),
+            ("bindings", {"source": "disk.used:/a\nb"}),
+            ("bindings", {"source": "system.host"}),
+            ("bindings", {"property": "text"}),
             ("bindings", {"property": "power"}),
             ("bindings", {"in_high": 0}),
             ("bindings", {"out_high": 501}),
@@ -140,9 +160,11 @@ class EngineTests(unittest.TestCase):
                 continue  # these need an asset
             data, uid = scene(kind)
             data["animations"] = [motion.animation(k, uid) for k in motion.presets_for(kind)]
-            data["bindings"] = [motion.binding("net.down", uid, p) for p in motion.properties_for(kind)]
+            data["bindings"] = [motion.binding(source, uid, p) for source in ("net.down:eth0", "system.host")
+                                for p in motion.choices(kind, source)]
+            self.assertEqual(sorted(link["property"] for link in data["bindings"]), sorted(motion.properties_for(kind)))
             store.validate(data)
-            readings = {link["id"]: 512 for link in data["bindings"]}
+            readings = {link["id"]: "debian" if link["property"] == "text" else 512 for link in data["bindings"]}
             motion.Motion().step(data, 0.1, readings)
 
     def test_chart_records_one_column_per_second(self):
@@ -233,6 +255,188 @@ class MetricTests(unittest.TestCase):
                          {"gpu.load": 33, "gpu.temp": 48, "gpu.memory": 25})
 
 
+    def test_elements_of_the_processor_and_of_the_disks(self):
+        def cores(first, second):
+            self.put("proc/stat", f"cpu 0 0 0 0 0 0 0 0\ncpu0 {first} 0 0 100 0 0 0 0\n"
+                                  f"cpu1 {second} 0 0 100 0 0 0 0\nintr 5")
+
+        def disks(sda, nvme):
+            self.put("proc/diskstats", "\n".join(
+                f"8 0 {name} 1 0 {done[0]} 0 1 0 {done[1]} 0 0 {done[2]} 0"
+                for name, done in (("sda", sda), ("nvme0n1", nvme), ("sda1", sda), ("loop0", (9, 9, 9)))))
+
+        for name in ("sda", "nvme0n1"):
+            self.put(f"sys/block/{name}/device/model", name)
+        self.put("sys/block/loop0/size", 0)
+        cores(0, 0)
+        disks((0, 0, 0), (0, 0, 0))
+        names = ("cpu.load:0", "cpu.load:1", "cpu.load:7", "disk.read", "disk.write:sda", "disk.busy",
+                 "disk.busy:sda", "disk.read:../sda", "disk.read:sda1")
+        self.assertEqual(set(self.sampler.sample(names).values()), {None})
+        self.now = 2
+        cores(100, 0)
+        self.put("proc/stat", "cpu 0 0 0 0\ncpu0 100 0 0 200 0 0 0 0\ncpu1 0 0 0 200 0 0 0 0")
+        disks((4096, 8192, 500), (4096, 0, 1000))
+        self.assertEqual(self.sampler.sample(names), {
+            "cpu.load:0": 50, "cpu.load:1": 0, "cpu.load:7": None, "disk.read": 2, "disk.write:sda": 2,
+            "disk.busy": 50, "disk.busy:sda": 25, "disk.read:../sda": None, "disk.read:sda1": None})
+        self.assertEqual(self.sampler.items("cpu.load"), ["0", "1"])
+        self.assertEqual(self.sampler.items("disk.read"), ["nvme0n1", "sda"])
+        self.assertEqual(self.sampler.items("memory.used"), [])
+        self.assertEqual(self.sampler.top("cpu.average"), 2)
+
+    def test_mounted_folders_leave_out_shares_and_images(self):
+        for folder in ("home", "media/Mes photos", "snap/x", "nas"):
+            (self.root / folder).mkdir(parents=True)
+        self.put("proc/self/mounts", "/dev/sda2 / ext4 rw 0 0\n/dev/sda3 /home ext4 rw 0 0\n"
+                 "/dev/sdb1 /media/Mes\\040photos vfat rw 0 0\n/dev/loop1 /snap/x squashfs ro 0 0\n"
+                 "nas:/data /nas nfs rw 0 0\n/dev/sda3 /srv ext4 rw 0 0\ntmpfs /run tmpfs rw 0 0")
+        self.assertEqual(self.sampler.items("disk.used"), ["/", "/home", "/media/Mes photos"])
+        values = self.sampler.sample(("disk.used:/home", "disk.free:/media/Mes photos", "disk.used:/nas",
+                                      "disk.used:/../..", "disk.used:/etc"))
+        self.assertEqual([value is None for value in values.values()], [False, False, True, True, True])
+
+    def test_sensors_keep_their_name_when_folders_are_renumbered(self):
+        def machine(order):
+            for number, (name, files) in zip(order, (
+                    ("nct6775", {"fan1_input": 900, "fan2_input": 1400, "fan2_label": "Boîtier", "in0_input": 1048}),
+                    ("nvme", {"temp1_input": 41000, "temp1_label": "Composite"}),
+                    ("acpitz", {"temp1_input": 255000}))):
+                for file, value in {"name": name, **files}.items():
+                    self.put(f"{base}/hwmon{number}/{file}", value)
+
+        names = ("sensor.temp", "sensor.temp:nvme/Composite", "sensor.fan", "sensor.fan:nct6775/fan1",
+                 "sensor.fan:nct6775/Boîtier", "sensor.volt", "sensor.fan:nct6775/fan9")
+        for base, order in (("sys/class/hwmon", (0, 1, 2)), ("other/sys/class/hwmon", (2, 0, 1))):
+            machine(order)
+            sampler = metrics.Sampler(self.root / base.removesuffix("sys/class/hwmon"))
+            self.assertEqual(list(sampler.sample(names).values()), [41, 41, 1400, 900, 1400, 1.048, None])
+            self.assertEqual(sampler.items("sensor.fan"), ["nct6775/fan1", "nct6775/Boîtier"])
+        self.assertEqual(list(metrics.numbered([("nvme/A", 1), ("nvme/A", 2)])), ["nvme/A", "nvme/A #2"])
+
+    def test_memory_pressure_battery_and_text(self):
+        self.put("proc/meminfo", "MemTotal: 8388608 kB\nBuffers: 1048576 kB\nCached: 2097152 kB\nShmem: 1048576 kB\n"
+                                 "SReclaimable: 0 kB\nSwapTotal: 100 kB\nSwapFree: 75 kB")
+        self.put("proc/pressure/memory", "some avg10=12.50 avg60=0.00 avg300=0.00 total=1\nfull avg10=9.00 total=1")
+        self.put("proc/loadavg", "1.25 0.5 0.4 2/900 77")
+        base = "sys/class/power_supply/BAT0/"
+        for name, value in (("type", "Battery"), ("current_now", 2000000), ("voltage_now", 11000000)):
+            self.put(base + name, value)
+        self.put("etc/os-release", 'NAME=x\nPRETTY_NAME="Debian GNU/Linux 13 (trixie)"')
+        self.put("proc/sys/kernel/hostname", "atelier")
+        self.put("proc/net/route", "h\neth0 00000000 1 0003 0 0 100 00000000")
+        self.put("sys/class/net/eth0/statistics/rx_bytes", 3 << 30)
+        self.put("sys/class/net/lo/statistics/rx_bytes", 1)
+        with patch.object(metrics.Sampler, "address", staticmethod(lambda name: "10.0.0.2 " + name)):
+            values = self.sampler.sample(("memory.cache", "memory.swap", "memory.pressure", "cpu.average",
+                                          "battery.power", "system.name", "system.host", "net.address",
+                                          "net.received", "net.address:../eth0", "system.failed"))
+        self.assertEqual(list(values.values()), [2, 25, 12.5, 1.25, 22, "Debian GNU/Linux 13 (trixie)", "atelier",
+                                                 "10.0.0.2 eth0", 3, None, None])
+        self.assertEqual(self.sampler.items("net.down"), ["eth0"])
+        self.assertEqual(self.sampler.top("memory.free"), 8)
+
+    def test_programs_group_their_processes(self):
+        def process(pid, name, ticks, pages, start=50):
+            fields = ["S", *["0"] * 10, str(ticks), "0", *["0"] * 5, "0", str(start), "0"]
+            fields[11], fields[12], fields[19] = str(ticks), "0", str(start)
+            self.put(f"proc/{pid}/stat", f"{pid} ({name}) " + " ".join(fields))
+            self.put(f"proc/{pid}/statm", f"0 {pages + 5} 5 0 0 0 0")
+            self.put(f"proc/{pid}/comm", name)
+
+        gib = (1 << 30) // 4096
+        self.put("proc/stat", "cpu 0 0 0 1000 0 0 0 0")
+        process(1, "web (1) x", 100, gib)
+        process(2, "web (1) x", 100, gib)
+        process(3, "edit", 100, gib, start=60)
+        names = ("process.cpu", "process.cpu:2", "process.memory", "process.count", "process.cpu:9")
+        with patch.object(language, "current", "en"), patch("os.sysconf", return_value=4096):
+            self.assertEqual(list(self.sampler.sample(names).values()), [None, None, "web (1) x · 2.0 GiB", 3, None])
+            self.put("proc/stat", "cpu 0 0 0 2000 0 0 0 0")
+            process(1, "web (1) x", 200, gib)
+            process(2, "web (1) x", 300, gib)
+            process(3, "edit", 40, gib, start=1500)  # the number was given to a new process
+            self.assertEqual(list(self.sampler.sample(names[:2]).values()), ["web (1) x · 30 %", "edit · 4 %"])
+
+    def test_intel_and_second_card(self):
+        self.put("sys/class/drm/card0/gt/gt0/rc6_residency_ms", 1000)
+        self.put("sys/class/drm/card0/gt/gt0/rps_act_freq_mhz", 900)
+        self.put("sys/class/drm/card0-DP-1/status", "connected")
+        self.put("sys/class/drm/card1/device/gpu_busy_percent", 33)
+        self.put("sys/class/drm/card1/device/hwmon/hwmon4/power1_average", 25000000)
+        names = ("gpu.active", "gpu.freq", "gpu.load", "gpu.load:card0", "gpu.power", "gpu.temp")
+        self.assertIsNone(self.sampler.sample(names)["gpu.active"])
+        self.now = 2
+        self.put("sys/class/drm/card0/gt/gt0/rc6_residency_ms", 2500)
+        self.assertEqual(list(self.sampler.sample(names).values()), [25, 900, 33, None, 25, None])
+        self.assertEqual(self.sampler.items("gpu.load"), ["card0", "card1"])
+
+    def test_nvidia_library(self):
+        """A small library with the functions of NVIDIA. No card is needed."""
+        code = """
+        int nvmlInit_v2(void) { return 0; }
+        int nvmlDeviceGetHandleByIndex_v2(unsigned i, void **h) { *h = (void *)0x1234567890; return i; }
+        static int ok(void *h) { return h == (void *)0x1234567890 ? 0 : 2; }
+        int nvmlDeviceGetUtilizationRates(void *h, unsigned *u) { u[0] = 37; u[1] = 9; return ok(h); }
+        int nvmlDeviceGetMemoryInfo(void *h, unsigned long long *m) { m[0] = 8; m[1] = 6; m[2] = 2; return ok(h); }
+        int nvmlDeviceGetPowerUsage(void *h, unsigned *v) { *v = 45500; return ok(h); }
+        int nvmlDeviceGetTemperature(void *h, unsigned s, unsigned *v) { *v = 61; return ok(h) + s; }
+        int nvmlDeviceGetClockInfo(void *h, unsigned s, unsigned *v) { return 3; }
+        """
+        if not shutil.which("gcc"):
+            library = FakeNvml()
+        else:
+            source, target = self.root / "nvml.c", self.root / "nvml.so"
+            source.write_text(code)
+            subprocess.run(["gcc", "-shared", "-fPIC", "-o", str(target), str(source)], check=True)
+            library = ctypes.CDLL(str(target))
+        state = self.root / "gpus/0000:01:00.0/power/runtime_status"
+        self.put("gpus/0000:01:00.0/power/runtime_status", "active")
+        with patch.multiple(nvidia, _library=None, _handle=None, DEVICES=self.root / "gpus"), \
+                patch("ctypes.CDLL", return_value=library) as opened:
+            self.assertEqual([nvidia.read(key) for key in ("load", "memory", "power", "temp", "")],
+                             [37, 25, 45.5, 61, None])
+            with self.assertRaises(ValueError):
+                nvidia.read("freq")
+            opened.assert_called_once()
+            state.write_text("suspended\n")
+            self.assertIsNone(nvidia.read("load"))
+
+    def test_only_requested_files_are_read_and_only_once(self):
+        self.put("proc/stat", "cpu 1 0 0 1 0 0 0 0\ncpu0 1 0 0 1 0 0 0 0\ncpu1 1 0 0 1 0 0 0 0")
+        self.put("proc/meminfo", "MemTotal: 4 kB\nMemAvailable: 1 kB")
+        opened, original = [], Path.open
+
+        def spy(path, *args, **kwargs):
+            opened.append(str(path.relative_to(self.root)))
+            return original(path, *args, **kwargs)
+
+        with patch.object(Path, "open", spy):
+            self.sampler.sample(("cpu.load", "cpu.load:0", "cpu.load:1"))
+            self.assertEqual(opened, ["proc/stat"])
+            opened.clear()
+            self.sampler.sample(("time.hour",))
+            self.assertEqual(opened, [])
+
+
+class FakeNvml:
+    """The same answers without a compiler."""
+
+    def __getattr__(self, name):
+        def call(*args):
+            if name == "nvmlDeviceGetClockInfo":
+                return 3
+            target = args[-1]._obj if args else None
+            if name == "nvmlDeviceGetUtilizationRates":
+                target.gpu = 37
+            elif name == "nvmlDeviceGetMemoryInfo":
+                target.total, target.used = 8, 2
+            elif target is not None:
+                target.value = {"nvmlDeviceGetPowerUsage": 45500, "nvmlDeviceGetTemperature": 61}.get(name, 1)
+            return 0
+        return call
+
+
 class ProjectTests(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -260,6 +464,17 @@ class ProjectTests(unittest.TestCase):
             # scene.json keeps the exact 1.2.8 layout.
             self.assertFalse(json.loads(files["scene.json"]).keys() & set(store.MOTION))
         self.assertEqual(store.load(moving, store.Assets(self.work))[0], data)
+
+    def test_new_measurements_ask_for_this_version(self):
+        for kind, source, prop, version in (("Cube", "cpu.load", "scale", "1.2.9"), ("Cube", "cpu.load:2", "scale", "1.3.1"),
+                                            ("Cube", "disk.read", "scale", "1.3.1"), ("Text", "system.host", "text", "1.3.1")):
+            data, uid = scene(kind)
+            data["bindings"].append(motion.binding(source, uid, prop))
+            path = self.work / "links.atelier"
+            store.write(path, data, self.assets, self.project, overwrite=True)
+            with self.subTest(source):
+                self.assertEqual(json.loads(self.members(path)["theme.json"])["minAtelier"], version)
+                self.assertEqual(store.load(path, store.Assets(self.work))[0], data)
 
     def test_tampered_links_are_refused(self):
         data, uid = scene()
@@ -339,7 +554,12 @@ class StudioMotionTests(unittest.TestCase):
 
     @staticmethod
     def pick(section, name):
-        next(a for a in section.menu.actions() if a.text() == name).trigger()
+        if section.key == "animations":
+            next(a for a in section.menu.actions() if a.text() == name).trigger()
+            return
+        source = next(s for s in [*metrics.METRICS, *metrics.TEXTS] if metrics.label(s) == name)
+        with patch("motion_panel.choose", return_value=source):
+            section.add.click()
 
     def test_link_from_menus_survives_rename_and_reopen(self):
         v = self.editor
@@ -365,6 +585,87 @@ class StudioMotionTests(unittest.TestCase):
         self.assertEqual(v.canvas.frames, [])
         v.playback.click()
         self.wait(lambda: v.canvas.frames and v.canvas.frames[0].get("rz", 0) > 5)
+        self.assertFalse(self.errors)
+
+    def test_list_searches_opens_elements_and_measures_what_it_shows(self):
+        asked = []
+
+        def sample(_, names):
+            asked.append(set(names))
+            return {name: 12.34 if name.startswith("cpu.load") else None for name in names}
+
+        items = lambda _, source: {"cpu.load": ["0", "1"], "disk.used": ["/", "/home"]}.get(source, [])
+        with patch("metrics.Sampler.sample", sample), patch("metrics.Sampler.items", items):
+            picker = MetricPicker(self.editor, "disk.used:/ailleurs")
+            self.addCleanup(picker.deleteLater)
+            picker.show()
+            self.assertEqual(picker.source, "disk.used:/ailleurs")  # from another computer
+            self.assertNotIn("system.host", picker.rows)
+            row = picker.rows["cpu.load"]
+            self.wait(lambda: row.text(1) == "12.3 %")
+            self.assertEqual(picker.rows["memory.used"].text(1), "Unavailable")
+            self.assertEqual(picker.rows["cpu.load:1"].text(1), "…")
+            picker.search.setText("processor cpu 1")
+            self.wait(lambda: picker.rows["cpu.load:1"].text(1) == "12.3 %")
+            self.wait(lambda: asked[-1] == {"cpu.load", "cpu.load:1"})
+            self.assertEqual(picker.source, "cpu.load:1")  # the first match is ready
+            picker.search.setText("zzz")
+            self.assertFalse(picker.ok.isEnabled())
+            picker.search.setText("PROCESSOR Cpu 1")
+            picker.ok.click()
+            self.assertEqual((picker.result(), picker.source), (1, "cpu.load:1"))
+            self.assertFalse(picker.reader.isRunning() or picker.timer.isActive())
+            empty = MetricPicker(self.editor, text=True)
+            self.addCleanup(empty.deleteLater)
+            self.assertFalse(empty.ok.isEnabled())
+            self.assertIn("system.host", empty.rows)
+            empty.reject()
+
+    def test_gauge_shows_the_unit_of_its_measurement(self):
+        v = self.editor
+        v.add("Gauge")
+        self.pick(v.bindings, "Temperature sensor")
+        self.assertEqual(v.doc.items[0]["text"], " °C")
+        with patch("motion_panel.choose", return_value="memory.used"):
+            v.bindings.fields["source"].click()
+        self.assertEqual(v.doc.items[0]["text"], "%")
+        v.change("text", " degrés")
+        with patch("motion_panel.choose", return_value="sensor.fan"):
+            v.bindings.fields["source"].click()
+        self.assertEqual(v.doc.items[0]["text"], " degrés")
+        v.undo.click()
+        v.undo.click()
+        v.undo.click()
+        self.assertEqual((v.doc.items[0]["text"], v.doc.data["bindings"][0]["source"]), (" °C", "sensor.temp"))
+
+    def test_text_follows_the_computer_and_changes_with_its_source(self):
+        v = self.editor
+        names = {"process.cpu": "blender · 40 %", "cpu.load": 50}
+        with patch("metrics.Sampler.sample", lambda _, asked: {name: names.get(name) for name in asked}):
+            v.add("Text")
+            before = v.canvas.picture()
+            self.pick(v.bindings, "Busiest program")
+            link = v.doc.data["bindings"][0]
+            self.assertEqual((link["property"], link["fallback"]), ("text", None))
+            self.assertFalse(v.bindings.form.isRowVisible(v.bindings.fields["in_low"]))
+            self.wait(lambda: v.canvas.frames == [{"text": "blender · 40 %"}])
+            self.assertEqual(v.canvas.items[0].property("columns"), "blender · 40 %")
+            self.assertEqual(v.bindings.reading.text(), "blender · 40 %")
+            v.simulate.setChecked(True)  # a slider cannot replace a name
+            self.wait(lambda: v.canvas.frames == [{"text": "blender · 40 %"}])
+            v.simulate.setChecked(False)
+            self.assertGreater(gap(v.canvas.grabFramebuffer(), before), 100)
+            self.assertLess(gap(v.canvas.picture(), before), 8)  # a saved image shows no private name
+            with patch("motion_panel.choose", return_value="cpu.load"):
+                v.bindings.fields["source"].click()
+            link = v.doc.data["bindings"][0]
+            self.assertEqual((link["source"], link["property"], link["in_high"]), ("cpu.load", "spin z", 100))
+            with patch("motion_panel.choose", return_value="net.address"):
+                v.bindings.fields["source"].click()
+            self.wait(lambda: v.canvas.frames == [{"missing": True}])
+            with patch("motion_panel.choose", return_value=None):
+                v.bindings.fields["source"].click()
+            self.assertEqual(v.doc.data["bindings"][0]["source"], "net.address")
         self.assertFalse(self.errors)
 
     def test_play_pause_stop_and_simulation_change_the_picture(self):
@@ -402,7 +703,16 @@ class StudioMotionTests(unittest.TestCase):
         v.message = self.errors.append
         v.show()
 
-        def click(text):
+        def click(text, choice=None):
+            def choose():
+                """Search the list, then press its button."""
+                picker = QApplication.activeModalWidget()
+                picker.search.setText(choice)
+                row = next(r for s, r in picker.rows.items() if r.text(0) == choice and not r.isHidden())
+                picker.tree.setCurrentItem(row)
+                picker.ok.click()
+            if choice:
+                QTimer.singleShot(50, choose)
             next(b for b in v.findChildren(QPushButton) if b.text() == text).click()
 
         def menu(text, entry):
@@ -418,13 +728,13 @@ class StudioMotionTests(unittest.TestCase):
         with patch("visual_editor.QFileDialog.getOpenFileName", return_value=(model, "")):
             click("Importer GLB / glTF…")
         fill(sx=0.8, sy=0.8, sz=0.8)
-        menu("+ Liaison système", "Charge du processeur")
+        click("+ Liaison système", choice="Charge du processeur")
         self.assertEqual(v.bindings.fields["property"].currentText(), "Vitesse de rotation Z")
         menu("+ Widget", "Jauge")
         fill(sx=0.6, sy=0.6)
         with patch("visual_editor.QColorDialog.getColor", return_value=QColor("#ffc666")):
             v.color.click()
-        menu("+ Liaison système", "Charge du processeur")
+        click("+ Liaison système", choice="Charge du processeur")
         self.assertEqual(v.bindings.fields["property"].currentText(), "Valeur")
         click("Anneau")
         fill(sx=1.45, sy=1.45, sz=0.3)

@@ -11,6 +11,7 @@ from unittest.mock import patch
 import app
 import language
 import library as lib
+import metric_picker
 import metrics
 import model_import
 import motion
@@ -28,7 +29,7 @@ from project_dialog import ProjectDialog
 from PyQt6.QtCore import QLibraryInfo, QTranslator
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import (QAbstractButton, QAbstractSpinBox, QApplication, QComboBox, QDialog, QLabel, QListWidget, QMenu,
-                             QWidget)
+                             QTreeWidget, QTreeWidgetItemIterator, QWidget)
 
 sys.path.insert(0, str(ROOT / "tools"))
 from model_fixtures import fixtures
@@ -36,8 +37,8 @@ from model_fixtures import fixtures
 SOURCES = Path(language.__file__).resolve().parent
 # Written the same way in both languages, or names.
 SHARED = {"Archive…", "Options", "Placement", "Texture…", "Local", "Position", "Rotation °", "Zoom", "Version",
-          "Description", "Date", "Cube", "Chrome", "Image", "°", "%", "°C", "MHz", "h", "min", "s", ""}
-UNITS = re.compile(r"\d\s?(FPS|KiB|GiB|images/s|Kio|Gio)\b")
+          "Description", "Date", "Cube", "Chrome", "Image", "°", "%", "°C", "MHz", "W", "V", "h", "min", "s", ""}
+UNITS = re.compile(r"\d\s?(FPS|KiB|MiB|GiB|images/s|Kio|Mio|Gio)\b")
 
 
 def sources():
@@ -50,6 +51,7 @@ def sources():
                 found.add(node.args[0].value)
     found.update(store.KINDS, store.FINISHES, performance.QUALITIES, motion.ANIMATIONS)
     found.update(motion_panel.PROPERTY_LABELS.values())
+    found.update(metrics.TEXTS.values(), metric_picker.GROUPS.values())
     for name, unit, _, _ in metrics.METRICS.values():
         found.update((name, unit))
     return found
@@ -126,8 +128,11 @@ class GuideTests(unittest.TestCase):
                     if anchor:
                         self.assertIn(anchor, anchors(target.read_text()))
 
-    def test_release_notes_and_readmes_offer_the_current_package(self):
-        version = portable.VERSION
+    def test_release_notes_and_readmes_offer_the_published_package(self):
+        # Notes are written for a release only. The code can already be ahead.
+        published = {tuple(map(int, path.stem[1:].split("."))) for path in ROOT.glob("releases/v*.md")}
+        version = ".".join(map(str, max(published)))
+        self.assertLessEqual(max(published), tuple(map(int, portable.VERSION.split("."))))
         package = f"conky-atelier_{version}-1_all.deb"
         self.assertTrue((ROOT / "packages" / package).is_file())
         notes = ROOT / f"releases/v{version}.md"
@@ -187,7 +192,7 @@ class GuideTests(unittest.TestCase):
                     cells = entries[kind][1].split("|")
                     self.assertEqual(tuple(re.findall("`(.+?)`", cells[2])), used)
                     self.assertEqual(self.kinds(cells[3]), {k for k in store.KINDS if kind in motion.presets_for(k)})
-                entries = table(links.split("```")[0])
+                entries = table(links.split("1.3.1")[0])
                 self.assertLessEqual({*motion.binding("cpu.load", "", "scale")}, entries.keys())
                 properties = {key: (numbers, line) for keys, numbers, line in rows(links.split("`property` |")[-1])
                               for key in keys if key in motion.PROPERTIES}
@@ -199,6 +204,13 @@ class GuideTests(unittest.TestCase):
                                      {k for k in store.KINDS if key in motion.properties_for(k)}, key)
                 self.assertEqual({key: tuple(entries[key][0]) for key in entries if key in metrics.METRICS},
                                  {key: value[2:] for key, value in metrics.METRICS.items()})
+                texts = {name for name in metrics.TEXTS if f"`{name}`" in links}
+                self.assertEqual(texts, metrics.TEXTS.keys())
+                elements = links[links.index("1.3.1"):]
+                self.assertEqual(set(re.findall(r"`([a-z]+\.[a-z]+)`", elements.split("\n\n")[1])),
+                                 metrics.ITEMS.keys())
+                for example in re.findall(r"`(\w+\.\w+:[^`]+)`", elements):
+                    self.assertTrue(metrics.valid(example), example)
                 scene, bindings = (json.loads(block) for block in re.findall(r"```json\n(.+?)```", links, re.S))
                 store.validate({**scene, "animations": [], "bindings": bindings})
                 for key in model_import.SUPPORTED:
@@ -232,6 +244,11 @@ class WindowTests(DesktopCase):
                 found.update(widget.itemText(i) for i in range(widget.count()))
             if isinstance(widget, QListWidget):
                 found.update(widget.item(i).text() for i in range(widget.count()))
+            if isinstance(widget, QTreeWidget):
+                rows = QTreeWidgetItemIterator(widget)
+                while rows.value():
+                    found.update(rows.value().text(column) for column in range(widget.columnCount()))
+                    rows += 1
             if isinstance(widget, QMenu):
                 found.update(action.text() for action in widget.actions())
         return {text.strip() for text in found if isinstance(text, str)}
@@ -281,6 +298,11 @@ class WindowTests(DesktopCase):
                 data["animations"].append(motion.animation(motion.presets_for(kind)[0], target)),
                 data["bindings"].append(motion.binding("memory.free", target, motion.properties_for(kind)[0]))))
             yield "studio " + kind, editor
+        picker = metric_picker.MetricPicker(editor, text=True)
+        picker.show()
+        QTest.qWait(300)
+        yield "measurements", picker
+        picker.reject()
         details = ProjectDialog(editor)
         details.show()
         yield "export", details
@@ -304,7 +326,7 @@ class WindowTests(DesktopCase):
         for code, others in (("fr", english), ("en", {text: key for key, text in english.items()})):
             own = set(english.values()) if code == "fr" else set(english)
             foreign = {text for text, translated in others.items() if text != translated} - own - set(studio.DESIGNS)
-            units = {"FPS", "KiB", "GiB"} if code == "fr" else {"images/s", "Kio", "Gio"}
+            units = {"FPS", "KiB", "MiB", "GiB"} if code == "fr" else {"images/s", "Kio", "Mio", "Gio"}
             (QApplication.installTranslator if code == "fr" else QApplication.removeTranslator)(buttons)
             with patch.dict("os.environ", LANGUAGE=code), patch.object(language, "current", code):
                 for name, window in self.windows():

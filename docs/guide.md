@@ -1,6 +1,6 @@
 # Conky Atelier guide
 
-This guide covers version 1.3.0. Features marked **1.3** are missing from 1.2.8 and earlier. [Français](guide.fr.md)
+This guide covers version 1.3.1. Features marked **1.3** are missing from 1.2.8 and earlier. [Français](guide.fr.md)
 
 - [Choose and adjust a theme](#choose-and-adjust-a-theme)
 - [Create a scene in Studio 3D](#create-a-scene-in-studio-3d)
@@ -84,18 +84,23 @@ Select an object, then **+ Animation**.
 
 ## Link the scene to your computer · 1.3
 
-Select an object, choose **+ System link**, then a reading.
+Select an object, choose **+ System link**, then a reading. The list shows the live values of your computer. Type a word, such as “disk”, to shorten it.
 
 | Area | Readings |
 |---|---|
-| Processor | Load, temperature, frequency |
-| Memory and system disk | Share used, space available |
-| Battery | Charge, time left, charging or not |
-| Graphics card | Load, temperature, memory. AMD only |
-| Network | Download, upload, Wi-Fi signal |
+| Processor | Load and frequency, overall or per processor, temperature, load average |
+| Memory | Share used, space available, cache, swap |
+| Disks | Space per mounted folder, read, write and activity per disk |
+| Network | Download and upload per interface, total since startup, Wi-Fi signal, local address |
+| Graphics card | Load, temperature, memory, frequency and power, depending on the driver |
+| Battery | Charge, time left, power, charging or not |
+| Sensors | Every temperature, fan and voltage reported by Linux |
+| Programs and system | Busiest programs or largest in memory, failed services, versions |
 | Time | Hour, minute, second, day of the month, uptime |
 
-A reading can control the rotation, angle, position, size, opacity, emission, intensity, color or displayed value.
+A line that opens holds the elements of your computer, such as a disk or a sensor. The line itself covers the whole computer or chooses for you: the hottest sensor, the fastest fan, the interface connected to the internet.
+
+A reading can control the rotation, angle, position, size, opacity, emission, intensity, color or displayed value. A **Text** object can also show a program name, the local address or the system version.
 
 - **Input min.** and **Input max.** set the range of the reading. **Output min.** and **Output max.** give the result at both ends. Swap the outputs to reverse the effect.
 - With the **Color** property, the object keeps its color below the minimum input and takes the **Second color** from the maximum input.
@@ -133,7 +138,9 @@ To share it, choose **Export .atelier**. Enter the author, version and license, 
 
 On the other computer, double-click the file, drop it on the window or use **Import → Atelier project…**. A scene opens in Studio, ready to edit or activate. It uses the readings of that computer.
 
-An animated or linked project needs 1.2.9 or later. A still scene opens from 1.2.8.
+An animated or linked project needs 1.2.9 or later. A still scene opens from 1.2.8. The readings added in 1.3.1 need that version.
+
+The shared project holds the names of the chosen readings and elements, such as a disk or a folder, but not their values. On another computer, a missing element is **Unavailable**: choose another one.
 
 ### 3D models
 
@@ -158,7 +165,7 @@ Models must use glTF 2.0, with triangles and PNG or JPEG textures. Export them w
 | Unsupported required extensions | Export the model again, without compression or application-specific extensions. |
 | Some effects may differ | The model uses glTF effects that Atelier ignores. You can still use it. |
 | A model’s own animations do not move in Studio | This is expected. Add a Studio animation instead. |
-| **Unavailable** next to a reading | Your computer does not provide it. Choose a fallback value or another reading. |
+| **Unavailable** next to a reading | Your computer does not provide it, or its driver keeps it for the administrator. Choose a fallback value or another reading. |
 | The 3D theme could not start | The details follow the message. Try a lighter quality and check your graphics driver. |
 | The scene is slow | Lower the quality, then remove shadows, particles, lights or detailed models. |
 | A scene does not appear after an upgrade | Quit the manager from its tray icon, then start it again. |
