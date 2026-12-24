@@ -10,7 +10,7 @@ from pathlib import Path
 from PyQt6.QtCore import (QLibraryInfo, QProcess, QSize, Qt, QThread, QTimer, QTranslator, pyqtSignal)
 from PyQt6.QtGui import QColor, QIcon, QPainter, QPixmap
 from PyQt6.QtNetwork import QLocalServer, QLocalSocket
-from PyQt6.QtWidgets import (QApplication, QComboBox, QDialog,
+from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog,
     QDialogButtonBox, QFileDialog, QFormLayout, QHBoxLayout, QInputDialog, QLabel, QListWidget,
     QListWidgetItem, QMainWindow, QMenu, QMessageBox, QPushButton, QSplitter,
     QSystemTrayIcon, QToolButton, QVBoxLayout, QWidget)
@@ -89,6 +89,7 @@ class Window(QMainWindow):
         state.setdefault("profiles", {})
         self.displayed = set()
         self.worker = None
+        self.autostart = None
         self.power_timer = QTimer(self, interval=15000)
         self.power_timer.timeout.connect(self.check_power)
         self.configure_power()
@@ -651,6 +652,11 @@ class Window(QMainWindow):
         mode.addItems([tr("Restore the last selection"), tr("Start a fixed selection"), tr("Start without themes")])
         mode.setCurrentIndex(modes.index(self.state["mode"]))
         form.addRow(tr("At sign-in"), mode)
+        start = None
+        if sandbox.ACTIVE:
+            start = QCheckBox(tr("Start Conky Atelier at sign-in"))
+            start.setChecked(self.state.get("autostart", False))
+            form.addRow("", start)
         fixed = QListWidget()
         for uid, theme in self.state["themes"].items():
             item = QListWidgetItem(theme["name"], fixed)
@@ -684,12 +690,33 @@ class Window(QMainWindow):
             self.configure_power()
             self.state["fixed"] = [fixed.item(i).data(ROLE) for i in range(fixed.count())
                                    if fixed.item(i).checkState() == Qt.CheckState.Checked]
+            if start and start.isChecked() != self.state.get("autostart", False):
+                self.state["autostart"] = start.isChecked()  # a new language replaces this window before the answer
+                self.start_at_sign_in(start.isChecked())
             lib.save(self.state)
             if changed:
                 if self.worker and self.worker.isRunning():
                     self.worker.finished.connect(self.language_changed.emit)
                 else:
                     self.language_changed.emit()
+
+    def start_at_sign_in(self, wanted=None):
+        """Inside Flatpak, register the start once. Later changes in the desktop settings are kept."""
+        if not sandbox.ACTIVE or (wanted is None and "autostart" in self.state):
+            return
+        if not self.autostart:
+            from autostart import Autostart
+            self.autostart = Autostart(self)
+            self.autostart.answered.connect(self.sign_in_answered)
+        self.autostart_wanted = wanted is None or wanted
+        self.autostart.request(self.autostart_wanted, tr("Show the theme on the desktop at sign-in."))
+
+    def sign_in_answered(self, enabled):
+        if enabled is not None:
+            self.state["autostart"] = enabled
+            lib.save(self.state)
+        if self.autostart_wanted and not enabled:
+            self.statusBar().showMessage(tr("The desktop did not allow the start at sign-in."), 15000)
 
     def restore(self, session):
         wanted = self.state["active"][:]
@@ -830,6 +857,7 @@ def main():
         window.restore(session)
         if scene:
             window.activate_scene(*scene)
+        window.start_at_sign_in()
     QTimer.singleShot(0, start)
     if session or scene:
         QTimer.singleShot(10000, lambda: None if window.tray.isSystemTrayAvailable() else window.present())

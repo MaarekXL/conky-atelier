@@ -71,7 +71,8 @@ Chaque modèle est une scène modifiable, créée pour Atelier, avec sa miniatur
 - [ ] Vérifier Wayland sur un vrai bureau KDE et sur GNOME.
 - [x] Vérifier Debian, Ubuntu et Linux Mint, puis choisir un format pour les autres distributions. Résultats dans [Compatibilité](compatibilite.md).
 - [x] Construire un Flatpak d’essai et vérifier les mesures et les thèmes. Résultats dans [Compatibilité](compatibilite.md#flatpak).
-- [ ] Rétablir le thème à l’ouverture de session depuis le Flatpak.
+- [x] Rétablir le thème à l’ouverture de session depuis le Flatpak, essayé avec une session simulée.
+- [ ] Confirmer ce retour après une vraie reconnexion, sur Cinnamon, GNOME et KDE.
 - [ ] Essayer le Flatpak sur Ubuntu 24.04 et Linux Mint 22, avec les fichiers ouverts par le portail.
 - [ ] Publier le Flatpak.
 - [x] Accepter les modèles de la communauté, avec contrôle du fichier et licence obligatoire.

@@ -33,22 +33,25 @@ Essai du 24 décembre 2026 sur Debian 13, avec Qt 6.11 et Conky 1.22.1. Rien n�
 ### Fonctionnement
 
 - **Thèmes :** `systemd-run` n’est pas accessible. `atelier/sandbox.py` démarre un petit processus gardien par thème. Il attend la première image, garde le journal et arrête tous les programmes du thème. Le thème reste affiché quand le gestionnaire s’arrête.
+- **Ouverture de session :** au premier lancement, `atelier/autostart.py` demande au portail `Background` du bureau de lancer `conky-atelier --session`. La demande n’est faite qu’une fois. La case **Lancer Conky Atelier à l’ouverture de session** des Préférences permet de changer d’avis. Elle n’existe que dans le Flatpak.
 - **Autorisations :** affichage X11 et Wayland, carte graphique, réseau et zone de notification. L’application ne voit pas vos dossiers et ne peut pas lancer de programme hors du bac à sable.
 
 ### Résultats
 
 - Les capteurs, la batterie, le processeur, la mémoire, le réseau, le Wi-Fi et le disque système donnent les mêmes valeurs que sur le système.
 - Sur un écran virtuel : premier démarrage, activation depuis un second lancement, arrêt et reprise du gestionnaire, scène 2D, scène 3D et thème Conky classique.
+- Ouverture de session simulée avec le vrai portail de Cinnamon et une configuration séparée : le thème revient en 1 seconde, une seule fois. Une entrée retirée par l’utilisateur n’est pas réécrite.
 - Seize suites de tests ont tourné dans le bac à sable. Deux tests y échouent à cause de l’outillage : la détection du plein écran demande `xprop`, absent du Flatpak, et le transfert de projet utilise un dossier de session au chemin trop long. Ce transfert réussit avec le vrai dossier de session.
 - `test_upgrade.py` et `test_harness.py` concernent le paquet Debian et n’ont pas été lancés dans le Flatpak.
 
 ### Limites
 
-- **Le thème ne revient pas à l’ouverture de session.** Il faut passer par le portail `Background`.
+- Si vous retirez l’entrée de démarrage dans les réglages du bureau, la case des Préférences reste cochée. Pour la rétablir, décochez-la, enregistrez, puis cochez-la de nouveau.
+- Le paquet Debian et le Flatpak ne se connaissent pas. Installés ensemble, ils affichent chacun leur thème.
 - Quatre mesures affichent un tiret : nombre de programmes, programmes les plus gourmands en processeur et en mémoire, services en échec. Un Flatpak ne voit pas les programmes de l’ordinateur.
 - Seul le disque système est proposé, pas les autres disques.
 - Un thème Conky importé ne trouve pas les commandes installées sur l’ordinateur.
-- Non essayés : ouverture et enregistrement de fichiers par le portail, Wayland, Ubuntu 24.04, Linux Mint 22, installation sur un vrai bureau.
+- Non essayés : une vraie reconnexion, les portails de GNOME et de KDE, ouverture et enregistrement de fichiers par le portail, Wayland, Ubuntu 24.04, Linux Mint 22, installation sur un vrai bureau.
 
 ## Wayland
 
