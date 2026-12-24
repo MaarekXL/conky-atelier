@@ -4,10 +4,10 @@ Gestionnaire de thèmes Qt 6 et tableau de bord système pour Conky sous Debian 
 
 ## Installation
 
-Téléchargez le [paquet Debian](packages/conky-atelier_1.4.0-1_all.deb), puis exécutez cette commande depuis le dossier de téléchargement.
+Téléchargez le [paquet Debian](packages/conky-atelier_1.5.0-1_all.deb), puis exécutez cette commande depuis le dossier de téléchargement.
 
 ```sh
-sudo apt install ./conky-atelier_1.4.0-1_all.deb
+sudo apt install ./conky-atelier_1.5.0-1_all.deb
 ```
 
 Ouvrez **Conky Atelier** depuis le menu des applications. Le gestionnaire démarre aussi à l’ouverture de session et reste accessible depuis son icône dans le panneau. Au premier lancement, il ajoute six thèmes officiels à la bibliothèque. **Réglages → Langue** permet de choisir le français, l’anglais ou la langue du système.
@@ -20,9 +20,11 @@ Choisissez **Studio 3D** pour modifier la planète de démonstration ou **Fichie
 
 Le [guide](docs/guide.fr.md) explique le Studio pas à pas, donne les raccourcis et aide à résoudre les problèmes courants.
 
-### Nouveau dans la 1.4
+### Nouveau dans les versions 1.4 et 1.5
 
 - Partir d’un des douze modèles 2D et 3D de la **Galerie…**, avec un aperçu en direct. Chacun s’adapte à votre ordinateur.
+- Ajouter à la galerie des modèles d’autres personnes et [partager les vôtres](docs/modeles-communaute.md) (1.5).
+- Afficher les scènes et Reactor sur les bureaux Wayland qui proposent `layer-shell`, comme Sway et labwc (1.5, expérimental).
 
 ### Nouveau dans la 1.3
 

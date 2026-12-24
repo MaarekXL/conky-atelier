@@ -1,6 +1,6 @@
 # Compatibilité des systèmes et de Wayland
 
-Étude du 24 décembre 2026, avec le paquet 1.4.0. Les essais ont eu lieu dans des conteneurs, avec un rendu logiciel et des bureaux virtuels. Aucun n’a eu lieu sur un vrai bureau Ubuntu ou Wayland.
+Étude du 24 décembre 2026, avec les paquets 1.4.0 et 1.5.0. Les essais ont eu lieu dans des conteneurs, avec un rendu logiciel et des bureaux virtuels. Aucun n’a eu lieu sur un vrai bureau Ubuntu ou Wayland.
 
 ## Distributions
 
@@ -11,7 +11,7 @@
 | Ubuntu 24.04 | Installation impossible | Conky 1.19, systemd 255, module QML Qt Quick 3D absent |
 | Linux Mint 22 | Installation impossible | Mêmes paquets qu’Ubuntu 24.04. Déduit de cette base, non essayé |
 
-Le paquet demande Conky 1.22 et systemd 257. Une version d’Ubuntu sans session X11 n’affiche pas encore les scènes correctement sur le bureau, voir Wayland ci-dessous.
+Le paquet demande Conky 1.22 et systemd 257. Pour une session sans X11, voir Wayland ci-dessous.
 
 Pour refaire le contrôle : `ATELIER_IMAGE=ubuntu:26.04 ./packaging/check-deb.sh`.
 
@@ -29,46 +29,30 @@ Le format proposé est Flatpak. Il apporte sa propre version de Qt et de Conky, 
 
 ## Wayland
 
-### Prototype
+La version 1.5.0 affiche les scènes du Studio et Reactor sur les bureaux qui proposent le protocole `layer-shell`. Cette prise en charge est expérimentale.
 
-Une scène de la galerie a été affichée avec le protocole `layer-shell` sous Sway 1.10, au moyen du module `qml6-module-org-kde-layershell` de Debian 13.
+### Fonctionnement
 
-- La scène se place en haut à droite, avec ses marges, sans cadre.
-- Elle reste derrière les fenêtres et n’entre pas dans la mosaïque.
-- Le rendu, les mesures et la taille sont identiques à X11.
+Au démarrage d’un thème, `atelier/wayland.py` demande au bureau la liste de ses protocoles.
 
-Le vrai `Canvas` du Studio convient sans changement. Il suffit de régler sa fenêtre avant de l’afficher :
+- `layer-shell` est présent : la scène s’attache au fond du bureau, avec l’emplacement et les marges choisis. Le module `qml6-module-org-kde-layershell` est nécessaire. Il fait partie des paquets recommandés.
+- Il est absent : la scène garde une fenêtre X11, affichée au moyen de Xwayland. C’est le comportement des versions précédentes.
 
-```qml
-import QtQuick
-import org.kde.layershell as LayerShell
+### Bureaux
 
-QtObject {
-    function pin(win, edges, x, y) {
-        const layer = win.LayerShell.Window
-        layer.layer = LayerShell.Window.LayerBottom
-        layer.anchors = edges
-        layer.exclusionZone = -1
-        layer.keyboardInteractivity = LayerShell.Window.KeyboardInteractivityNone
-        layer.margins.right = x
-        layer.margins.top = y
-    }
-}
-```
-
-### Ce que chaque bureau permet
-
-| Bureau | Solution |
+| Bureau | Résultat |
 |---|---|
-| Sway | Essayé avec le prototype |
-| KDE Plasma, labwc, Hyprland, COSMIC | `layer-shell` annoncé par ces bureaux, non essayé |
-| GNOME | Pas de `layer-shell`. Une extension GNOME Shell est nécessaire pour placer la fenêtre au fond |
-| Weston | Pas de `layer-shell`. Essayé : la scène s’ouvre comme une fenêtre ordinaire, sans plantage |
+| Sway 1.10 | Essayé : coins, centre, marges, scène sous les applications |
+| labwc 0.8 | Essayé : scène affichée en haut à droite |
+| Weston 14 | Sans `layer-shell` et sans Xwayland, la scène s’ouvre comme une fenêtre ordinaire |
+| KDE Plasma | `layer-shell` attendu, non essayé. KWin ne démarre pas dans le conteneur de test |
+| GNOME | Pas de `layer-shell`. Passage par Xwayland, non essayé |
 
-### Travail restant
+`test_wayland.py` lance Sway et Weston sans écran, puis mesure la position de la scène sur une capture. Le contrôle du paquet l’exécute à chaque version.
 
-1. Régler la fenêtre de `scene_player.py` et de `reactor.py` quand la session est sous Wayland, et ajouter le module aux dépendances recommandées.
-2. Lire l’emplacement choisi pour les quatre coins et les marges.
-3. Remplacer la détection du plein écran, qui utilise X11. Sans elle, la scène continue de se dessiner sous une application en plein écran.
-4. Vérifier les thèmes Conky, qui ont leur propre prise en charge de Wayland.
-5. Prévenir l’utilisateur quand le bureau ne permet pas de placer une scène au fond.
+### Limites
+
+- La pause en plein écran fonctionne seulement sous X11. Sous Wayland, la scène continue de se dessiner derrière une application en plein écran.
+- La scène s’affiche sur l’écran choisi par le bureau.
+- Les thèmes Conky classiques utilisent leur propre configuration et passent par Xwayland.
+- Aucun essai n’a eu lieu sur un vrai écran.

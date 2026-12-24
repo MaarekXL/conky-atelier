@@ -16,6 +16,7 @@ from PyQt6.QtQuickWidgets import QQuickWidget
 from PyQt6.QtWidgets import QApplication
 
 import studio
+import wayland
 from performance import FullscreenWatch, frame_rate
 
 HERE = Path(__file__).resolve().parent
@@ -84,7 +85,11 @@ def desktop_window(view):
 
 def place(view, app):
     anchor, dx, dy = json.loads(os.getenv("CONKY_ATELIER_PLACEMENT", '["top_right", 32, 32]'))
-    view.move(*position(app.primaryScreen().availableGeometry(), view.width(), view.height(), anchor, dx, dy))
+    area = app.primaryScreen().availableGeometry()
+    if app.platformName() == "wayland":
+        wayland.pin(view, area, anchor, dx, dy)
+        return
+    view.move(*position(area, view.width(), view.height(), anchor, dx, dy))
 
 
 def rendered(view):
@@ -218,6 +223,8 @@ class Reactor(QQuickWidget):
 
 
 def main():
+    if not os.getenv("CONKY_ATELIER_PREVIEW"):
+        wayland.choose()
     app = QApplication(sys.argv)
     settings = json.loads(os.environ["CONKY_ATELIER_REACTOR"])
     preview = os.getenv("CONKY_ATELIER_PREVIEW")

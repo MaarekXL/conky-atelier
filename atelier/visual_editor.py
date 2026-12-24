@@ -88,7 +88,7 @@ QPushButton#swatch:checked {background:#23363b; border:2px solid #b4edaf;}
 QPushButton:checked, QPushButton#primary {background:#b4edaf; border-color:#b4edaf; color:#132e27;}
 QPushButton#primary {font-weight:600;}
 QPushButton:disabled {color:#667c80; background:#1b292e;}
-QListWidget, QTreeWidget, QComboBox QAbstractItemView {background:#101d22; border:1px solid #2b4046; border-radius:6px; outline:0;}
+QListWidget, QTreeWidget, QPlainTextEdit, QComboBox QAbstractItemView {background:#101d22; border:1px solid #2b4046; border-radius:6px; outline:0;}
 QListWidget::item {padding:6px 3px; border-radius:4px;}
 QTreeWidget::item {padding:4px 3px;}
 QHeaderView::section {background:#162328; color:#a1b6ba; border:0; padding:5px;}
@@ -846,7 +846,8 @@ class Studio(QMainWindow):
             return
         window = Gallery(self, Canvas())
         if self.ask(window):
-            self.receive(window, window.temp, window.assets, tr(window.name), templates.TEMPLATES[window.name])
+            self.receive(window, window.temp, window.assets, window.heading.text(),
+                         templates.TEMPLATES.get(window.name), window.project)
 
     @staticmethod
     def ask(window):
@@ -855,9 +856,9 @@ class Studio(QMainWindow):
         window.deleteLater()
         return done
 
-    def receive(self, window, temp, assets, name, origin=None):
+    def receive(self, window, temp, assets, name, origin=None, project=None):
         activate = window.activate
-        self.switch(window.scene, temp, assets)
+        self.switch(window.scene, temp, assets, project)
         self.origin = origin
         self.source = Path(name)
         self.saved = store.empty()  # a new dashboard is not saved yet

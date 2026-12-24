@@ -18,8 +18,8 @@ PYTHON = "/usr/bin/python3"
 INSTALLED = Path("/usr/share/conky-atelier")
 PLAN = ROOT / "docs/plan-1.3.md"
 # What a package must prove before a release. A missing suite is a failed check.
-DOMAINS = {"Import": ("test_models", "test_regressions"),
-           "Rendu": ("test_reactor", "test_performance", "test_desktop_scene"),
+DOMAINS = {"Import": ("test_models", "test_regressions", "test_community"),
+           "Rendu": ("test_reactor", "test_performance", "test_desktop_scene", "test_wayland"),
            "Sauvegarde": ("test_portable", "test_visual_editor", "test_motion"),
            "Compatibilité": ("test_upgrade", "test_transfer")}
 XVFB = ["xvfb-run", "-a", "-s", "-screen 0 1280x1024x24 -nolisten tcp"]
@@ -56,18 +56,21 @@ def select(files):
     for path in files or []:
         if path in {"atelier/Reactor.qml", "atelier/plasma.vert", "atelier/plasma.frag",
                     "atelier/reactor.py"}:
-            patterns.update(("test_performance.py", "test_reactor.py"))
+            patterns.update(("test_performance.py", "test_reactor.py", "test_wayland.py"))
+        elif path in {"atelier/wayland.py", "atelier/Layer.qml"}:
+            patterns.add("test_wayland.py")
         elif path == "atelier/Studio.qml":
             patterns.update(("test_dashboard.py", "test_performance.py", "test_visual_editor.py"))
         elif path == "atelier/scene_player.py":
-            patterns.add("test_desktop_scene.py")
+            patterns.update(("test_desktop_scene.py", "test_wayland.py"))
         elif path == "atelier/performance.py":
             patterns.update(("test_desktop_scene.py", "test_performance.py", "test_reactor.py"))
         elif path in {"atelier/scene_actions.py", "atelier/visual_editor.py", "atelier/scene_store.py",
                       "atelier/motion.py", "atelier/motion_panel.py", "atelier/metrics.py",
                       "atelier/metric_picker.py", "atelier/nvidia.py", "atelier/blocks.py", "atelier/assistant.py",
-                      "atelier/templates.py", "atelier/gallery.py", "atelier/forms.py"}:
-            patterns.update(("test_dashboard.py", "test_desktop_scene.py", "test_gallery.py", "test_motion.py", "test_performance.py",
+                      "atelier/templates.py", "atelier/gallery.py", "atelier/forms.py", "atelier/community.py"}:
+            patterns.update(("test_community.py", "test_dashboard.py", "test_desktop_scene.py", "test_gallery.py",
+                             "test_motion.py", "test_performance.py",
                              "test_visual_editor.py"))
         elif path in {"atelier/ModelView.qml", "atelier/model_import.py", "atelier/model_viewer.py"}:
             patterns.update(("test_models.py", "test_portable.py", "test_visual_editor.py"))
@@ -162,6 +165,8 @@ def environment(home, app):
         folder = home / name
         folder.mkdir(mode=0o700)
         env[name] = str(folder)
+    if os.environ.get("ATELIER_WAYLAND"):
+        env["ATELIER_WAYLAND"] = "1"  # the Wayland desktops must be tested
     return env
 
 

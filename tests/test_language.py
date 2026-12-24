@@ -113,7 +113,8 @@ class GuideTests(unittest.TestCase):
                     self.assertEqual(found - known, set())
 
     def test_both_languages_cover_the_same_ground(self):
-        for pair in (("guide.fr.md", "guide.md"), ("tutoriel-ventilateur.md", "fan-tutorial.md")):
+        for pair in (("guide.fr.md", "guide.md"), ("tutoriel-ventilateur.md", "fan-tutorial.md"),
+                     ("modeles-communaute.md", "community-models.md")):
             texts = [(ROOT / "docs" / name).read_text() for name in pair]
             for mark in ("\n## ", "\n### ", "\n| ", "\n- ", "\n1. "):
                 with self.subTest(pair=pair, mark=mark):
