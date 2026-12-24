@@ -10,13 +10,13 @@ from pathlib import Path
 
 import language
 import library
+import metrics
 import model_import
 import performance
 import portable
 import scene_store as store
 import studio
 from language import tr
-from metrics import Sampler
 from motion import Motion
 from motion_panel import Animations, Bindings
 from project_dialog import ProjectDialog
@@ -80,9 +80,11 @@ QPushButton:hover, QComboBox:hover {background:#314b4e; border-color:#55877e;}
 QPushButton:checked, QPushButton#primary {background:#b4edaf; border-color:#b4edaf; color:#132e27;}
 QPushButton#primary {font-weight:600;}
 QPushButton:disabled {color:#667c80; background:#1b292e;}
-QListWidget, QComboBox QAbstractItemView {background:#101d22; border:1px solid #2b4046; border-radius:6px; outline:0;}
+QListWidget, QTreeWidget, QComboBox QAbstractItemView {background:#101d22; border:1px solid #2b4046; border-radius:6px; outline:0;}
 QListWidget::item {padding:6px 3px; border-radius:4px;}
-QListWidget::item:selected, QMenu::item:selected {background:#315654; color:#e0fff3;}
+QTreeWidget::item {padding:4px 3px;}
+QHeaderView::section {background:#162328; color:#a1b6ba; border:0; padding:5px;}
+QListWidget::item:selected, QTreeWidget::item:selected, QMenu::item:selected {background:#315654; color:#e0fff3;}
 QCheckBox {spacing:6px;}
 QScrollArea {border:0;}
 QScrollBar:vertical {width:8px; background:#162328;}
@@ -160,15 +162,17 @@ class Measure(QThread):
 
     def __init__(self, parent):
         super().__init__(parent)
-        self.sampler = Sampler()
+        self.sampler = metrics.Sampler()
         self.names = ()
-        self.primed = False
+        self.primed = set()
 
     def run(self):
         unplugged = studio.power_source() == "battery"
-        if self.names and not self.primed:
-            self.sampler.prime()
-            self.primed = True
+        # A new counter needs two readings. The others answer at once.
+        fresh = {name for name in self.names if metrics.split(name)[0] in metrics.COUNTERS} - self.primed
+        if fresh:
+            self.sampler.prime(fresh)
+            self.primed |= fresh
             self.msleep(350)
         self.done.emit(self.sampler.sample(self.names), unplugged)
 
@@ -307,7 +311,8 @@ class Canvas(QQuickWidget):
         if self.simulated is None:
             return self.readings
         return {
-            link["id"]: link["in_low"] + self.simulated * (link["in_high"] - link["in_low"])
+            link["id"]: self.readings.get(link["id"]) if link["property"] == "text"
+            else link["in_low"] + self.simulated * (link["in_high"] - link["in_low"])
             for link in self.scene["bindings"]
         }
 

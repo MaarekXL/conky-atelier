@@ -90,6 +90,22 @@ class ProjectTests(unittest.TestCase):
         self.assertIn("Unsupported .atelier version", result.stderr)
 
 
+    def test_1_3_0_opens_its_links_and_refuses_the_new_measurements(self):
+        import earlier_project
+
+        earlier_project.main("scene", self.path, *self.sources)
+        scene, project, _ = store.load(self.path, self.assets)
+        target = scene["objects"][0]["id"]
+        scene["bindings"] = [motion.binding("cpu.load", target, "scale")]
+        store.write(self.path, scene, self.assets, project, overwrite=True)
+        self.assertEqual(self.earlier("1.3.0", "open")["bindings"], scene["bindings"])
+        scene["bindings"].append(motion.binding("cpu.load:0", target, "opacity"))
+        store.write(self.path, scene, self.assets, project, overwrite=True)
+        result = run(self.work / "1.3.0/usr/share/conky-atelier", "earlier_project.py", "open", self.path)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Unsupported .atelier version", result.stderr)
+
+
 class UpgradeTests(DesktopCase):
     def setUp(self):
         super().setUp()
@@ -111,7 +127,7 @@ class UpgradeTests(DesktopCase):
         code = unpack(version, self.work)
         result = run(code, "earlier_desktop.py", folder, archive)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertFalse((code / "scene_player.py").exists())
+        self.assertFalse((code / "metric_picker.py").exists())
         return json.loads(lib.STATE.read_text())
 
     @staticmethod
@@ -129,6 +145,9 @@ class UpgradeTests(DesktopCase):
 
     def test_upgrade_from_1_2_8_keeps_settings_and_replaces_themes(self):
         self.upgrade("1.2.8")
+
+    def test_upgrade_from_1_3_0_keeps_settings_and_replaces_themes(self):
+        self.upgrade("1.3.0")
 
     def upgrade(self, version):
         saved, files, running = self.earlier(version), self.files(), self.processes()

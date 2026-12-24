@@ -132,6 +132,7 @@ class DesktopSceneTests(DesktopCase):
         self.assertEqual(performance.selected(self.state["themes"][uid]), "Economy")
         pid = (self.work / "units" / lib.unit(uid, 0)).with_suffix(".pid").read_text()
         self.assertIn(b"CONKY_ATELIER_QUALITY=Economy\0", Path(f"/proc/{pid}/environ").read_bytes())
+        self.assertIn(b"CONKY_ATELIER_LANGUAGE=en\0", Path(f"/proc/{pid}/environ").read_bytes())
         self.assertGreater(lib.frame_cost(uid), 0)
         self.assertIsNone(lib.frame_cost("0" * 32))
         editor.chosen = None

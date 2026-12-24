@@ -4,10 +4,10 @@ Gestionnaire de thèmes Qt 6 et tableau de bord système pour Conky sous Debian 
 
 ## Installation
 
-Téléchargez le [paquet Debian](packages/conky-atelier_1.3.0-1_all.deb), puis exécutez cette commande depuis le dossier de téléchargement.
+Téléchargez le [paquet Debian](packages/conky-atelier_1.3.1-1_all.deb), puis exécutez cette commande depuis le dossier de téléchargement.
 
 ```sh
-sudo apt install ./conky-atelier_1.3.0-1_all.deb
+sudo apt install ./conky-atelier_1.3.1-1_all.deb
 ```
 
 Ouvrez **Conky Atelier** depuis le menu des applications. Le gestionnaire démarre aussi à l’ouverture de session et reste accessible depuis son icône dans le panneau. Au premier lancement, il ajoute six thèmes officiels à la bibliothèque. **Réglages → Langue** permet de choisir le français, l’anglais ou la langue du système.
@@ -20,10 +20,11 @@ Choisissez **Studio 3D** pour modifier la planète de démonstration ou **Fichie
 
 Le [guide](docs/guide.fr.md) explique le Studio pas à pas, donne les raccourcis et aide à résoudre les problèmes courants.
 
-### Nouveau dans la 1.3.0
+### Nouveau dans la 1.3
 
 - Animer les objets, sans programmer.
-- Relier une vitesse, une couleur, une taille ou une jauge au processeur, à la mémoire, à la batterie, au réseau ou à l’heure.
+- Relier une vitesse, une couleur, une taille ou une jauge au processeur, à la mémoire, aux disques, aux sondes, à la batterie, au réseau ou à l’heure.
+- Suivre un seul élément, comme un disque ou un ventilateur, dans une liste avec recherche et valeurs en direct (1.3.1).
 - Activer une scène du Studio comme thème du bureau et choisir sa qualité.
 - Partir de l’exemple du ventilateur et suivre son [tutoriel](docs/tutoriel-ventilateur.md).
 

@@ -1,34 +1,127 @@
-"""Local Linux measurements for scene bindings. Reads /proc and /sys, runs no command."""
+"""Local Linux measurements for scene bindings. Reads /proc and /sys, runs no command.
 
+A source is a measurement such as cpu.load, or one element of it such as cpu.load:3."""
+
+import fcntl
 import os
+import re
+import socket
+import struct
 import time
 from pathlib import Path
 
+import nvidia
+from language import decimal, tr
+
 GIB = 1 << 30
+MIB = 1 << 20
 # Label, unit, default input range.
 METRICS = {
     "cpu.load": ("Processor load", "%", 0, 100),
     "cpu.temp": ("Processor temperature", "°C", 30, 95),
     "cpu.freq": ("Processor frequency", "MHz", 400, 5000),
+    "cpu.average": ("Load average, 1 min", "", 0, 8),
+    "cpu.pressure": ("Processor waiting time", "%", 0, 100),
     "memory.used": ("Memory used", "%", 0, 100),
     "memory.free": ("Memory available", "GiB", 0, 16),
+    "memory.cache": ("File cache", "GiB", 0, 16),
+    "memory.swap": ("Swap used", "%", 0, 100),
+    "memory.pressure": ("Memory waiting time", "%", 0, 100),
     "battery.charge": ("Battery charge", "%", 0, 100),
     "battery.time": ("Battery time left", "h", 0, 10),
     "battery.charging": ("Battery charging (0 or 1)", "", 0, 1),
+    "battery.power": ("Battery power", "W", 0, 60),
     "gpu.load": ("Graphics load", "%", 0, 100),
+    "gpu.active": ("Graphics awake time", "%", 0, 100),
     "gpu.temp": ("Graphics temperature", "°C", 30, 95),
     "gpu.memory": ("Graphics memory used", "%", 0, 100),
+    "gpu.freq": ("Graphics frequency", "MHz", 0, 2500),
+    "gpu.power": ("Graphics power", "W", 0, 200),
     "disk.used": ("System disk used", "%", 0, 100),
     "disk.free": ("System disk available", "GiB", 0, 500),
+    "disk.read": ("Disk read", "MiB/s", 0, 200),
+    "disk.write": ("Disk write", "MiB/s", 0, 200),
+    "disk.busy": ("Disk activity", "%", 0, 100),
+    "disk.pressure": ("Disk waiting time", "%", 0, 100),
     "net.down": ("Network download", "KiB/s", 0, 2048),
     "net.up": ("Network upload", "KiB/s", 0, 2048),
+    "net.received": ("Received since startup", "GiB", 0, 50),
+    "net.sent": ("Sent since startup", "GiB", 0, 50),
     "wifi.signal": ("Wi-Fi signal", "%", 0, 100),
+    "sensor.temp": ("Temperature sensor", "°C", 20, 100),
+    "sensor.fan": ("Fan speed", "rpm", 0, 5000),
+    "sensor.volt": ("Voltage", "V", 0, 20),
     "time.hour": ("Hour (12 h dial)", "h", 0, 12),
     "time.minute": ("Minute", "min", 0, 60),
     "time.second": ("Second", "s", 0, 60),
     "time.day": ("Day of the month", "", 1, 31),
-    "uptime": ("Uptime", "h", 0, 24),
+    "uptime": ("Uptime", "h", 0, 720),
+    "process.count": ("Running processes", "", 0, 500),
+    "system.failed": ("Failed services", "", 0, 5),
 }
+# Readings shown as text, for the Text object only.
+TEXTS = {
+    "process.cpu": "Busiest program",
+    "process.memory": "Largest program",
+    "net.address": "Local address",
+    "system.host": "Computer name",
+    "system.name": "System version",
+    "system.kernel": "Kernel version",
+}
+# Measurements that can follow one element. Without an element, Atelier chooses or adds them up.
+ITEMS = {
+    **dict.fromkeys(("cpu.load", "cpu.freq"), "core"),
+    **dict.fromkeys(("disk.used", "disk.free"), "mount"),
+    **dict.fromkeys(("disk.read", "disk.write", "disk.busy"), "disk"),
+    **dict.fromkeys(("net.down", "net.up", "net.received", "net.sent", "net.address"), "interface"),
+    **dict.fromkeys(("gpu.load", "gpu.active", "gpu.temp", "gpu.memory", "gpu.freq", "gpu.power"), "card"),
+    **dict.fromkeys(("process.cpu", "process.memory"), "rank"),
+    "sensor.temp": "temp", "sensor.fan": "fan", "sensor.volt": "in",
+}
+# Sources of the first animated projects. Any other one needs a newer Atelier.
+FIRST = {"cpu.load", "cpu.temp", "cpu.freq", "memory.used", "memory.free", "battery.charge", "battery.time",
+         "battery.charging", "gpu.load", "gpu.temp", "gpu.memory", "disk.used", "disk.free", "net.down", "net.up",
+         "wifi.signal", "time.hour", "time.minute", "time.second", "time.day", "uptime"}
+# Measured as a difference: the first reading gives no value.
+COUNTERS = {"cpu.load", "gpu.active", "disk.read", "disk.write", "disk.busy", "net.down", "net.up", "process.cpu"}
+RANKS = 5
+SCALES = {"temp": 1000, "fan": 1, "in": 1000}
+
+
+def split(source):
+    name, _, item = source.partition(":")
+    return name, item
+
+
+def valid(source):
+    """A known measurement, with a printable element name where one is accepted."""
+    if not isinstance(source, str):
+        return False
+    name, colon, item = source.partition(":")
+    return (name in METRICS or name in TEXTS) and (
+        not colon or name in ITEMS and 0 < len(item) <= 120 and item.isprintable())
+
+
+def is_text(source):
+    return split(source)[0] in TEXTS
+
+
+def unit(source):
+    return "" if is_text(source) else METRICS[split(source)[0]][1]
+
+
+def item_label(source):
+    name, item = split(source)
+    return {"core": "CPU " + item, "rank": "#" + item}.get(ITEMS.get(name), item.replace("/", " · ", 1)
+                                                        if name.startswith("sensor.") else item)
+
+
+def label(source):
+    name, item = split(source)
+    title = tr(TEXTS[name] if name in TEXTS else METRICS[name][0])
+    if name in ("disk.used", "disk.free") and item:
+        title = tr("Disk used" if name == "disk.used" else "Disk available")
+    return title + " · " + item_label(source) if item else title
 
 
 def read(path):
@@ -43,40 +136,123 @@ def percent(part, whole):
     return max(0.0, min(100.0, 100 * part / whole))
 
 
+def clean(text):
+    return "".join(c for c in text if c.isprintable())[:80]
+
+
+def numbered(pairs):
+    """Unique names, in order: nvme, nvme #2."""
+    found = {}
+    for name, value in pairs:
+        unique, n = name, 1
+        while unique in found:
+            n += 1
+            unique = f"{name} #{n}"
+        found[unique] = value
+    return found
+
+
 class Sampler:
     """Sample only the requested measurements. None means the sensor is unavailable."""
 
     def __init__(self, root=Path("/"), clock=time.monotonic, now=time.localtime):
         self.root = Path(root)
         self.clock, self.now = clock, now
-        self.cpu = self.net = None
+        self.ticks, self.rates, self.usage = {}, {}, None
+        self.pass_ = None
+        self.sensors_seen = {}
 
     def sample(self, names):
+        self.pass_ = {}
         values = {}
-        for name in names:
+        for source in names:
+            name, item = split(source)
             method = getattr(self, name.replace(".", "_"))
             try:
-                values[name] = method()
+                values[source] = method(item) if item else method()
             except (OSError, ValueError, IndexError, KeyError, ZeroDivisionError):
-                values[name] = None
+                values[source] = None
+        self.pass_ = None
         return values
 
-    def prime(self):
+    def prime(self, names=("cpu.load", "net.down", "net.up")):
         """Take the first reading of the counters measured as a difference."""
-        self.sample(("cpu.load", "net.down"))
+        self.sample(names)
+
+    def once(self, key, function):
+        """Share one reading between the measurements of a sampling pass."""
+        if self.pass_ is None:
+            return function()
+        if key not in self.pass_:
+            self.pass_[key] = function()
+        return self.pass_[key]
+
+    def rate(self, key, value):
+        """Increase per second since the previous pass."""
+        now, last = self.clock(), self.rates.get(key)
+        if last and now - last[0] < 0.2:
+            return last[2]
+        speed = max(0, value - last[1]) / (now - last[0]) if last else None
+        self.rates[key] = now, value, speed
+        return speed
+
+    def items(self, source):
+        """Elements of this computer for a measurement."""
+        kind = ITEMS.get(split(source)[0])
+        try:
+            if kind == "core":
+                return sorted((name[3:] for name in self.stat() if name != "cpu"), key=int)
+            if kind == "mount":
+                return list(self.mounts())
+            if kind == "disk":
+                return sorted(self.disks())
+            if kind == "interface":
+                return self.interfaces()
+            if kind == "card":
+                return list(self.cards())
+            if kind == "rank":
+                return [str(n + 1) for n in range(RANKS)]
+            return list(self.sensors(kind)) if kind else []
+        except (OSError, ValueError, IndexError):
+            return []
+
+    def top(self, source):
+        """Largest value this computer can reach, when it is known."""
+        name, item = split(source)
+        try:
+            if name in ("memory.free", "memory.cache"):
+                return max(1, round(self.meminfo()["MemTotal"] / GIB))
+            if name == "disk.free":
+                info = os.statvfs(self.mount(item))
+                return max(1, round(info.f_blocks * info.f_frsize / GIB))
+            if name == "cpu.average":
+                return len(self.stat()) - 1
+        except (OSError, ValueError, IndexError, KeyError):
+            pass
+        return None
 
     # Processor
 
-    def cpu_load(self):
+    def stat(self):
+        rows = {}
         with (self.root / "proc/stat").open() as stream:
-            fields = [int(x) for x in stream.readline().split()[1:9]]
-        last, self.cpu = self.cpu, (sum(fields), fields[3] + fields[4], None)
-        if last is None:
-            return None
-        total = self.cpu[0] - last[0]
-        # Two reads within the same kernel tick keep the previous measurement.
-        load = percent(total - (self.cpu[1] - last[1]), total) if total > 0 else last[2]
-        self.cpu = (*self.cpu[:2], load)
+            for row in stream:
+                if not row.startswith("cpu"):
+                    break
+                name, *fields = row.split()
+                rows[name] = [int(x) for x in fields[:8]]
+        return rows
+
+    def cpu_load(self, core=""):
+        name = "cpu" + core
+        fields = self.once("stat", self.stat)[name]
+        last, now = self.ticks.get(name), (sum(fields), fields[3] + fields[4])
+        load = None
+        if last:
+            total = now[0] - last[0]
+            # Two reads within the same kernel tick keep the previous measurement.
+            load = percent(total - (now[1] - last[1]), total) if total > 0 else last[2]
+        self.ticks[name] = (*now, load)
         return load
 
     def cpu_temp(self):
@@ -105,31 +281,112 @@ class Sampler:
         ranks = [entry for entry in ranks if -40 <= entry[1] <= 150]
         return max(ranks)[1] if ranks else None
 
-    def cpu_freq(self):
-        cores = list((self.root / "sys/devices/system/cpu").glob("cpu[0-9]*/cpufreq/scaling_cur_freq"))
+    def cpu_freq(self, core=""):
+        base = self.root / "sys/devices/system/cpu"
+        if core:
+            if core not in self.items("cpu.freq"):
+                raise KeyError(core)
+            return number(base / f"cpu{core}/cpufreq/scaling_cur_freq") / 1000
+        cores = list(base.glob("cpu[0-9]*/cpufreq/scaling_cur_freq"))
         return sum(map(number, cores)) / len(cores) / 1000
 
-    # Memory and disk
+    def cpu_average(self):
+        return float(read(self.root / "proc/loadavg").split()[0])
+
+    def pressure(self, name):
+        """Share of the last ten seconds during which at least one program waited."""
+        head = read(self.root / "proc/pressure" / name).split()
+        return float(head[1].removeprefix("avg10="))
+
+    def cpu_pressure(self):
+        return self.pressure("cpu")
+
+    # Memory
 
     def meminfo(self):
         rows = read(self.root / "proc/meminfo").splitlines()
         return {row.split(":")[0]: int(row.split()[1]) * 1024 for row in rows}
 
+    def memory(self):
+        return self.once("memory", self.meminfo)
+
     def memory_used(self):
-        info = self.meminfo()
+        info = self.memory()
         return percent(info["MemTotal"] - info["MemAvailable"], info["MemTotal"])
 
     def memory_free(self):
-        return self.meminfo()["MemAvailable"] / GIB
+        return self.memory()["MemAvailable"] / GIB
 
-    def disk_used(self):
-        info = os.statvfs(self.root)
+    def memory_cache(self):
+        info = self.memory()
+        return (info["Cached"] + info["Buffers"] + info["SReclaimable"] - info["Shmem"]) / GIB
+
+    def memory_swap(self):
+        info = self.memory()
+        return percent(info["SwapTotal"] - info["SwapFree"], info["SwapTotal"])
+
+    def memory_pressure(self):
+        return self.pressure("memory")
+
+    # Disks. A name from a shared project is only looked up in these lists, never opened as a path.
+
+    def mounts(self):
+        """Folders of the local disks. A network share could block the measurements."""
+        found = {}
+        for row in read(self.root / "proc/self/mounts").splitlines():
+            device, folder, kind = row.split()[:3]
+            if (not device.startswith("/dev/") and kind != "zfs") or kind == "squashfs" or device in found.values():
+                continue
+            folder = re.sub(r"\\([0-7]{3})", lambda code: chr(int(code[1], 8)), folder)
+            if folder.isprintable() and (self.root / folder.lstrip("/")).is_dir():
+                found[folder] = device
+        return found
+
+    def mount(self, item):
+        if not item:
+            return self.root
+        if item not in self.once("mounts", self.mounts):
+            raise KeyError(item)
+        return self.root / item.lstrip("/")
+
+    def disk_used(self, item=""):
+        info = os.statvfs(self.mount(item))
         used = info.f_blocks - info.f_bfree
         return percent(used, used + info.f_bavail)
 
-    def disk_free(self):
-        info = os.statvfs(self.root)
+    def disk_free(self, item=""):
+        info = os.statvfs(self.mount(item))
         return info.f_bavail * info.f_frsize / GIB
+
+    def disks(self):
+        """Bytes read, bytes written and busy milliseconds of each physical disk."""
+        found = {}
+        for row in read(self.root / "proc/diskstats").splitlines():
+            cells = row.split()
+            if (self.root / "sys/block" / cells[2] / "device").exists():
+                found[cells[2]] = int(cells[5]) * 512, int(cells[9]) * 512, int(cells[12])
+        return found
+
+    def disk(self, item, column):
+        disks = self.once("disks", self.disks)
+        names = [item] if item else list(disks)
+        speeds = [self.rate((name, column), disks[name][column]) for name in names]
+        return None if not speeds or None in speeds else speeds
+
+    def disk_read(self, item=""):
+        speeds = self.disk(item, 0)
+        return speeds and sum(speeds) / MIB
+
+    def disk_write(self, item=""):
+        speeds = self.disk(item, 1)
+        return speeds and sum(speeds) / MIB
+
+    def disk_busy(self, item=""):
+        speeds = self.disk(item, 2)
+        return speeds and percent(max(speeds), 1000)
+
+    def disk_pressure(self):
+        return self.pressure("io")
 
     # Battery. Mice and headsets declare the Device scope.
 
@@ -160,24 +417,76 @@ class Sampler:
                 return number(folder / stock) / abs(number(folder / flow))
         return None
 
-    # Graphics. The kernel exposes these files for amdgpu only.
+    def battery_power(self):
+        folder = self.battery()
+        if (folder / "power_now").exists():
+            return abs(number(folder / "power_now")) / 1e6
+        return abs(number(folder / "current_now") * number(folder / "voltage_now")) / 1e12
 
-    def gpu(self):
-        for busy in sorted((self.root / "sys/class/drm").glob("card[0-9]*/device/gpu_busy_percent")):
-            return busy.parent
+    # Graphics. The kernel files depend on the driver. NVIDIA has its own library.
+
+    def cards(self):
+        found = []
+        for card in sorted((self.root / "sys/class/drm").glob("card[0-9]*")):
+            if "-" not in card.name:
+                driver = card / "device/driver"
+                found.append((driver.resolve().name if driver.exists() else card.name, card))
+        cards = numbered((name, card) for name, card in found if not name.startswith("nvidia"))
+        if self.root == Path("/") and nvidia.present():
+            cards["nvidia"] = None
+        return cards
+
+    def graphics(self, item, key, function=None):
+        """First answer among the cards, or the answer of the chosen one."""
+        cards = self.once("cards", self.cards)
+        for name in [item] if item else cards:
+            card = cards[name]
+            try:
+                value = nvidia.read(key) if card is None else function(card) if function else None
+            except (OSError, ValueError, IndexError, ZeroDivisionError):
+                continue
+            if value is not None:
+                return value
+        return None
+
+    @staticmethod
+    def first(folder, *patterns):
+        for pattern in patterns:
+            for path in sorted(folder.glob(pattern)):
+                return number(path)
         raise ValueError("no graphics sensor")
 
-    def gpu_load(self):
-        return number(self.gpu() / "gpu_busy_percent")
+    def gpu_load(self, item=""):
+        return self.graphics(item, "load", lambda card: number(card / "device/gpu_busy_percent"))
 
-    def gpu_temp(self):
-        return number(next(iter(sorted(self.gpu().glob("hwmon/hwmon*/temp1_input"))), self.root / "none")) / 1000
+    def gpu_active(self, item=""):
+        """Intel only: share of the time spent out of the idle state."""
+        def active(card):
+            idle = self.first(card, "gt/gt0/rc6_residency_ms", "device/tile0/gt0/gtidle/idle_residency_ms")
+            speed = self.rate((card.name, "idle"), idle)
+            return None if speed is None else 100 - percent(speed, 1000)
+        return self.graphics(item, "", active)
 
-    def gpu_memory(self):
-        folder = self.gpu()
-        return percent(number(folder / "mem_info_vram_used"), number(folder / "mem_info_vram_total"))
+    def gpu_temp(self, item=""):
+        return self.graphics(item, "temp", lambda card: self.first(card, "device/hwmon/hwmon*/temp1_input") / 1000)
 
-    # Network interface of the default route
+    def gpu_memory(self, item=""):
+        return self.graphics(item, "memory", lambda card: percent(
+            number(card / "device/mem_info_vram_used"), number(card / "device/mem_info_vram_total")))
+
+    def gpu_freq(self, item=""):
+        def frequency(card):
+            try:
+                return self.first(card, "device/hwmon/hwmon*/freq1_input") / 1e6
+            except ValueError:
+                return self.first(card, "gt/gt0/rps_act_freq_mhz", "gt_act_freq_mhz", "device/tile0/gt0/freq0/act_freq")
+        return self.graphics(item, "freq", frequency)
+
+    def gpu_power(self, item=""):
+        return self.graphics(item, "power", lambda card: self.first(
+            card, "device/hwmon/hwmon*/power1_average", "device/hwmon/hwmon*/power1_input") / 1e6)
+
+    # Network. The default route chooses the interface.
 
     def route(self):
         routes = []
@@ -187,32 +496,185 @@ class Sampler:
                 routes.append((int(cells[6]), cells[0]))
         return min(routes)[1]
 
-    def traffic(self):
-        name, now = self.route(), self.clock()
-        last = self.net
-        # Download and upload share one reading per sampling pass.
-        if last and last[0] == name and now - last[1] < 0.2:
-            return last[3]
-        folder = self.root / "sys/class/net" / name / "statistics"
-        counters = number(folder / "rx_bytes"), number(folder / "tx_bytes")
-        rates = None
-        if last and last[0] == name:
-            rates = tuple(max(0, new - old) / 1024 / (now - last[1]) for new, old in zip(counters, last[2]))
-        self.net = (name, now, counters, rates)
-        return rates
+    def interfaces(self):
+        return sorted(path.name for path in (self.root / "sys/class/net").glob("*")
+                      if path.name != "lo" and (path / "statistics").is_dir())
 
-    def net_down(self):
-        rates = self.traffic()
-        return rates and rates[0]
+    def interface(self, item):
+        if not item:
+            return self.once("route", self.route)
+        if item not in self.once("interfaces", self.interfaces):
+            raise KeyError(item)
+        return item
 
-    def net_up(self):
-        rates = self.traffic()
-        return rates and rates[1]
+    def traffic(self, item, name):
+        interface = self.interface(item)
+        return interface, number(self.root / "sys/class/net" / interface / "statistics" / name)
+
+    def net_rate(self, item, name):
+        interface, count = self.traffic(item, name)
+        speed = self.rate((interface, name), count)
+        return None if speed is None else speed / 1024
+
+    def net_down(self, item=""):
+        return self.net_rate(item, "rx_bytes")
+
+    def net_up(self, item=""):
+        return self.net_rate(item, "tx_bytes")
+
+    def net_received(self, item=""):
+        return self.traffic(item, "rx_bytes")[1] / GIB
+
+    def net_sent(self, item=""):
+        return self.traffic(item, "tx_bytes")[1] / GIB
+
+    def net_address(self, item=""):
+        return self.address(self.interface(item))
+
+    @staticmethod
+    def address(interface):
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as link:
+            answer = fcntl.ioctl(link, 0x8915, struct.pack("256s", interface.encode()[:15]))  # SIOCGIFADDR
+        return socket.inet_ntoa(answer[20:24])
 
     def wifi_signal(self):
         for row in read(self.root / "proc/net/wireless").splitlines()[2:]:
             return percent(float(row.split()[2]), 70)
         return None
+
+    # Every sensor declared by the kernel. Folder numbers change at each startup, names do not.
+
+    def sensors(self, kind):
+        seen = self.sensors_seen.get(kind)
+        if seen and self.clock() - seen[0] < 30:
+            return seen[1]
+        found = []
+        folders = sorted((self.root / "sys/class/hwmon").glob("*"), key=lambda path: str(path.resolve()))
+        for folder in folders:
+            try:
+                driver = read(folder / "name")
+            except OSError:
+                continue
+            for path in sorted(folder.glob(kind + "[0-9]*_input"),
+                               key=lambda path: int(re.sub(r"\D", "", path.name.split("_")[0]) or 0)):
+                try:
+                    title = read(path.with_name(path.name.replace("_input", "_label")))
+                except OSError:
+                    title = path.name.replace("_input", "")
+                found.append((clean(driver + "/" + title), path))
+        self.sensors_seen[kind] = self.clock(), numbered(found)
+        return self.sensors_seen[kind][1]
+
+    def sensor(self, kind, item):
+        sensors = self.sensors(kind)
+        return number(sensors[item]) / SCALES[kind]
+
+    def highest(self, kind):
+        values = []
+        for item in self.sensors(kind):
+            try:
+                values.append(self.sensor(kind, item))
+            except (OSError, ValueError):
+                continue
+        return max((value for value in values if value <= (150 if kind == "temp" else 1e6)), default=None)
+
+    def sensor_temp(self, item=""):
+        return self.sensor("temp", item) if item else self.highest("temp")
+
+    def sensor_fan(self, item=""):
+        return self.sensor("fan", item) if item else self.highest("fan")
+
+    def sensor_volt(self, item=""):
+        return self.sensor("in", item or next(iter(self.sensors("in")), ""))
+
+    # Programs. Processes with the same name count as one program.
+
+    def pids(self):
+        return [name for name in os.listdir(self.root / "proc") if name.isdigit()]
+
+    def process_count(self):
+        return float(len(self.once("pids", self.pids))) or None
+
+    def programs(self, read_one):
+        found = {}
+        for pid in self.once("pids", self.pids):
+            try:
+                name, amount = read_one(self.root / "proc" / pid)
+            except (OSError, ValueError, IndexError):
+                continue  # it has just ended
+            found[pid] = clean(name), amount
+        return found
+
+    def work(self):
+        """Processor time of each program since the previous pass."""
+        def one(folder):
+            head, _, tail = (folder / "stat").read_text(errors="replace").rpartition(")")
+            fields = tail.split()
+            return head.partition("(")[2], (int(fields[11]) + int(fields[12]), fields[19])
+        now = self.programs(one)
+        total = sum(self.once("stat", self.stat)["cpu"])
+        last, self.usage = self.usage, (total, now)
+        if not last or total <= last[0]:
+            return None
+        used = {}
+        for pid, (name, (ticks, start)) in now.items():
+            old = last[1].get(pid)
+            before = old[1][0] if old and old[1][1] == start else 0
+            used[name] = used.get(name, 0) + max(0, ticks - before)
+        return {name: 100 * ticks / (total - last[0]) for name, ticks in used.items()}
+
+    def weight(self):
+        """Memory of each program, without the part shared with others."""
+        def one(folder):
+            fields = (folder / "statm").read_text().split()
+            return read(folder / "comm"), int(fields[1]) - int(fields[2])
+        page, used = os.sysconf("SC_PAGE_SIZE"), {}
+        for name, pages in self.programs(one).values():
+            used[name] = used.get(name, 0) + pages * page
+        return used
+
+    @staticmethod
+    def ranked(used, rank):
+        if not used or not rank.isdigit() or not 1 <= int(rank) <= RANKS:
+            return None
+        return sorted(used.items(), key=lambda entry: (-entry[1], entry[0]))[int(rank) - 1]
+
+    def process_cpu(self, rank="1"):
+        entry = self.ranked(self.once("work", self.work), rank)
+        return entry and f"{entry[0]} · {decimal(entry[1], 0)} %"
+
+    def process_memory(self, rank="1"):
+        entry = self.ranked(self.once("weight", self.weight), rank)
+        return entry and f"{entry[0]} · {decimal(entry[1] / GIB, 1)} {tr('GiB')}"
+
+    # System
+
+    def system_host(self):
+        return clean(read(self.root / "proc/sys/kernel/hostname"))
+
+    def system_kernel(self):
+        return clean(read(self.root / "proc/sys/kernel/osrelease"))
+
+    def system_name(self):
+        for row in read(self.root / "etc/os-release").splitlines():
+            if row.startswith("PRETTY_NAME="):
+                return clean(row.partition("=")[2].strip("\"'"))
+        return None
+
+    def system_failed(self):
+        return float(self.failed_units()) if self.root == Path("/") else None
+
+    @staticmethod
+    def failed_units():
+        """Ask systemd for one number over the system bus."""
+        from PyQt6.QtDBus import QDBus, QDBusConnection, QDBusMessage
+        call = QDBusMessage.createMethodCall("org.freedesktop.systemd1", "/org/freedesktop/systemd1",
+                                             "org.freedesktop.DBus.Properties", "Get")
+        call.setArguments(["org.freedesktop.systemd1.Manager", "NFailedUnits"])
+        answer = QDBusConnection.systemBus().call(call, QDBus.CallMode.Block, 500)
+        if answer.type() != QDBusMessage.MessageType.ReplyMessage:
+            raise ValueError("systemd did not answer")
+        return answer.arguments()[0]
 
     # Clock
 

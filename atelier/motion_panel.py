@@ -1,9 +1,10 @@
 """Inspector sections for preset animations and system links of the current layer."""
 
+import metrics
 import motion
 from language import tr
-from metrics import METRICS
-from PyQt6.QtCore import QLocale, QSignalBlocker, Qt
+from metric_picker import choose, shown
+from PyQt6.QtCore import QSignalBlocker, QSize, Qt
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import (
     QCheckBox,
@@ -29,6 +30,7 @@ PROPERTY_LABELS = {
     "power": "Intensity",
     "color": "Color",
     "value": "Value",
+    "text": "Text",
 }
 AMOUNTS = {"Pulse": "Amplitude %", "Float": "Height", "Orbit": "Radius"}
 LEVELS = {
@@ -41,6 +43,29 @@ LEVELS = {
 def unit(prop):
     head = prop.split()[0]
     return {"spin": tr("rpm"), "turn": "°", "move": "", "value": ""}.get(head, "%")
+
+
+class Caption(QPushButton):
+    """A button that shortens its text to the width of the panel."""
+
+    def show_text(self, text):
+        self.whole = text
+        self.setToolTip(text)
+        self.fit()
+
+    def fit(self):
+        room = max(20, self.width() - 22)
+        self.setText(self.fontMetrics().elidedText(getattr(self, "whole", ""), Qt.TextElideMode.ElideMiddle, room))
+
+    def minimumSizeHint(self):
+        return QSize(40, super().minimumSizeHint().height())
+
+    def sizeHint(self):
+        return QSize(120, super().sizeHint().height())
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.fit()
 
 
 class Section(QWidget):
@@ -165,12 +190,16 @@ class Section(QWidget):
 
         def change(data):
             data[self.key].append(entry)
+            self.relabel(data, entry.get("source"), entry.get("property"))
             if repaint:
                 # A tint needs the editable material of an imported model.
                 next(o for o in data["objects"] if o["id"] == target)["original"] = False
 
         self.wanted = entry["id"]
         self.edit(change, True)
+
+    def relabel(self, data, source, prop):
+        """Only system links change the text of their object."""
 
     def delete(self):
         uid = self.entry["id"]
@@ -187,7 +216,14 @@ class Section(QWidget):
         if self.entry is None:
             return
         uid = self.entry["id"]
-        self.edit(lambda data: next(e for e in data[self.key] if e["id"] == uid).update(values))
+
+        def change(data):
+            entry = next(e for e in data[self.key] if e["id"] == uid)
+            entry.update(values)
+            if values.keys() & {"source", "property"}:
+                self.relabel(data, entry.get("source"), entry.get("property"))
+
+        self.edit(change)
 
 
 class Animations(Section):
@@ -231,7 +267,13 @@ class Animations(Section):
 class Bindings(Section):
     def __init__(self, edit):
         super().__init__("bindings", "System data", "+ System link", edit)
-        self.combo("source", "Source", [(k, tr(v[0])) for k, v in METRICS.items()])
+        self.add.setMenu(None)
+        self.add.clicked.connect(self.insert)
+        self.sampler = metrics.Sampler()
+        source = Caption()
+        source.setStyleSheet("text-align:left;")
+        source.clicked.connect(self.replace)
+        self.row("source", "Source", source)
         self.reading = QLabel()
         self.reading.setTextFormat(Qt.TextFormat.PlainText)
         self.reading.setObjectName("muted")
@@ -249,20 +291,47 @@ class Bindings(Section):
         self.spin("fallback", "Fallback", -1_000_000, 1_000_000)
 
     def caption(self, entry):
-        return tr(METRICS[entry["source"]][0]) + " → " + tr(PROPERTY_LABELS[entry["property"]])
+        return metrics.label(entry["source"]) + " → " + tr(PROPERTY_LABELS[entry["property"]])
 
     def options(self):
-        used = {e["property"] for e in self.entries}
-        names = motion.properties_for(self.obj["kind"])
-        prop = next((p for p in names if p not in used), names[0])
-        for source, (name, *_) in METRICS.items():
-            self.menu.addAction(tr(name), lambda s=source: self.create(
-                motion.binding(s, self.obj["id"], prop), prop in ("emission", "color")))
-        box = self.fields["property"]
-        with QSignalBlocker(box):
-            box.clear()
-            for name in names:
-                box.addItem(tr(PROPERTY_LABELS[name]), name)
+        pass  # the measurements have their own window
+
+    def insert(self):
+        source = choose(self, text=self.obj["kind"] == "Text")
+        if source:
+            used = {e["property"] for e in self.entries}
+            names = motion.choices(self.obj["kind"], source)
+            prop = next((p for p in names if p not in used), names[0])
+            self.create(self.fresh(source, prop), prop in ("emission", "color"))
+
+    def replace(self):
+        source = choose(self, self.entry["source"], self.obj["kind"] == "Text")
+        if source:
+            self.set("source", source)
+
+    def suffix_for(self, source):
+        """A gauge or a counter shows the unit of its measurement, unless its text was edited."""
+        units = {unit for _, unit, _, _ in metrics.METRICS.values()}
+        known = {text for unit in units for text in (unit, " " + unit, tr(unit), " " + tr(unit))} | {""}
+        if self.obj["kind"] not in ("Counter", "Gauge") or self.obj["text"] not in known:
+            return None
+        unit = tr(metrics.unit(source))
+        return unit if unit in ("", "%") else " " + unit
+
+    def relabel(self, data, source, prop):
+        text = self.suffix_for(source) if prop == "value" else None
+        if text is not None:
+            next(o for o in data["objects"] if o["id"] == self.obj["id"])["text"] = text
+
+    def fresh(self, source, prop):
+        """A new link, with the input range of this computer when it is known."""
+        entry = motion.binding(source, self.obj["id"], prop)
+        top = self.sampler.top(source)
+        if top:
+            entry["in_high"] = top
+            if prop == "value":
+                entry["out_high"] = top
+        return entry
 
     def set(self, key, value):
         entry = self.entry
@@ -271,10 +340,12 @@ class Bindings(Section):
         values = {key: value}
         if key in ("source", "property"):
             # Units change with the source or the property, so take matching ranges.
-            fresh = motion.binding(**{"source": entry["source"], "prop": entry["property"],
-                                      **{"prop" if key == "property" else key: value}}, target=entry["target"])
+            source, prop = (value, entry["property"]) if key == "source" else (entry["source"], value)
+            if prop not in motion.choices(self.obj["kind"], source):
+                prop = values["property"] = motion.choices(self.obj["kind"], source)[0]
+            fresh = self.fresh(source, prop)
             ranges = ["in_low", "in_high", "smooth"] if key == "source" else []
-            if key == "property" or entry["property"] == "value":
+            if key == "property" or entry["property"] in ("value", "text") or prop != entry["property"]:
                 ranges += ["out_low", "out_high", "fallback"]
             values.update({name: fresh[name] for name in ranges})
         elif key == "in_low":
@@ -284,9 +355,19 @@ class Bindings(Section):
         self.update_entry(values)
 
     def arrange(self, entry):
-        prop = entry["property"]
+        prop, source = entry["property"], entry["source"]
+        self.fields["source"].show_text(metrics.label(source))
+        box = self.fields["property"]
+        with QSignalBlocker(box):
+            box.clear()
+            for name in motion.choices(self.obj["kind"], source):
+                box.addItem(tr(PROPERTY_LABELS[name]), name)
+            box.setCurrentIndex(box.findData(prop))
         for key in ("in_low", "in_high"):
-            self.suffix(key, tr(METRICS[entry["source"]][1]))
+            self.suffix(key, tr(metrics.unit(source)))
+        for key in ("in_low", "in_high", "out_low", "out_high", "smooth"):
+            self.show_row(key, prop != "text")
+        self.use_fallback.setVisible(prop != "text")
         for key in ("out_low", "out_high", "fallback"):
             with QSignalBlocker(self.fields[key]):
                 self.fields[key].setRange(*motion.PROPERTIES[prop][0])
@@ -305,6 +386,4 @@ class Bindings(Section):
         entry = self.entry
         if entry is None or entry["id"] not in readings:
             return
-        value = readings[entry["id"]]
-        self.reading.setText(tr("Unavailable") if value is None else
-                             (QLocale().toString(float(value), "f", 1) + " " + tr(METRICS[entry["source"]][1])).strip())
+        self.reading.setText(shown(entry["source"], readings[entry["id"]]))
