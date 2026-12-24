@@ -7,6 +7,7 @@ import tempfile
 import uuid
 import zipfile
 import zlib
+from copy import deepcopy
 from pathlib import Path
 
 import metrics
@@ -19,7 +20,7 @@ from PyQt6.QtCore import QBuffer, QIODevice
 from PyQt6.QtGui import QImage
 
 SHAPES = ("Cube", "Sphere", "Cylinder", "Ring", "Cone", "Plane")
-WIDGETS = ("Text", "Clock", "Date", "Counter", "Bar", "Gauge", "Chart", "Image")
+WIDGETS = motion.WIDGETS
 KINDS = SHAPES + WIDGETS + ("Model", "Light", "Particles")
 # Base color, metalness, roughness, specular reflection, emission.
 FINISHES = {
@@ -36,6 +37,15 @@ RANGES = {
     **{k: (0, 100) for k in ("value", "rough", "metal", "reflection", "emission", "opacity")},
     "power": (0, 20),
 }
+# Space taken on screen at scale 1, in scene units. Same values in Studio.qml.
+EXTENTS = {"Image": (50, 50), "Gauge": (50, 50), "Chart": (86, 24), "Bar": (86, 6), "Card": (86, 48)}
+FONTS = ("Sans", "Thin", "Serif", "Monospace")
+ALIGNS = ("left", "center", "right")
+# Window on the desktop, in pixels. The first size is fixed, the others follow the height of the screen.
+SIZE = (460, 524)
+SIZES = {"Standard": SIZE, "Column": (320, 900), "Banner": (1400, 220), "Square": (520, 520), "Large": (900, 640)}
+SIDES = (120, 3840)
+PIXELS = SIZE[0] / 241  # pixels of a scene unit
 MAX_ITEMS = 64
 MAX_ASSETS = 24
 MAX_SIZE = 128 << 20
@@ -45,6 +55,8 @@ BASE["animations.json"] = BASE["bindings.json"] = 64 << 10
 MOTION = ("animations", "bindings")
 ASSET = re.compile(r"assets/[a-f0-9]{64}\.(glb|png)")
 EXAMPLES = Path(__file__).with_name("examples")
+# Written only when they differ, so that earlier versions still read the other scenes.
+EXTRAS = {"font": "Sans", "size": list(SIZE)}
 DEFAULT_CAMERA = {"yaw": 0, "pitch": 0, "zoom": 1, "panX": 0, "panY": 0}
 
 
@@ -85,6 +97,7 @@ def item(kind, **values):
         "texture": "",
         "model": "",
         "original": False,
+        "align": "center",
     }
     finish(obj, "Plastic")
     if kind in WIDGETS:
@@ -108,7 +121,42 @@ def empty():
         "shadows": False,
         "animations": [],
         "bindings": [],
+        **deepcopy(EXTRAS),
     }
+
+
+def extent(kind):
+    return EXTENTS.get(kind, (86, 16) if kind in WIDGETS else (100, 100))
+
+
+def box(obj):
+    """Left, bottom, right and top of an object seen from the front."""
+    wide, high = (side * obj[key] / 2 for side, key in zip(extent(obj["kind"]), ("sx", "sy")))
+    return obj["x"] - wide, obj["y"] - high, obj["x"] + wide, obj["y"] + high
+
+
+def boxes(objects):
+    """One box for each group and each visible object without a group."""
+    found = {}
+    for obj in objects:
+        if obj["visible"]:
+            found.setdefault(obj["group"] or obj["id"], []).append(box(obj))
+    return [(min(b[0] for b in group), min(b[1] for b in group), max(b[2] for b in group), max(b[3] for b in group))
+            for group in found.values()]
+
+
+def view(scene):
+    """Width and height of the desktop window, in scene units."""
+    return tuple(side / PIXELS for side in scene["size"])
+
+
+def window(size, wide, high):
+    """Pixels of the desktop window on a screen with this free space."""
+    if tuple(size) == SIZE:
+        return min(size[0], wide), min(size[1], high)
+    # Sizes are drawn for a 1920 × 1080 screen with a panel.
+    ratio = min(max(0.5, min(3, wide / 1920, high / 1040)), wide / size[0], high / size[1])
+    return max(1, round(size[0] * ratio)), max(1, round(size[1] * ratio))
 
 
 def starter():
@@ -175,6 +223,9 @@ def validate(scene):
     number(scene["azimuth"], -180, 180)
     number(scene["elevation"], -90, 90)
     check(type(scene["shadows"]) is bool)
+    check(scene["font"] in FONTS)
+    check(isinstance(scene["size"], list) and len(scene["size"]) == 2)
+    check(all(type(side) is int and SIDES[0] <= side <= SIDES[1] for side in scene["size"]))
     objects = scene["objects"]
     check(isinstance(objects, list) and len(objects) <= MAX_ITEMS)
     fields = item("Cube").keys()
@@ -189,7 +240,7 @@ def validate(scene):
         for k in ("name", "text"):
             check(isinstance(obj[k], str) and len(obj[k]) <= 120 and "\0" not in obj[k])
             obj[k].encode()
-        check(obj["name"].strip() and obj["finish"] in FINISHES)
+        check(obj["name"].strip() and obj["finish"] in FINISHES and obj["align"] in ALIGNS)
         for k in ("visible", "shadow", "original"):
             check(type(obj[k]) is bool)
         for k, limits in RANGES.items():
@@ -322,16 +373,35 @@ def summary(path):
 
 def minimum(scene):
     """Oldest Atelier that reads this scene."""
+    if any(scene[key] != value for key, value in EXTRAS.items()) or any(
+        obj["kind"] == "Card" or obj["align"] != "center" for obj in scene["objects"]
+    ):
+        return "1.3.2"
     if any(link["source"] not in metrics.FIRST for link in scene["bindings"]):
         return "1.3.1"
     return "1.2.9" if any(scene[key] for key in MOTION) else "1.2.8"
+
+
+def pack(scene):
+    """scene.json without the settings that keep their usual value."""
+    data = {k: v for k, v in scene.items() if k not in MOTION and (k not in EXTRAS or v != EXTRAS[k])}
+    data["objects"] = [{k: v for k, v in obj.items() if k != "align" or v != "center"} for obj in scene["objects"]]
+    return data
+
+
+def unpack(scene):
+    check(isinstance(scene, dict) and not scene.keys() & set(MOTION) and isinstance(scene["objects"], list))
+    for obj in scene["objects"]:
+        check(isinstance(obj, dict))
+        obj.setdefault("align", "center")
+    return {**empty(), **scene} if empty().keys() - EXTRAS.keys() - set(MOTION) <= scene.keys() else scene
 
 
 def write(path, scene, assets, project, overwrite=False):
     names = assets.verify(scene)
     project.validate()
     data = {
-        "scene.json": portable.encode({k: v for k, v in scene.items() if k not in MOTION}),
+        "scene.json": portable.encode(pack(scene)),
         "preview.png": project.preview,
         **{key + ".json": portable.encode(scene[key]) for key in MOTION},
         "LICENSE": project.license.encode(),
@@ -391,8 +461,7 @@ def load(path, assets):
                 check(digest(raw) == info["sha256"][name])
                 return raw
 
-            scene = portable.decode(read("scene.json"))
-            check(isinstance(scene, dict) and not scene.keys() & set(MOTION))
+            scene = unpack(portable.decode(read("scene.json")))
             scene.update({key: portable.decode(read(key + ".json")) for key in MOTION})
             check(validate(scene) == names)
             project = portable.Project(

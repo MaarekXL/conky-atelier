@@ -15,7 +15,6 @@ from PyQt6.QtWidgets import QApplication
 from reactor import desktop_window, notify_ready, place, rendered
 from visual_editor import Canvas
 
-SIZE = (460, 524)
 LOAD_SECONDS = 9  # below the start timeout of the service
 
 
@@ -50,7 +49,7 @@ def main():
         view.setWindowTitle("Conky Atelier · " + document.project.meta["name"])
         desktop_window(view)
         area = app.primaryScreen().availableGeometry()
-        view.resize(min(SIZE[0], area.width()), min(SIZE[1], area.height()))
+        view.resize(*store.window(document.data["size"], area.width(), area.height()))
         view.panel.setProperty("clean", True)
         view.render_scene(document)
         place(view, app)

@@ -4,7 +4,7 @@ import unicodedata
 
 import metrics
 from language import decimal, tr
-from PyQt6.QtCore import Qt, QThread, QTimer, pyqtSignal
+from PyQt6.QtCore import QMimeData, Qt, QThread, QTimer, pyqtSignal
 from PyQt6.QtGui import QBrush, QColor
 from PyQt6.QtWidgets import (
     QDialog,
@@ -24,6 +24,7 @@ GROUPS = {
 }
 WHOLE = {"cpu.freq", "gpu.freq", "sensor.fan", "process.count", "system.failed", "battery.charging", "time.day"}
 SOURCE = Qt.ItemDataRole.UserRole
+MIME = "application/x-atelier-measurement"
 
 
 def plain(text):
@@ -52,9 +53,33 @@ class Reader(QThread):
         self.done.emit(self.sampler.sample(self.names))
 
 
+class Tree(QTreeWidget):
+    """Lines can be dragged onto the scene."""
+
+    def mimeData(self, rows):
+        data = QMimeData()
+        sources = [row.data(0, SOURCE) for row in rows if row.data(0, SOURCE)]
+        if sources:
+            data.setData(MIME, sources[0].encode())
+        return data
+
+
+def dragged(event):
+    """The measurement carried by a drag, or None."""
+    data = event.mimeData()
+    if not data.hasFormat(MIME):
+        return None
+    source = bytes(data.data(MIME)).decode(errors="replace")
+    return source if metrics.valid(source) else None
+
+
 class MetricPicker(QDialog):
-    def __init__(self, parent=None, current="", text=False):
+    picked = pyqtSignal(str)
+
+    def __init__(self, parent=None, current="", text=False, stay=False):
+        """stay keeps the window open next to the scene, to add several measurements."""
         super().__init__(parent)
+        self.stay = stay
         self.setWindowTitle(tr("Choose a measurement"))
         self.resize(560, 620)
         layout = QVBoxLayout(self)
@@ -63,7 +88,8 @@ class MetricPicker(QDialog):
         self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self.filter)
         layout.addWidget(self.search)
-        self.tree = QTreeWidget()
+        self.tree = Tree()
+        self.tree.setDragEnabled(stay)
         self.tree.setColumnCount(2)
         self.tree.setHeaderLabels([tr("Measurement"), tr("Live value")])
         self.tree.header().setStretchLastSection(False)
@@ -74,13 +100,15 @@ class MetricPicker(QDialog):
         self.tree.itemDoubleClicked.connect(lambda *_: self.accept())
         self.tree.itemExpanded.connect(lambda _: self.request())
         layout.addWidget(self.tree)
-        hint = QLabel(tr("Open a line to follow one processor, disk or sensor. The line itself covers the whole computer."))
+        hint = QLabel(tr("Drag a line onto the scene, or double-click it. The widget that suits it is linked at once.")
+                      if stay else
+                      tr("Open a line to follow one processor, disk or sensor. The line itself covers the whole computer."))
         hint.setWordWrap(True)
         hint.setObjectName("muted")
         layout.addWidget(hint)
         self.buttons = QDialogButtonBox()
-        self.ok = self.buttons.addButton(tr("Choose"), QDialogButtonBox.ButtonRole.AcceptRole)
-        self.buttons.addButton(tr("Cancel"), QDialogButtonBox.ButtonRole.RejectRole)
+        self.ok = self.buttons.addButton(tr("Add to the scene") if stay else tr("Choose"), QDialogButtonBox.ButtonRole.AcceptRole)
+        self.buttons.addButton(tr("Close") if stay else tr("Cancel"), QDialogButtonBox.ButtonRole.RejectRole)
         self.ok.setObjectName("primary")
         self.buttons.accepted.connect(self.accept)
         self.buttons.rejected.connect(self.reject)
@@ -187,7 +215,9 @@ class MetricPicker(QDialog):
         self.ok.setEnabled(self.source is not None)
 
     def accept(self):
-        if self.source:
+        if self.source and self.stay:
+            self.picked.emit(self.source)
+        elif self.source:
             super().accept()
 
     def stop(self):

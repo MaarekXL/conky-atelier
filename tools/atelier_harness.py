@@ -58,15 +58,15 @@ def select(files):
                     "atelier/reactor.py"}:
             patterns.update(("test_performance.py", "test_reactor.py"))
         elif path == "atelier/Studio.qml":
-            patterns.update(("test_performance.py", "test_visual_editor.py"))
+            patterns.update(("test_dashboard.py", "test_performance.py", "test_visual_editor.py"))
         elif path == "atelier/scene_player.py":
             patterns.add("test_desktop_scene.py")
         elif path == "atelier/performance.py":
             patterns.update(("test_desktop_scene.py", "test_performance.py", "test_reactor.py"))
         elif path in {"atelier/scene_actions.py", "atelier/visual_editor.py", "atelier/scene_store.py",
                       "atelier/motion.py", "atelier/motion_panel.py", "atelier/metrics.py",
-                      "atelier/metric_picker.py", "atelier/nvidia.py"}:
-            patterns.update(("test_desktop_scene.py", "test_motion.py", "test_performance.py",
+                      "atelier/metric_picker.py", "atelier/nvidia.py", "atelier/blocks.py", "atelier/assistant.py"}:
+            patterns.update(("test_dashboard.py", "test_desktop_scene.py", "test_motion.py", "test_performance.py",
                              "test_visual_editor.py"))
         elif path in {"atelier/ModelView.qml", "atelier/model_import.py", "atelier/model_viewer.py"}:
             patterns.update(("test_models.py", "test_portable.py", "test_visual_editor.py"))
@@ -274,7 +274,8 @@ def run(args):
                             "Export Atelier.png", "Import Atelier.png", "Projet Atelier.png",
                             "Studio 3D.png", "Studio Turbine.png", "Test bureau.png",
                             "Studio Animation.png", "Studio Exemple.png", "Studio Qualité.png", "Qualité.png",
-                            "Mesures.png"}
+                            "Mesures.png", "Assistant Tiles.png", "Assistant Column.png",
+                            "Assistant Banner.png", "Assistant Minimal.png"}
                 projects = {"Turbine.atelier", "Orbite.atelier", "Turbine-Studio.atelier",
                             "Ventilateur.atelier", "Exemple.atelier"}
                 if not required.issubset(data["images"]) or not projects.issubset(data["projects"]):

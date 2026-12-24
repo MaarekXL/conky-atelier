@@ -2,6 +2,7 @@
 
 import metrics
 import motion
+from blocks import link
 from language import tr
 from metric_picker import choose, shown
 from PyQt6.QtCore import QSignalBlocker, QSize, Qt
@@ -325,13 +326,7 @@ class Bindings(Section):
 
     def fresh(self, source, prop):
         """A new link, with the input range of this computer when it is known."""
-        entry = motion.binding(source, self.obj["id"], prop)
-        top = self.sampler.top(source)
-        if top:
-            entry["in_high"] = top
-            if prop == "value":
-                entry["out_high"] = top
-        return entry
+        return link(self.sampler, source, self.obj["id"], prop)
 
     def set(self, key, value):
         entry = self.entry

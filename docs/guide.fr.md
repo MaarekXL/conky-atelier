@@ -1,8 +1,9 @@
 # Guide de Conky Atelier
 
-Ce guide décrit la version 1.3.1. Les fonctions marquées **1.3** manquent dans la 1.2.8 et les versions plus anciennes. [English](guide.md)
+Ce guide décrit la version 1.3.2. Les fonctions marquées **1.3** manquent dans la 1.2.8 et les versions plus anciennes. [English](guide.md)
 
 - [Choisir et régler un thème](#choisir-et-régler-un-thème)
+- [Créer un tableau de bord](#créer-un-tableau-de-bord)
 - [Créer une scène dans le Studio 3D](#créer-une-scène-dans-le-studio-3d)
 - [Animer la scène](#animer-la-scène--13)
 - [Relier la scène à l’ordinateur](#relier-la-scène-à-lordinateur--13)
@@ -27,6 +28,22 @@ Pour un premier essai, suivez plutôt le [tutoriel du ventilateur](tutoriel-vent
 
 **Importer** accepte un dossier de thème Conky, une archive ZIP ou tar, un export ConkyForge, un dépôt GitHub public, un modèle 3D ou un projet `.atelier`. Un thème Conky peut exécuter des commandes avec vos droits. N’importez que des sources de confiance.
 
+## Créer un tableau de bord
+
+C’est le chemin le plus court vers un bureau personnel (1.3.2).
+
+1. Cliquez sur **Nouveau tableau de bord…** dans la fenêtre principale, ou dans le menu **Fichier** du Studio.
+2. Choisissez une disposition : **Tuiles**, **Colonne**, **Bandeau** ou **Minimal**.
+3. Choisissez les couleurs et la police, puis cochez les mesures. L’aperçu utilise celles de votre ordinateur.
+4. Cliquez sur **Activer sur le bureau**, ou sur **Modifier dans le Studio** pour continuer.
+
+Le Studio s’ouvre en vue **2D**, faite pour les tableaux de bord : pas de profondeur à régler, et les objets s’alignent entre eux quand vous les déplacez.
+
+- **+ Bloc** ajoute une carte déjà reliée : horloge, processeur, mémoire, disque, réseau, batterie ou programmes. **Compact** propose les mêmes en plus petit.
+- **Mesures…** ouvre la liste des mesures. Glissez une ligne sur la scène : le widget qui convient est créé et relié.
+- **Couleurs** et **Police** changent toute la scène en un clic. Vos images et les matériaux d’origine des modèles ne changent pas.
+- **Taille sur le bureau** règle la fenêtre, dont le cadre est visible dans le Studio. **Ajuster au contenu** la règle pour vous. Toutes les tailles suivent celle de l’écran, sauf la taille **Standard**.
+
 ## Créer une scène dans le Studio 3D
 
 Cliquez sur **Studio 3D** dans la fenêtre principale. **Fichier** propose une **Nouvelle scène** et deux exemples modifiables, **Exemple Orbite** et **Exemple Ventilateur** (1.3).
@@ -36,7 +53,7 @@ Cliquez sur **Studio 3D** dans la fenêtre principale. **Fichier** propose une *
 - Six formes : **Cube**, **Sphère**, **Cylindre**, **Anneau**, **Cône** et **Plan**.
 - **Lumière** éclaire autour d’elle. Une scène en accepte six. Son repère n’apparaît pas sur le bureau.
 - **Particules** ajoute un nuage de points.
-- **+ Widget** ajoute un texte, une horloge, une date, un compteur, une barre, une jauge, un graphique ou une image. Les widgets font toujours face à l’écran.
+- **+ Widget** ajoute un texte, une horloge, une date, un compteur, une barre, une jauge, un graphique, une carte ou une image. Les widgets font toujours face à l’écran.
 - **Importer GLB / glTF…** ajoute votre modèle. Vous pouvez aussi le déposer sur la fenêtre. S’il manque une texture, Atelier demande où elle se trouve.
 
 L’horloge affiche les heures et les minutes. La date s’écrit jour/mois/année dans les deux langues.
@@ -138,7 +155,7 @@ Pour partager, choisissez **Exporter en .atelier**. Indiquez l’auteur, la vers
 
 Sur l’autre ordinateur, ouvrez le fichier par double-clic, par glisser-déposer ou avec **Importer → Projet Atelier…**. Une scène s’ouvre dans le Studio, prête à modifier ou à activer. Elle utilise les mesures de ce nouvel ordinateur.
 
-Un projet animé ou relié au système demande la 1.2.9 ou une version plus récente. Une scène fixe s’ouvre dès la 1.2.8. Les mesures ajoutées dans la 1.3.1 demandent cette version.
+Un projet animé ou relié au système demande la 1.2.9 ou une version plus récente. Une scène fixe s’ouvre dès la 1.2.8. Les mesures ajoutées dans la 1.3.1 demandent cette version. Une scène avec une carte, une autre police ou une autre taille demande la 1.3.2.
 
 Le projet partagé contient le nom des mesures et des éléments choisis, comme un disque ou un dossier, mais pas leurs valeurs. Sur un autre ordinateur, un élément absent est **Indisponible** : choisissez-en un autre.
 

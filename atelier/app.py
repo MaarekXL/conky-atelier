@@ -106,6 +106,8 @@ class Window(QMainWindow):
         header.addStretch()
         self.profile_menu = QMenu(self)
         self.profile_button = menu_button(tr("Profiles"), self.profile_menu)
+        create = button(tr("New dashboard…"), lambda: self.models("--assistant"))
+        header.addWidget(create)
         header.addWidget(button("Studio 3D", lambda: self.models("--studio")))
         header.addWidget(button(tr("3D models"), lambda: self.models()))
         header.addWidget(self.profile_button)
@@ -466,10 +468,10 @@ class Window(QMainWindow):
         return done
 
     def models(self, source=None):
-        editor = source == "--studio"
+        editor = source in ("--studio", "--assistant")
         viewer = Path(__file__).resolve().with_name("visual_editor.py" if editor else "model_viewer.py")
         args = [str(viewer), language.current]
-        if source and not editor:
+        if source and source != "--studio":
             args.append(str(source))
         started, _ = QProcess.startDetached("/usr/bin/python3", args)
         if not started:

@@ -9,6 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import app
+import blocks
 import language
 import library as lib
 import metric_picker
@@ -21,6 +22,7 @@ import portable
 import scene_store as store
 import studio
 import visual_editor
+from assistant import Assistant
 from desktop import ROOT, DesktopCase
 from editor import Editor, SceneEditor
 from model_viewer import Models
@@ -50,6 +52,8 @@ def sources():
                     and isinstance(node.args[0], ast.Constant):
                 found.add(node.args[0].value)
     found.update(store.KINDS, store.FINISHES, performance.QUALITIES, motion.ANIMATIONS)
+    found.update(blocks.PALETTES, blocks.BLOCKS, blocks.LAYOUTS, store.SIZES, store.FONTS)
+    found.update("Text on the " + side for side in store.ALIGNS if side != "center")
     found.update(motion_panel.PROPERTY_LABELS.values())
     found.update(metrics.TEXTS.values(), metric_picker.GROUPS.values())
     for name, unit, _, _ in metrics.METRICS.values():
@@ -95,7 +99,7 @@ class GuideTests(unittest.TestCase):
         return {part.rstrip("…") for label in re.findall(r"\*\*(.+?)\*\*", text) for part in label.split(" → ")}
 
     def test_guides_name_existing_controls(self):
-        shared = {"Studio 3D", "+ Widget", "1.3"} | SHARED
+        shared = {"Studio 3D", "+ Widget", "1.3", "2D"} | SHARED
         for names, table, key in ((("guide.fr.md", "tutoriel-ventilateur.md"), language.FRENCH.values(), "Échap"),
                                   (("guide.md", "fan-tutorial.md"), language.FRENCH, "Esc")):
             known = {re.sub("^[▶❚■]+ ", "", text).rstrip("…") for text in {*table, *shared}} | {key}
@@ -212,7 +216,7 @@ class GuideTests(unittest.TestCase):
                 for example in re.findall(r"`(\w+\.\w+:[^`]+)`", elements):
                     self.assertTrue(metrics.valid(example), example)
                 scene, bindings = (json.loads(block) for block in re.findall(r"```json\n(.+?)```", links, re.S))
-                store.validate({**scene, "animations": [], "bindings": bindings})
+                store.validate({**store.unpack(scene), "animations": [], "bindings": bindings})
                 for key in model_import.SUPPORTED:
                     self.assertIn(key, links)
                 if first:
@@ -303,6 +307,15 @@ class WindowTests(DesktopCase):
         QTest.qWait(300)
         yield "measurements", picker
         picker.reject()
+        editor.show_measures()
+        yield "measurements to drag", editor.measures
+        editor.measures.reject()
+        editor.flat.setChecked(True)
+        yield "studio 2D", editor
+        guide = Assistant(editor, visual_editor.Canvas())
+        guide.show()
+        yield "assistant", guide
+        guide.reject()
         details = ProjectDialog(editor)
         details.show()
         yield "export", details

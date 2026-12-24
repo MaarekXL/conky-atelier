@@ -4,6 +4,8 @@ import math
 import uuid
 from copy import deepcopy
 
+import scene_store as store
+
 
 def clamp(value, low, high):
     return round(max(low, min(high, value)), 3)
@@ -20,6 +22,8 @@ class Document:
         self.selected = [0] if self.items else []
         self.undo_stack, self.redo_stack = [], []
         self.snapping = False
+        self.flat = False  # front view: no depth, and objects align with each other
+        self.guides = []
         self.drag = None
 
     @property
@@ -62,10 +66,42 @@ class Document:
             self.data, self.selected = source.pop()
 
     def add(self, obj):
+        self.insert([obj])
+
+    def insert(self, objects, bindings=(), then=None):
+        """One undoable step. then can still adjust the whole scene."""
         before = self.snapshot()
-        self.items.append(obj)
-        self.selected = [len(self.items) - 1]
+        self.items.extend(objects)
+        self.data["bindings"].extend(bindings)
+        self.selected = list(range(len(self.items) - len(objects), len(self.items)))
+        if then:
+            then(self.data)
         self.commit(before)
+
+    def align(self, objects, changes, reach):
+        """Move a selection a little further, onto the lines of the other objects and of the window."""
+        chosen = [objects[i] for i in self.selected]
+        groups = {obj["group"] for obj in chosen} - {""}
+        others = [o for i, o in enumerate(objects) if i not in self.selected and o["group"] not in groups]
+        boxes = [store.box(obj) for obj in chosen]
+        edges = [f(b[i] for b in boxes) for i, f in enumerate((min, min, max, max))]
+        anchor = objects[self.current]
+        self.guides = []
+        for n, axis in enumerate("xy"):
+            if axis not in changes:
+                continue
+            moved = changes[axis] - anchor[axis]
+            own = [edges[n] + moved, (edges[n] + edges[n + 2]) / 2 + moved, edges[n + 2] + moved]
+            lines = [0.0]
+            for b in store.boxes(others):
+                lines += b[n], (b[n] + b[n + 2]) / 2, b[n + 2]
+            gap, line = min(((line - value, line) for line in lines for value in own), key=lambda pair: abs(pair[0]))
+            if abs(gap) <= reach:
+                changes[axis] += gap
+                self.guides.append([axis, line])
+            elif self.snapping:
+                changes[axis] = round(changes[axis] / 5) * 5
+        return changes
 
     def action(self, mode):
         if not self.selected:
@@ -155,6 +191,7 @@ class Document:
     def motion(self, dx, dy, size):
         if not self.drag:
             return
+        self.guides = []
         before, mode, axis = self.drag
         scene = before[0]
         self.data = deepcopy(scene)
@@ -169,7 +206,7 @@ class Document:
                 panX=clamp(cam["panX"] - dx * step, -100000, 100000),
                 panY=clamp(cam["panY"] + dy * step, -100000, 100000),
             )
-        elif self.selected:
+        elif self.selected and (dx or dy):
             obj = scene["objects"][self.current]
             movement = {"x": dx, "y": -dy, "z": (dy - dx) * 0.707, "": dx - dy}[axis]
             if mode == "move":
@@ -186,6 +223,8 @@ class Document:
                         "y": -unit * dy * math.cos(pitch),
                         "z": -unit * (dx * math.sin(yaw) + dy * math.sin(pitch) * math.cos(yaw)),
                     }
+                if self.flat:
+                    offsets.pop("z", None)
                 changes = {k: obj[k] + v for k, v in offsets.items()}
                 snap = 5
             elif mode == "rotate":
@@ -195,7 +234,9 @@ class Document:
             else:
                 changes = {"s" + k: obj["s" + k] * max(0.01, 1 + movement / 100) for k in (axis or "xyz")}
                 snap = 0.1
-            if self.snapping:
+            if self.flat and mode == "move":
+                changes = self.align(scene["objects"], changes, 5 * step)
+            elif self.snapping:
                 changes = {k: round(v / snap) * snap for k, v in changes.items()}
             self.transform(scene["objects"], changes)
 
@@ -203,4 +244,5 @@ class Document:
         if self.drag:
             before, _, _ = self.drag
             self.drag = None
+            self.guides = []
             self.commit(before)

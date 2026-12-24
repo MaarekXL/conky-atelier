@@ -4,10 +4,10 @@ Gestionnaire de thèmes Qt 6 et tableau de bord système pour Conky sous Debian 
 
 ## Installation
 
-Téléchargez le [paquet Debian](packages/conky-atelier_1.3.1-1_all.deb), puis exécutez cette commande depuis le dossier de téléchargement.
+Téléchargez le [paquet Debian](packages/conky-atelier_1.3.2-1_all.deb), puis exécutez cette commande depuis le dossier de téléchargement.
 
 ```sh
-sudo apt install ./conky-atelier_1.3.1-1_all.deb
+sudo apt install ./conky-atelier_1.3.2-1_all.deb
 ```
 
 Ouvrez **Conky Atelier** depuis le menu des applications. Le gestionnaire démarre aussi à l’ouverture de session et reste accessible depuis son icône dans le panneau. Au premier lancement, il ajoute six thèmes officiels à la bibliothèque. **Réglages → Langue** permet de choisir le français, l’anglais ou la langue du système.
@@ -22,6 +22,8 @@ Le [guide](docs/guide.fr.md) explique le Studio pas à pas, donne les raccourcis
 
 ### Nouveau dans la 1.3
 
+- Composer un tableau de bord dans une seule fenêtre : **Nouveau tableau de bord…**, puis une disposition, des couleurs, une police et des mesures (1.3.2).
+- Ajouter des blocs déjà reliés, glisser des mesures sur la scène et les ranger en vue 2D (1.3.2).
 - Animer les objets, sans programmer.
 - Relier une vitesse, une couleur, une taille ou une jauge au processeur, à la mémoire, aux disques, aux sondes, à la batterie, au réseau ou à l’heure.
 - Suivre un seul élément, comme un disque ou un ventilateur, dans une liste avec recherche et valeurs en direct (1.3.1).
@@ -87,6 +89,6 @@ Si Forge télécharge `weather.sh` séparément, décompressez le ZIP, placez le
 
 À la racine du dépôt sous Debian, exécutez `./packaging/build-deb.sh`. Le paquet indépendant de l’architecture est créé dans `packages/`. Le tableau de bord autonome se configure dans `conky.conf`. Les paramètres `scale`, `gap_x`, `gap_y`, `ac_interval` et `battery_interval` règlent la taille, la position et la fréquence d’actualisation.
 
-Pour développer, lancez `./harness` puis `./harness doctor`. Avec les dépendances du paquet, Xvfb et xauth, `./harness check` teste le paquet reconstruit et capture les thèmes sur un bureau virtuel. Utilisez `./packaging/check-deb.sh` pour le contrôle Debian 13 avec Docker. Consultez le [guide de développement](docs/harness.md) et le [plan 1.3](docs/plan-1.3.md).
+Pour développer, lancez `./harness` puis `./harness doctor`. Avec les dépendances du paquet, Xvfb et xauth, `./harness check` teste le paquet reconstruit et capture les thèmes sur un bureau virtuel. Utilisez `./packaging/check-deb.sh` pour le contrôle Debian 13 avec Docker. Consultez le [guide de développement](docs/harness.md) et le [plan 1.4](docs/plan-1.4.md).
 
 ![Tableau de bord Conky](apercu-conky.png)
