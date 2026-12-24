@@ -16,6 +16,7 @@ from PyQt6.QtWidgets import QApplication
 
 from editor import Editor
 import library as lib
+import sandbox
 import studio
 
 
@@ -39,7 +40,7 @@ class IntegrationTests(unittest.TestCase):
 
     def test_reactor_service_is_not_a_conky_config(self):
         self.theme["placements"]["Reactor.qml"] = ["bottom_left", 30, 20]
-        with patch.object(lib, "run") as call:
+        with patch.object(sandbox, "ACTIVE", False), patch.object(lib, "run") as call:
             lib.start_part("test", self.theme, 0)
         cmd = call.call_args.args
         self.assertIn("--property=Type=notify", cmd)

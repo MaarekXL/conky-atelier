@@ -1,0 +1,111 @@
+# Build with packaging/build-flatpak.sh
+id: io.github.MaarekXL.ConkyAtelier
+runtime: org.kde.Platform
+runtime-version: '6.11'
+sdk: org.kde.Sdk
+base: com.riverbankcomputing.PyQt.BaseApp
+base-version: '6.11'
+command: conky-atelier
+rename-desktop-file: conky-atelier.desktop
+rename-icon: conky-atelier
+rename-mime-file: conky-atelier.xml
+finish-args:
+  - --share=ipc
+  - --socket=x11  # Conky draws an X11 window
+  - --socket=wayland
+  - --device=dri
+  - --share=network  # network readings, and themes that query a service
+  - --talk-name=org.kde.StatusNotifierWatcher  # notification area
+build-options:
+  env:
+    BASEAPP_REMOVE_WEBENGINE: '1'
+cleanup:
+  - /include
+  - /lib/pkgconfig
+  - /lib/cmake
+  - /share/man
+  - /share/doc
+  - '*.a'
+  - '*.la'
+cleanup-commands:
+  - /app/cleanup-BaseApp.sh
+modules:
+  # The PyQt base leaves this module out. Only this one is compiled.
+  - name: pyqt-quick3d
+    buildsystem: simple
+    build-commands:
+      - sip-build --confirm-license --no-make --qt-shared --concatenate=1 --disabled-feature=PyQt_OpenGL_ES2
+        --enable QtCore --enable QtGui --enable QtNetwork --enable QtQml --enable QtQuick --enable QtQuick3D
+        --disabled-feature=PyQt_Permissions --target-dir=$PWD/out
+      - make -C build/QtQuick3D -j${FLATPAK_BUILDER_N_JOBS}
+      - install -m 755 $(find build -name 'libQtQuick3D.so' -o -name 'QtQuick3D.abi3.so' | head -1)
+        /app/lib/python3.13/site-packages/PyQt6/QtQuick3D.abi3.so
+    sources:
+      - type: archive
+        url: https://files.pythonhosted.org/packages/8b/47/b25c13eca5bebc6505394d0223e46d7ebf0c57dcac2ed908d7d19b18ab6b/pyqt6-6.11.0.tar.gz
+        sha256: 45dd60aa69976de1918b5ced6b4e7b6a25abd2a919ecef5fd5826ecc76718889
+  - name: lua
+    buildsystem: simple
+    build-commands:
+      - make -j${FLATPAK_BUILDER_N_JOBS} linux MYCFLAGS="-fPIC"
+      - make install INSTALL_TOP=/app
+    sources:
+      - type: archive
+        url: https://www.lua.org/ftp/lua-5.4.7.tar.gz
+        sha256: 9fbf5e28ef86c69858f6d3d34eccc32e911c1a28b4120ff3e84aaa70cfbf1e30
+  - name: imlib2
+    sources:
+      - type: archive
+        url: https://downloads.sourceforge.net/enlightenment/imlib2-1.12.3.tar.xz
+        sha256: 96244656576a3e0a6f58b78e514ddc919622ac6806711bc231837eee62c1de34
+  - name: wireless-tools
+    buildsystem: simple
+    build-commands:
+      - make libiw.so.30
+      - install -Dm 755 libiw.so.30 /app/lib/libiw.so.30
+      - ln -s libiw.so.30 /app/lib/libiw.so
+      - install -Dm 644 iwlib.h wireless.h -t /app/include
+    sources:
+      - type: archive
+        url: https://hewlettpackard.github.io/wireless-tools/wireless_tools.30.pre9.tar.gz
+        sha256: abd9c5c98abf1fdd11892ac2f8a56737544fe101e1be27c6241a564948f34c63
+  - name: conky
+    buildsystem: cmake-ninja
+    builddir: true
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DBUILD_WLAN=ON
+      - -DBUILD_LUA_CAIRO=ON
+      - -DBUILD_LUA_IMLIB2=ON
+      - -DBUILD_LUA_RSVG=ON
+      - -DBUILD_CURL=ON
+      - -DBUILD_RSS=ON
+      - -DBUILD_ICONV=ON
+    sources:
+      - type: archive
+        url: https://github.com/brndnmtthws/conky/archive/refs/tags/v1.22.1.tar.gz
+        sha256: 9959fde719d3d4340ab973aadbeb97a03e9f6bf4f928be0de69cfb02871d522e
+  - name: xwininfo
+    sources:
+      - type: archive
+        url: https://www.x.org/releases/individual/app/xwininfo-1.1.6.tar.xz
+        sha256: 3518897c17448df9ba99ad6d9bb1ca0f17bc0ed7c0fd61281b34ceed29a9253f
+  - name: layer-shell-qt
+    buildsystem: cmake-ninja
+    builddir: true
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DBUILD_TESTING=OFF
+    sources:
+      - type: archive
+        url: https://download.kde.org/stable/plasma/6.8.4/layer-shell-qt-6.8.4.tar.xz
+        sha256: 56a82dfa65ac139561bc27c68768746ba4ad521eb85112b3c41308bf301c9130
+  - name: conky-atelier
+    buildsystem: simple
+    build-commands:
+      - packaging/install-files.sh "" /app
+      - sed -i "s/icon name=\"conky-atelier\"/icon name=\"$FLATPAK_ID\"/" /app/share/mime/packages/conky-atelier.xml
+    sources:
+      - type: dir
+        path: ../..
+        skip: [.git, .harness, packages]
