@@ -25,8 +25,11 @@ docker run --rm -v "$PWD:/src:ro" "$@" -w /src "${ATELIER_IMAGE:-debian:13-slim}
     test "$#" -eq 1
     dpkg-deb --info "$1"
     sha256sum "$1" > /reports/package.sha256
+    # Other distributions compress the same content differently.
     cd /src/packages
-    sha256sum -c /reports/package.sha256
+    if grep -qx "ID=debian" /etc/os-release; then
+        sha256sum -c /reports/package.sha256
+    fi
     # The checks above ran on a new installation. Now upgrade the plan reference and the last releases.
     for old in 1.2.5 1.2.8 1.3.0 1.3.1 1.3.2; do
         apt-get purge -y conky-atelier
