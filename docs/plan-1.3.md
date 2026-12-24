@@ -1,6 +1,6 @@
 # Conky Atelier 1.3.0 — Plan d’action pour le Studio 3D
 
-**Statut** — Jalon 1.2.10 en développement. Les cases cochées correspondent aux vérifications du harness sous Debian 13.
+**Statut** — Jalon 1.2.11 en développement. Les cases cochées correspondent aux vérifications du harness sous Debian 13.
 
 **Point de départ** — [Conky Atelier 1.2.5](https://github.com/MaarekXL/conky-dashboard/releases/tag/v1.2.5), Debian 13 sous X11, PyQt6 et Qt Quick 3D.
 
@@ -31,6 +31,7 @@ Les numéros intermédiaires servent de repères de développement. Ils n’impl
 | 1.2.8 | Éditeur visuel et matériaux | L’utilisateur compose, modifie et sauvegarde sa scène à la souris. | Élevée |
 | 1.2.9 | Animations et données système | Une mesure réelle pilote une propriété de l’objet. | Élevée |
 | 1.2.10 | Qualité et consommation | La scène respecte la qualité choisie et s’arrête en plein écran. | Moyenne |
+| 1.2.11 | Coût processeur du Studio | Une scène animée demande moins de processeur, avec le même rendu. | Moyenne |
 | 1.3.0 RC | Compatibilité, sécurité et performances | Les essais sur Debian 13 et la migration depuis la 1.2.5 sont validés. | Moyenne |
 | 1.3.0 | Livraison | Le paquet Debian, les exemples et la documentation sont disponibles sur GitHub. | À confirmer après la RC |
 
@@ -122,7 +123,7 @@ Le [guide du Studio 1.2.8](studio-1.2.8.md) décrit les commandes disponibles. L
 
 Le [guide 1.2.9](animations-1.2.9.md) décrit les réglages et les mesures disponibles. Les mesures GPU se limitent au pilote amdgpu.
 
-L’étape 4 du parcours, activer la scène sur le bureau sans superposition, est vérifiée sur le bureau virtuel et sur une session réelle Debian 13 (Cinnamon, X11, Intel Iris Xe), panne volontaire et restauration comprises. Sur batterie, la scène du ventilateur utilise 4,8 % d’un cœur et 1,3 % du GPU. La consommation électrique reste à mesurer.
+L’étape 4 du parcours, activer la scène sur le bureau sans superposition, est vérifiée sur le bureau virtuel et sur une session réelle Debian 13 (Cinnamon, X11, Intel Iris Xe), panne volontaire et restauration comprises. Sur batterie, la scène du ventilateur utilise 4,8 % d’un cœur et 1,3 % du GPU. La [consommation électrique](performances-1.2.10.md#consommation-sur-batterie) a été mesurée le 24 décembre 2026.
 
 ### Animations prédéfinies pour la 1.3.0
 
@@ -185,12 +186,14 @@ Les cadences suivantes sont des cibles à mesurer sur l’Intel Iris Xe du porta
 
 - [x] Conserver le mode image fixe et permettre le réglage des ombres, de la qualité des textures et du nombre de particules.
 - [x] Réduire la cadence sur batterie et suspendre les animations lorsqu’une application plein écran masque le bureau.
-- [ ] Mesurer la cadence réelle, les charges CPU et GPU, la mémoire, la consommation électrique et le délai de démarrage.
+- [x] Mesurer la cadence réelle, les charges CPU et GPU, la mémoire, la consommation électrique et le délai de démarrage.
 - [ ] Comparer un thème classique, Reactor 1.2.5 et la même scène dans le Studio 1.3.0, à réglages et conditions identiques.
 - [x] Prévenir l’utilisateur si une scène dépasse les capacités mesurées. Proposer une qualité réduite ou un thème classique.
 - [x] Vérifier le retour au bureau précédent si le moteur ne parvient pas à produire la première image.
 
-**État du jalon 1.2.10** — Le [guide](performances-1.2.10.md) décrit les profils et donne les mesures sur l’Intel Iris Xe. Le mode Ultra a tenu 59,8 images/s sur la scène du ventilateur. Restent la consommation électrique et la comparaison avec Reactor 1.2.5 à scène identique.
+**État du jalon 1.2.10** — Le [guide](performances-1.2.10.md) décrit les profils et donne les mesures sur l’Intel Iris Xe. Le mode Ultra a tenu 59,8 images/s sur la scène du ventilateur. Sur batterie, la scène limitée à 10 images/s ne se distingue pas du bruit de mesure, et Ultra sans limite ajoute environ 1 W. La [comparaison avec Reactor 1.2.5](performances-1.2.10.md#reactor-125-et-la-même-scène-dans-le-studio) donne environ deux fois plus de CPU et 1,5 fois plus de GPU pour la même scène dans le Studio 1.2.10. La comparaison reste à refaire avec le Studio 1.3.0, d’où la case ouverte.
+
+**État du jalon 1.2.11** — Le Studio n’écrit plus que les propriétés modifiées à chaque image. Pour la scène de Reactor à 24 images/s, le CPU passe de 18,1 à 12,2 % d’un cœur, soit environ 1,2 fois Reactor 1.2.5. Le [guide](performances-1.2.10.md#coût-processeur-réduit-dans-la-1211) donne les mesures.
 
 ## 8. Préparer les thèmes d’exemple et la navigation
 
