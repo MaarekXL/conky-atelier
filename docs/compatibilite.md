@@ -51,7 +51,7 @@ Essai du 24 décembre 2026 sur Debian 13, avec Qt 6.11 et Conky 1.22.1. Rien n�
 
 - Si vous retirez l’entrée de démarrage dans les réglages du bureau, la case des Préférences reste cochée. Pour la rétablir, décochez-la, enregistrez, puis cochez-la de nouveau.
 - Le paquet Debian et le Flatpak ne se connaissent pas. Installés ensemble, ils affichent chacun leur thème.
-- Quatre mesures affichent un tiret : nombre de programmes, programmes les plus gourmands en processeur et en mémoire, services en échec. Un Flatpak ne voit pas les programmes de l’ordinateur.
+- Cinq mesures affichent un tiret : nombre de programmes, programmes les plus gourmands en processeur et en mémoire, services en échec, mises à jour disponibles. Un Flatpak ne voit pas les programmes de l’ordinateur.
 - Seul le disque système est proposé, pas les autres disques.
 - Un thème Conky importé ne trouve pas les commandes installées sur l’ordinateur.
 - Pour un `.gltf`, une boîte de dialogue s’ouvre pour chaque fichier associé. L’application ne voit que les fichiers choisis. Un `.glb` évite ces questions.

@@ -1,6 +1,6 @@
 # Guide de Conky Atelier
 
-Ce guide décrit la version 1.5.1. Les fonctions marquées **1.3** manquent dans la 1.2.8 et les versions plus anciennes. [English](guide.md)
+Ce guide décrit la version 1.5.2. Les fonctions marquées **1.3** manquent dans la 1.2.8 et les versions plus anciennes. [English](guide.md)
 
 - [Choisir et régler un thème](#choisir-et-régler-un-thème)
 - [Partir d’un modèle de la galerie](#partir-dun-modèle-de-la-galerie)
@@ -143,10 +143,12 @@ Sélectionnez un objet, choisissez **+ Liaison système**, puis une mesure. La l
 | Carte graphique | Charge, température, mémoire, fréquence et puissance, selon le pilote |
 | Batterie | Charge, autonomie, puissance, en charge ou non |
 | Sondes | Chaque température, ventilateur et tension que Linux déclare |
-| Programmes et système | Programmes les plus actifs ou les plus gros en mémoire, services en échec, versions |
+| Programmes et système | Programmes les plus actifs ou les plus gros en mémoire, services en échec, mises à jour disponibles, versions |
 | Temps | Heure, minute, seconde, jour du mois, durée de fonctionnement |
 
 Une ligne qui s’ouvre contient les éléments de votre ordinateur, comme un disque ou une sonde. La ligne elle-même suit tout l’ordinateur ou choisit pour vous : la sonde la plus chaude, le ventilateur le plus rapide, l’interface connectée à Internet.
+
+**Mises à jour disponibles** (1.5.2) compte les paquets que `apt` mettrait à jour, d’après la dernière liste téléchargée par votre système. Atelier ne télécharge et n’installe rien. La mesure est indisponible sans `apt`.
 
 Une mesure peut piloter la rotation, l’angle, la position, la taille, l’opacité, l’émission, l’intensité, la couleur ou la valeur affichée. Un objet **Texte** peut aussi afficher un nom de programme, l’adresse locale ou la version du système.
 

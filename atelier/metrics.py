@@ -1,4 +1,4 @@
-"""Local Linux measurements for scene bindings. Reads /proc and /sys, runs no command.
+"""Local Linux measurements for scene bindings. Reads /proc and /sys. Only Updates runs a command.
 
 A source is a measurement such as cpu.load, or one element of it such as cpu.load:3."""
 
@@ -7,6 +7,8 @@ import os
 import re
 import socket
 import struct
+import subprocess
+import threading
 import time
 from pathlib import Path
 
@@ -60,6 +62,7 @@ METRICS = {
     "uptime": ("Uptime", "h", 0, 720),
     "process.count": ("Running processes", "", 0, 500),
     "system.failed": ("Failed services", "", 0, 5),
+    "system.updates": ("Available updates", "", 0, 50),
 }
 # Readings shown as text, for the Text object only.
 TEXTS = {
@@ -85,6 +88,7 @@ FIRST = {"cpu.load", "cpu.temp", "cpu.freq", "memory.used", "memory.free", "batt
          "battery.charging", "gpu.load", "gpu.temp", "gpu.memory", "disk.used", "disk.free", "net.down", "net.up",
          "wifi.signal", "time.hour", "time.minute", "time.second", "time.day", "uptime"}
 # Measured as a difference: the first reading gives no value.
+LATER = {"system.updates": "1.5.2"}  # sources added after 1.3.1
 COUNTERS = {"cpu.load", "gpu.active", "disk.read", "disk.write", "disk.busy", "net.down", "net.up", "process.cpu"}
 RANKS = 5
 SCALES = {"temp": 1000, "fan": 1, "in": 1000}
@@ -154,6 +158,43 @@ def numbered(pairs):
     return found
 
 
+class Updates:
+    """Count the packages apt would upgrade, in the background and only after a change on the system."""
+    WATCHED = ("var/lib/dpkg/status", "var/lib/apt/lists")
+    COMMAND = ("nice", "-n", "19", "apt-get", "-s", "-q", "-o", "Debug::NoLocking=1", "dist-upgrade")
+    PAUSE = 60  # seconds between two counts, while packages are being installed
+
+    def __init__(self, root, clock):
+        self.root, self.clock = root, clock
+        self.known = self.seen = self.started = self.thread = None
+
+    def count(self):
+        """The last known number. None before the first answer and without apt."""
+        stamp = tuple((self.root / path).stat().st_mtime_ns for path in self.WATCHED)
+        running = self.thread and self.thread.is_alive()
+        if stamp != self.seen and not running and (self.started is None or self.clock() - self.started >= self.PAUSE):
+            self.seen, self.started = stamp, self.clock()
+            self.thread = threading.Thread(target=self.refresh, daemon=True)
+            self.thread.start()
+        return self.known
+
+    def refresh(self):
+        try:
+            self.known = float(self.parse(self.ask()))
+        except (OSError, subprocess.SubprocessError):
+            self.known = None
+
+    def ask(self):
+        """Simulate the upgrade. This needs no right, takes no lock and changes nothing."""
+        return subprocess.run(self.COMMAND, env={**os.environ, "LC_ALL": "C"}, stdin=subprocess.DEVNULL, check=True,
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=60).stdout
+
+    @staticmethod
+    def parse(text):
+        """Inst name [installed version] (new version …). A package without the brackets is an addition."""
+        return len(re.findall(r"^Inst \S+ \[", text, re.M))
+
+
 class Sampler:
     """Sample only the requested measurements. None means the sensor is unavailable."""
 
@@ -165,6 +206,7 @@ class Sampler:
         self.ticks, self.rates, self.usage = {}, {}, None
         self.pass_ = None
         self.sensors_seen = {}
+        self.updates = Updates(self.root, clock)
 
     def sample(self, names):
         self.pass_ = {}
@@ -671,6 +713,9 @@ class Sampler:
 
     def system_failed(self):
         return float(self.failed_units()) if self.root == Path("/") and not self.boxed else None
+
+    def system_updates(self):
+        return None if self.boxed else self.updates.count()
 
     @staticmethod
     def failed_units():

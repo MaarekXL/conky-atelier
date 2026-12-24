@@ -1,6 +1,6 @@
 # Conky Atelier guide
 
-This guide covers version 1.5.1. Features marked **1.3** are missing from 1.2.8 and earlier. [Français](guide.fr.md)
+This guide covers version 1.5.2. Features marked **1.3** are missing from 1.2.8 and earlier. [Français](guide.fr.md)
 
 - [Choose and adjust a theme](#choose-and-adjust-a-theme)
 - [Start from a gallery model](#start-from-a-gallery-model)
@@ -143,10 +143,12 @@ Select an object, choose **+ System link**, then a reading. The list shows the l
 | Graphics card | Load, temperature, memory, frequency and power, depending on the driver |
 | Battery | Charge, time left, power, charging or not |
 | Sensors | Every temperature, fan and voltage reported by Linux |
-| Programs and system | Busiest programs or largest in memory, failed services, versions |
+| Programs and system | Busiest programs or largest in memory, failed services, available updates, versions |
 | Time | Hour, minute, second, day of the month, uptime |
 
 A line that opens holds the elements of your computer, such as a disk or a sensor. The line itself covers the whole computer or chooses for you: the hottest sensor, the fastest fan, the interface connected to the internet.
+
+**Available updates** (1.5.2) counts the packages `apt` would upgrade, from the last list your system downloaded. Atelier downloads and installs nothing. The reading is unavailable without `apt`.
 
 A reading can control the rotation, angle, position, size, opacity, emission, intensity, color or displayed value. A **Text** object can also show a program name, the local address or the system version.
 

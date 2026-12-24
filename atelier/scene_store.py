@@ -373,6 +373,9 @@ def summary(path):
 
 def minimum(scene):
     """Oldest Atelier that reads this scene."""
+    later = [metrics.LATER[link["source"]] for link in scene["bindings"] if link["source"] in metrics.LATER]
+    if later:
+        return max(later)
     if any(scene[key] != value for key, value in EXTRAS.items()) or any(
         obj["kind"] == "Card" or obj["align"] != "center" for obj in scene["objects"]
     ):
