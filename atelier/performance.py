@@ -6,7 +6,7 @@ import time
 from dataclasses import dataclass
 
 import model_import
-from language import tr
+from language import decimal, tr
 from PyQt6.QtCore import QBuffer, QObject, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QImage
 
@@ -42,7 +42,7 @@ def selected(theme):
 
 def describe(name):
     fps = QUALITIES[name].fps
-    return tr(name) + (f" · {fps} FPS" if fps else "")
+    return tr(name) + (f" · {fps} " + tr("FPS") if fps else "")
 
 
 def notes(objects, stats, name):
@@ -53,7 +53,7 @@ def notes(objects, stats, name):
     lines = []
     if total > limit:
         lines.append(tr("{n} triangles. Up to {limit} are recommended at this quality.").format(
-            n=f"{total:,}".replace(",", " "), limit=f"{limit:,}".replace(",", " ")))
+            n=decimal(total), limit=decimal(limit)))
     if any(model.unsupported for model in models):
         names = sorted({item for model in models for item in model.unsupported})
         lines.append(tr("Some effects may differ.") + " " + ", ".join(names))

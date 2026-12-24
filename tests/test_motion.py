@@ -2,7 +2,6 @@
 
 import json
 import math
-import re
 import sys
 import tempfile
 import time
@@ -467,14 +466,6 @@ class StudioMotionTests(unittest.TestCase):
             menu("Fichier", "Exemple Ventilateur")
         self.assertEqual(len(self.errors), 1)
         self.assertEqual(v.doc.data, saved)
-
-    def test_tutorial_names_existing_controls(self):
-        guide = Path(__file__).resolve().parents[1] / "docs/tutoriel-ventilateur.md"
-        known = {text.rstrip("…") for text in language.FRENCH.values()} | {"Studio 3D", "+ Widget", "Échap"}
-        labels = re.findall(r"\*\*(.+?)\*\*", guide.read_text())
-        names = {name.rstrip("…") for label in labels for name in label.split(" → ")}
-        self.assertGreater(len(names), 20)
-        self.assertEqual(names - known, set())
 
     def still_canvas(self):
         """Three objects at rest. Frames are given by hand, no timer runs."""

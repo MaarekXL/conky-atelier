@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QDialog, QDialo
 
 import performance
 import studio
-from language import tr
+from language import decimal, tr
 
 
 class Preview(QWidget):
@@ -146,7 +146,7 @@ class SceneEditor(QDialog):
         if performance.QUALITIES[name].fps:
             lines.append(tr("On battery, animation is limited to 10 FPS."))
         if self.cost is not None:
-            lines.append(tr("Measured on this computer: {n} ms per frame.").format(n=self.cost))
+            lines.append(tr("Measured on this computer: {n} ms per frame.").format(n=decimal(self.cost, 1)))
             if performance.fitting(self.cost, name) != name:
                 lines.append(tr("This scene is too heavy for this quality."))
         self.hint.setText("\n".join(lines))
@@ -193,7 +193,7 @@ class Editor(QDialog):
         if self.reactor:
             self.rates = QComboBox()
             for fps in studio.FRAME_RATES:
-                self.rates.addItem(f"{fps} FPS" if fps else tr("Still"), fps)
+                self.rates.addItem(f"{fps} " + tr("FPS") if fps else tr("Still"), fps)
             self.rates.currentIndexChanged.connect(self.changed)
             form.addRow(tr("Animation"), self.rates)
             self.particles = QCheckBox(tr("Orbital particles"))

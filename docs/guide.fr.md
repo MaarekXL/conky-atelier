@@ -1,0 +1,166 @@
+# Guide de Conky Atelier
+
+Ce guide décrit la version 1.3.0. Les fonctions marquées **1.3** manquent dans la 1.2.8 et les versions plus anciennes. [English](guide.md)
+
+- [Choisir et régler un thème](#choisir-et-régler-un-thème)
+- [Créer une scène dans le Studio 3D](#créer-une-scène-dans-le-studio-3d)
+- [Animer la scène](#animer-la-scène--13)
+- [Relier la scène à l’ordinateur](#relier-la-scène-à-lordinateur--13)
+- [Afficher la scène sur le bureau](#afficher-la-scène-sur-le-bureau--13)
+- [Enregistrer et partager](#enregistrer-et-partager)
+- [Résoudre un problème](#résoudre-un-problème)
+
+Pour un premier essai, suivez plutôt le [tutoriel du ventilateur](tutoriel-ventilateur.md).
+
+## Choisir et régler un thème
+
+1. Ouvrez Conky Atelier depuis le menu des applications. Fermer la fenêtre laisse le gestionnaire actif dans le panneau, près de l’horloge.
+2. Sélectionnez un thème, puis **Activer**. Il remplace celui qui est affiché. En cas d’échec, Atelier tente de rétablir le bureau précédent.
+3. **Personnaliser** règle les couleurs, la police, la taille et les sections des cinq thèmes classiques et de Reactor 3D. Pour une scène du Studio, ce bouton règle la qualité.
+4. **Options → Placer sur le bureau…** choisit un coin et des marges, ou permet de déplacer le thème à la souris.
+
+**Options → Retirer du bureau** arrête un thème et le garde dans la bibliothèque.
+
+**Profils** enregistre un bureau complet : thèmes actifs, positions et réglages. **Enregistrer le bureau sous…** crée un profil. Un astérisque signale un bureau différent du profil. **Actualiser le profil actuel** garde vos changements.
+
+**Réglages** contient la langue, les thèmes lancés à l’ouverture de session et le profil à utiliser au branchement ou au débranchement du chargeur.
+
+**Importer** accepte un dossier de thème Conky, une archive ZIP ou tar, un export ConkyForge, un dépôt GitHub public, un modèle 3D ou un projet `.atelier`. Un thème Conky peut exécuter des commandes avec vos droits. N’importez que des sources de confiance.
+
+## Créer une scène dans le Studio 3D
+
+Cliquez sur **Studio 3D** dans la fenêtre principale. **Fichier** propose une **Nouvelle scène** et deux exemples modifiables, **Exemple Orbite** et **Exemple Ventilateur** (1.3).
+
+### Ajouter
+
+- Six formes : **Cube**, **Sphère**, **Cylindre**, **Anneau**, **Cône** et **Plan**.
+- **Lumière** éclaire autour d’elle. Une scène en accepte six. Son repère n’apparaît pas sur le bureau.
+- **Particules** ajoute un nuage de points.
+- **+ Widget** ajoute un texte, une horloge, une date, un compteur, une barre, une jauge, un graphique ou une image. Les widgets font toujours face à l’écran.
+- **Importer GLB / glTF…** ajoute votre modèle. Vous pouvez aussi le déposer sur la fenêtre. S’il manque une texture, Atelier demande où elle se trouve.
+
+L’horloge affiche les heures et les minutes. La date s’écrit jour/mois/année dans les deux langues.
+
+### Placer
+
+| Action | Commande |
+|---|---|
+| Choisir plusieurs objets | Ctrl + clic dans la vue ou dans **Calques** |
+| Déplacer, tourner, redimensionner | **Déplacer**, **Tourner** ou **Échelle**, puis glisser une poignée |
+| Avancer par pas de 5 unités, 15° ou 0,1 | **Magnétisme** |
+| Orienter, déplacer, rapprocher la vue | Glisser avec le bouton droit, avec le bouton central, molette |
+| Retrouver la vue initiale | **Recadrer** |
+| Dupliquer, supprimer | Ctrl+D, Suppr |
+| Annuler, rétablir | Ctrl+Z, Ctrl+Maj+Z ou Ctrl+Y, pour les 80 dernières modifications |
+| Nouvelle scène, ouvrir | Ctrl+N, Ctrl+O |
+| Enregistrer, enregistrer sous | Ctrl+S, Ctrl+Maj+S |
+
+Dans **Calques**, la case affiche ou masque un objet. Les flèches changent l’ordre des widgets superposés. **Grouper** déplace plusieurs objets ensemble. **Aligner** leur donne la coordonnée du dernier objet choisi.
+
+### Changer l’aspect
+
+Le panneau de droite règle l’objet sélectionné. Cinq matériaux servent de départ : **Métal brossé**, **Chrome**, **Plastique**, **Carbone** et **Néon**. Ajustez ensuite la couleur, l’opacité, la rugosité, les reflets et l’émission, ou ajoutez une image avec **Texture…**. Sur un modèle importé, le changement porte sur tout le modèle. **Matériaux d’origine** rétablit ses couleurs.
+
+Pour une ombre, cochez **Ombres de la scène** et **Projeter une ombre**, puis ajoutez une surface qui la reçoit. En bas du panneau, réglez le fond, l’éclairage et la caméra.
+
+## Animer la scène · 1.3
+
+Sélectionnez un objet, puis **+ Animation**.
+
+| Animation | Effet et réglages |
+|---|---|
+| **Rotation** | L’objet tourne sur son axe. Vitesse en tours par minute, négative pour changer de sens. |
+| **Pulsation** | L’objet grossit et rétrécit. Amplitude et cycles par minute. |
+| **Flottement** | L’objet monte et descend. Hauteur et cycles par minute. |
+| **Orbite** | L’objet tourne autour d’un centre. Axe, rayon, vitesse et centre. |
+| **Changement de couleur** | Aller-retour vers une seconde couleur. Durée. |
+| **Respiration lumineuse** | La lumière émise varie. Minimum, maximum et durée. |
+| **Redimensionnement** | Aller-retour entre deux tailles. Durée. |
+| **Apparition** | L’opacité augmente, une seule fois par défaut. Durée. |
+
+**Répétitions** à **Sans fin** ne s’arrête jamais. Le Studio propose seulement les animations possibles pour l’objet, et plusieurs peuvent s’ajouter. **Changement de couleur** et **Respiration lumineuse** désactivent les matériaux d’origine d’un modèle.
+
+**Lire** et **Pause** pilotent toute la scène. **Arrêter** revient à la pose d’édition, celle qui est enregistrée.
+
+## Relier la scène à l’ordinateur · 1.3
+
+Sélectionnez un objet, choisissez **+ Liaison système**, puis une mesure.
+
+| Domaine | Mesures |
+|---|---|
+| Processeur | Charge, température, fréquence |
+| Mémoire et disque système | Part utilisée, espace disponible |
+| Batterie | Charge, autonomie, en charge ou non |
+| Carte graphique | Charge, température, mémoire. AMD uniquement |
+| Réseau | Réception, envoi, signal Wi-Fi |
+| Temps | Heure, minute, seconde, jour du mois, durée de fonctionnement |
+
+Une mesure peut piloter la rotation, l’angle, la position, la taille, l’opacité, l’émission, l’intensité, la couleur ou la valeur affichée.
+
+- **Entrée min.** et **Entrée max.** délimitent la mesure. **Sortie min.** et **Sortie max.** donnent le résultat à ces deux extrémités. Inversez les sorties pour inverser l’effet.
+- Avec la propriété **Couleur**, l’objet garde sa couleur sous l’entrée minimale et prend la **2e couleur** à partir de l’entrée maximale.
+- **Lissage** adoucit les changements. À 0, ils sont immédiats.
+- **Simuler** remplace les mesures par le curseur, pour essayer sans charger l’ordinateur. Le bureau utilise toujours les vraies mesures.
+- **Indisponible** signale un capteur absent. Un compteur ou une jauge affiche alors un tiret, et les autres propriétés gardent leur valeur d’édition. **Valeur de repli si indisponible** permet d’en choisir une autre.
+
+Les jauges et les barres se remplissent de 0 à 100. Pour une mesure plus grande, comme une fréquence, choisissez une sortie de 0 à 100. Un graphique relié affiche les 24 dernières secondes. Les mesures sont lues chaque seconde sur secteur et toutes les trois secondes sur batterie.
+
+Sans liaison, les jauges, barres, compteurs et graphiques affichent les valeurs que vous saisissez.
+
+## Afficher la scène sur le bureau · 1.3
+
+**Tester sur le bureau** ouvre un aperçu temporaire, sans toucher à votre thème. **Échap** ramène au Studio.
+
+**Activer** remplace le thème affiché. Atelier copie la scène dans la bibliothèque, même si le projet n’est pas enregistré. Activez de nouveau après une modification pour mettre à jour cette copie. La scène s’affiche en haut à droite et laisse passer les clics. Placez-la, renommez-la ou ajoutez-la à un profil comme un autre thème.
+
+**Qualité sur le bureau** se règle dans le Studio ou plus tard avec **Personnaliser**.
+
+| Qualité | Images par seconde | Ombres | Conseillée jusqu’à |
+|---|---:|---|---:|
+| **Image fixe** | 0 | Oui | 2 000 000 triangles |
+| **Économique** | 10 | Non | 2 000 000 triangles |
+| **Équilibré** | 24 | Oui | 500 000 triangles |
+| **Fluide** | 30 | Oui | 350 000 triangles |
+| **Ultra** | 60 | Oui | 150 000 triangles |
+
+Ce choix reste sur votre ordinateur et ne modifie pas le projet. Sur batterie, l’animation est limitée à 10 images/s. Elle s’arrête quand une application en plein écran couvre la scène. Si l’ordinateur est trop lent pour la qualité choisie, Atelier propose une qualité plus légère. Voir les [mesures de performance](performances-1.2.10.md).
+
+## Enregistrer et partager
+
+**Enregistrer** crée un fichier `.atelier` avec la scène, ses modèles, ses images, ses animations et ses liaisons. **Enregistrer sous…** et **Dupliquer le projet…** créent un projet distinct.
+
+Pour partager, choisissez **Exporter en .atelier**. Indiquez l’auteur, la version et la licence, puis confirmez vos droits sur les modèles et les images.
+
+Sur l’autre ordinateur, ouvrez le fichier par double-clic, par glisser-déposer ou avec **Importer → Projet Atelier…**. Une scène s’ouvre dans le Studio, prête à modifier ou à activer. Elle utilise les mesures de ce nouvel ordinateur.
+
+Un projet animé ou relié au système demande la 1.2.9 ou une version plus récente. Une scène fixe s’ouvre dès la 1.2.8.
+
+### Modèles 3D
+
+**Modèles 3D** affiche un seul modèle avec sa vue et lit ses animations intégrées. **Ajouter à la bibliothèque** en garde une copie. **Modifier dans le Studio** crée une scène à partir du modèle. Un projet d’un seul modèle, de format v1, s’ouvre dans cette fenêtre. Le Studio le lit aussi et enregistre une nouvelle copie.
+
+### Limites d’une scène
+
+- 64 objets, dont 6 lumières.
+- 64 animations et 64 liaisons.
+- 24 modèles et images différents, 128 Mio au total.
+- Deux millions de triangles, copies comprises.
+- 16 mégapixels par image ajoutée et 32 au total.
+
+Les modèles doivent être au format glTF 2.0, avec des triangles et des textures PNG ou JPEG. Exportez-les sans compression Draco ni Meshopt.
+
+## Résoudre un problème
+
+| Message ou symptôme | Que faire |
+|---|---|
+| Version .atelier incompatible | Le projet vient d’une version plus récente. Mettez Conky Atelier à jour. |
+| Archive .atelier invalide ou incomplète | Le fichier est abîmé. Demandez une nouvelle copie. |
+| Extensions obligatoires incompatibles | Exportez de nouveau le modèle, sans compression ni extension propre au logiciel. |
+| Certains effets peuvent différer | Le modèle utilise des effets glTF ignorés par Atelier. Il reste utilisable. |
+| Les animations d’un modèle ne bougent pas dans le Studio | C’est normal. Ajoutez une animation du Studio à la place. |
+| **Indisponible** sur une mesure | Votre ordinateur ne la fournit pas. Choisissez une valeur de repli ou une autre mesure. |
+| Le thème 3D n’a pas pu démarrer | Le détail suit le message. Essayez une qualité plus légère et vérifiez votre pilote graphique. |
+| La scène ralentit | Baissez la qualité, puis retirez des ombres, des particules, des lumières ou des modèles détaillés. |
+| Une scène n’apparaît pas après une mise à jour | Quittez le gestionnaire depuis son icône du panneau, puis relancez-le. |
+
+Le [format des fichiers `.atelier`](format-atelier-v2.md) est documenté pour les développeurs.

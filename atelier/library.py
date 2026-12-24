@@ -287,8 +287,13 @@ def start_part(uid, theme, index):
         args_env.extend(f"--setenv={key}={value}" for key, value in studio.environment(theme).items())
     elif theme.get("bundled"):
         args_env.append("--setenv=CONKY_ATELIER_LANGUAGE=" + language.current)
-    run("systemd-run", "--user", "--collect", "--quiet", "--expand-environment=no", "--property=ExitType=cgroup",
-        "--unit", unit(uid, index), "--working-directory", str(cfg.parent), *extra, *args_env, "--", *args)
+    try:
+        run("systemd-run", "--user", "--collect", "--quiet", "--expand-environment=no", "--property=ExitType=cgroup",
+            "--unit", unit(uid, index), "--working-directory", str(cfg.parent), *extra, *args_env, "--", *args)
+    except RuntimeError as err:
+        if "--property=Type=notify" in extra:
+            raise RuntimeError(tr("The 3D theme could not start.") + "\n" + str(err)) from err
+        raise
 
 
 def invocation_log(name):

@@ -15,7 +15,7 @@ from PyQt6.QtWidgets import (QApplication, QDialog, QFileDialog, QHBoxLayout, QL
                              QVBoxLayout, QWidget)
 
 import language
-from language import tr
+from language import decimal, tr
 import library
 import model_import
 import portable
@@ -330,8 +330,8 @@ class Models(QDialog):
             self.save.setVisible(not self.saved)
             self.cancel.setVisible(not self.saved)
             count = len(self.model.animations)
-            size = f"{self.model.size / 1024:.1f} " + tr("KiB")
-            faces = f"{self.model.triangles:,}".replace(",", " ")
+            size = decimal(self.model.size / 1024, 1) + " " + tr("KiB")
+            faces = decimal(self.model.triangles)
             triangles = "triangle" if self.model.triangles == 1 else "triangles"
             clips = "animation" if count == 1 else "animations"
             self.info.setText(f"{size}  ·  {faces} {triangles}  ·  {count} {clips}")
