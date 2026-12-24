@@ -130,9 +130,10 @@ class DesktopSceneTests(DesktopCase):
         window.activate_scene(path, self.quality)
         uid = self.state["active"][0]
         self.assertEqual(performance.selected(self.state["themes"][uid]), "Economy")
-        pid = (self.work / "units" / lib.unit(uid, 0)).with_suffix(".pid").read_text()
-        self.assertIn(b"CONKY_ATELIER_QUALITY=Economy\0", Path(f"/proc/{pid}/environ").read_bytes())
-        self.assertIn(b"CONKY_ATELIER_LANGUAGE=en\0", Path(f"/proc/{pid}/environ").read_bytes())
+        player = next(path.parent for path in Path("/proc").glob("[0-9]*/cmdline")
+                      if path.read_bytes().split(b"\0")[1:2] == [str(lib.PLAYER).encode()] and uid.encode() in path.read_bytes())
+        self.assertIn(b"CONKY_ATELIER_QUALITY=Economy\0", (player / "environ").read_bytes())
+        self.assertIn(b"CONKY_ATELIER_LANGUAGE=en\0", (player / "environ").read_bytes())
         self.assertGreater(lib.frame_cost(uid), 0)
         self.assertIsNone(lib.frame_cost("0" * 32))
         editor.chosen = None

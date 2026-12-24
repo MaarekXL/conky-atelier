@@ -7,6 +7,7 @@ import socket
 import struct
 from pathlib import Path
 
+import sandbox
 from PyQt6.QtCore import Q_ARG, Q_RETURN_ARG, QLibraryInfo, QMetaObject, QUrl, QVariant
 from PyQt6.QtQml import QQmlComponent, QQmlEngine
 
@@ -72,8 +73,10 @@ def choose():
 
 def helper():
     """The QML module that speaks layer-shell is a recommended package."""
-    folder = Path(QLibraryInfo.path(QLibraryInfo.LibraryPath.QmlImportsPath))
-    return (folder / "org/kde/layershell/qmldir").is_file()
+    folders = [QLibraryInfo.path(QLibraryInfo.LibraryPath.QmlImportsPath)]
+    if sandbox.ACTIVE:
+        folders.append("/app/lib/qml")
+    return any(Path(folder, "org/kde/layershell/qmldir").is_file() for folder in folders)
 
 
 def edges(anchor, dx, dy, free):

@@ -18,6 +18,7 @@ Commencer par `./harness` pour identifier la version, les changements, les véri
 | Animations et données système | `atelier/motion.py`, `atelier/motion_panel.py`, `atelier/metrics.py`, `docs/animations-1.2.9.md` | `test_motion.py`, `test_visual_editor.py`, `./harness render` |
 | Scène du Studio sur le bureau | `atelier/scene_player.py`, `atelier/library.py`, `atelier/app.py` | `test_desktop_scene.py`, `test_regressions.py` |
 | Bureau Wayland | `atelier/wayland.py`, `atelier/Layer.qml`, `docs/compatibilite.md` | `test_wayland.py`, avec Sway, Weston et grim installés |
+| Flatpak d’essai | `atelier/sandbox.py`, `packaging/flatpak/`, `packaging/build-flatpak.sh`, `docs/compatibilite.md` | `test_sandbox.py`, puis construction locale |
 | Qualité, pause en plein écran, mesures | `atelier/performance.py`, `tools/benchmark.py`, `docs/performances-1.2.10.md` | `test_performance.py`, `./harness bench` |
 | Reactor 3D | `atelier/reactor.py`, `atelier/Reactor.qml`, `atelier/plasma.*` | `test_reactor.py` |
 | Outillage et paquet Debian | `tools/`, `harness`, `packaging/`, `.github/workflows/debian.yml` | `test_harness.py`, `./packaging/check-deb.sh` |

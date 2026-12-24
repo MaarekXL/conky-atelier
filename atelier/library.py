@@ -2,6 +2,7 @@
 import hashlib
 import language
 import performance
+import sandbox
 import studio
 from language import tr
 import json
@@ -252,51 +253,61 @@ def run(*args, check=True):
 
 
 def active_units():
+    if sandbox.ACTIVE:
+        return sandbox.active()
     lines = run("systemctl", "--user", "list-units", "--type=service", "--state=active,activating",
                 "--no-legend", "--plain", "conky-atelier-*.service").splitlines()
     return {line.split()[0] for line in lines if line.strip()}
 
 
 def stop_unit(name):
-    if name in active_units():
+    if sandbox.ACTIVE:
+        sandbox.stop(name)
+    elif name in active_units():
         run("systemctl", "--user", "stop", name)
 
 
 def start_part(uid, theme, index):
     rel = theme["configs"][index]
     cfg = (studio.DASHBOARD if theme.get("design") else SKINS / uid) / rel
-    args = ["/usr/bin/conky", "--config", str(cfg)]
-    extra = []
+    args = [sandbox.CONKY, "--config", str(cfg)]
+    env, notify = {}, False
     place = theme["placements"].get(rel)
     if theme.get("design") == studio.REACTOR or theme.get("scene"):
         if theme.get("scene"):
             cfg = SKINS / uid / theme["scene"]
             args = ["/usr/bin/python3", str(PLAYER), str(cfg)]
-            extra.append("--setenv=CONKY_ATELIER_QUALITY=" + performance.selected(theme))
+            env["CONKY_ATELIER_QUALITY"] = performance.selected(theme)
         else:
             cfg = studio.RENDERER
             args = ["/usr/bin/python3", str(cfg)]
-        # systemd-run waits for the first frame before the desktop is saved.
-        extra += ["--property=Type=notify", "--property=TimeoutStartSec=12"]
+        notify = True  # wait for the first frame before the desktop is saved
         if place:
-            extra.append("--setenv=CONKY_ATELIER_PLACEMENT=" + json.dumps(place))
+            env["CONKY_ATELIER_PLACEMENT"] = json.dumps(place)
     elif place:
         args += ["-a", place[0], "-x", str(place[1]), "-y", str(place[2])]
-    args_env = [f"--setenv={key}={os.environ[key]}" for key in ("DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE") if key in os.environ]
+    env.update((key, os.environ[key]) for key in ("DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE") if key in os.environ)
     if theme.get("design"):
-        args_env.extend(f"--setenv={key}={value}" for key, value in studio.environment(theme).items())
+        env.update(studio.environment(theme))
     elif theme.get("bundled") or theme.get("scene"):
-        args_env.append("--setenv=CONKY_ATELIER_LANGUAGE=" + language.current)
+        env["CONKY_ATELIER_LANGUAGE"] = language.current
     try:
-        run("systemd-run", "--user", "--collect", "--quiet", "--expand-environment=no", "--property=ExitType=cgroup",
-            "--unit", unit(uid, index), "--working-directory", str(cfg.parent), *extra, *args_env, "--", *args)
+        if sandbox.ACTIVE:
+            sandbox.start(unit(uid, index), cfg.parent, env, args, notify)
+        else:
+            run("systemd-run", "--user", "--collect", "--quiet", "--expand-environment=no", "--property=ExitType=cgroup",
+                "--unit", unit(uid, index), "--working-directory", str(cfg.parent),
+                *(["--property=Type=notify", "--property=TimeoutStartSec=12"] if notify else []),
+                *(f"--setenv={key}={value}" for key, value in env.items()), "--", *args)
     except RuntimeError as err:
-        if "--property=Type=notify" in extra:
+        if notify:
             raise RuntimeError(tr("The 3D theme could not start.") + "\n" + str(err)) from err
         raise
 
 
 def invocation_log(name):
+    if sandbox.ACTIVE:
+        return sandbox.log(name)
     invocation = run("systemctl", "--user", "show", "-p", "InvocationID", "--value", name, check=False)
     if not re.fullmatch(r"[a-f0-9]{32}", invocation):
         return ""
@@ -317,7 +328,8 @@ def ensure_theme(uid, theme):
             live = active_units()
             for name in started:
                 if name not in live:
-                    log = run("journalctl", "--user", "-b", "-u", name, "-n", "8", "-o", "cat", "--no-pager", check=False)
+                    log = "\n".join(sandbox.log(name).splitlines()[-8:]) if sandbox.ACTIVE else run(
+                        "journalctl", "--user", "-b", "-u", name, "-n", "8", "-o", "cat", "--no-pager", check=False)
                     raise RuntimeError(tr("Conky exited during startup.") + "\n" + log)
                 errors = [line for line in invocation_log(name).splitlines()
                           if re.match(r"conky: (?:Syntax error .*while reading config file|llua_load:|llua_do_call: .*execution failed)", line)]
@@ -331,7 +343,9 @@ def ensure_theme(uid, theme):
 
 def frame_cost(uid):
     """Milliseconds per frame reported by a running scene, or None."""
-    status = run("systemctl", "--user", "show", "-p", "StatusText", "--value", unit(uid, 0), check=False)
+    name = unit(uid, 0)
+    status = sandbox.status(name) if sandbox.ACTIVE else run(
+        "systemctl", "--user", "show", "-p", "StatusText", "--value", name, check=False)
     match = re.fullmatch(r"(\d+\.\d) ms per frame", status)
     return float(match[1]) if match else None
 

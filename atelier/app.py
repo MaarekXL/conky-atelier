@@ -18,6 +18,7 @@ from language import tr
 import language
 import library as lib
 import performance
+import sandbox
 import studio
 from editor import Editor, Preview, SceneEditor
 from placement import Placement
@@ -738,13 +739,13 @@ def main():
         os.execv(sys.executable, [sys.executable, viewer, language.select(pref), path])
     app = QApplication(sys.argv)
     app.setApplicationName("Conky Atelier")
-    app.setDesktopFileName("conky-atelier")
+    app.setDesktopFileName(os.getenv("FLATPAK_ID", "conky-atelier"))
     app.setQuitOnLastWindowClosed(False)
     app.setWindowIcon(QIcon(ICON))
     session = "--session" in sys.argv
     # --activate scene.atelier [quality]
     scene = sys.argv[2:4] if len(sys.argv) in (3, 4) and sys.argv[1] == "--activate" else None
-    runtime = Path(os.environ["XDG_RUNTIME_DIR"])
+    runtime = sandbox.runtime()
     socket = str(runtime / "conky-atelier.sock")
     lock = (runtime / "conky-atelier.lock").open("a")
     try:

@@ -22,10 +22,33 @@ Pour refaire le contrôle : `ATELIER_IMAGE=ubuntu:26.04 ./packaging/check-deb.sh
 
 ### Autres distributions
 
-Le format proposé est Flatpak. Il apporte sa propre version de Qt et de Conky, donc il conviendrait aussi à Ubuntu 24.04 et à Linux Mint 22. Il reste à résoudre deux points avant de le construire :
+Le format choisi est Flatpak. Il apporte sa propre version de Qt et de Conky, donc il conviendrait aussi à Ubuntu 24.04 et à Linux Mint 22. Un essai local existe, voir ci-dessous.
 
-- L’application démarre les thèmes avec `systemd-run --user`, qui n’est pas accessible par défaut depuis un Flatpak. Il faut une autorisation ou un autre lanceur.
-- La lecture des capteurs dans `/sys` et des processus de l’ordinateur doit être vérifiée depuis le bac à sable.
+## Flatpak
+
+Essai du 24 décembre 2026 sur Debian 13, avec Qt 6.11 et Conky 1.22.1. Rien n’est publié. Le paquet pèse 8,8 Mo, sans l’environnement KDE partagé entre les applications.
+
+`packaging/build-flatpak.sh [dossier]` le construit. Il faut `flatpak-builder`, le dépôt Flathub configuré et environ 6 Go libres, sur un système de fichiers Linux. La recette est dans `packaging/flatpak/`.
+
+### Fonctionnement
+
+- **Thèmes :** `systemd-run` n’est pas accessible. `atelier/sandbox.py` démarre un petit processus gardien par thème. Il attend la première image, garde le journal et arrête tous les programmes du thème. Le thème reste affiché quand le gestionnaire s’arrête.
+- **Autorisations :** affichage X11 et Wayland, carte graphique, réseau et zone de notification. L’application ne voit pas vos dossiers et ne peut pas lancer de programme hors du bac à sable.
+
+### Résultats
+
+- Les capteurs, la batterie, le processeur, la mémoire, le réseau, le Wi-Fi et le disque système donnent les mêmes valeurs que sur le système.
+- Sur un écran virtuel : premier démarrage, activation depuis un second lancement, arrêt et reprise du gestionnaire, scène 2D, scène 3D et thème Conky classique.
+- Seize suites de tests ont tourné dans le bac à sable. Deux tests y échouent à cause de l’outillage : la détection du plein écran demande `xprop`, absent du Flatpak, et le transfert de projet utilise un dossier de session au chemin trop long. Ce transfert réussit avec le vrai dossier de session.
+- `test_upgrade.py` et `test_harness.py` concernent le paquet Debian et n’ont pas été lancés dans le Flatpak.
+
+### Limites
+
+- **Le thème ne revient pas à l’ouverture de session.** Il faut passer par le portail `Background`.
+- Quatre mesures affichent un tiret : nombre de programmes, programmes les plus gourmands en processeur et en mémoire, services en échec. Un Flatpak ne voit pas les programmes de l’ordinateur.
+- Seul le disque système est proposé, pas les autres disques.
+- Un thème Conky importé ne trouve pas les commandes installées sur l’ordinateur.
+- Non essayés : ouverture et enregistrement de fichiers par le portail, Wayland, Ubuntu 24.04, Linux Mint 22, installation sur un vrai bureau.
 
 ## Wayland
 

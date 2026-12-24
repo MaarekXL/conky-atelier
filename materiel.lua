@@ -54,7 +54,7 @@ local function model_name()
 end
 
 local function os_name()
-    local file = io.open('/etc/os-release', 'r') or io.open('/usr/lib/os-release', 'r')
+    local file = io.open('/run/host/os-release', 'r') or io.open('/etc/os-release', 'r') or io.open('/usr/lib/os-release', 'r')
     if not file then return clean(line('/proc/sys/kernel/ostype')) or 'Linux' end
     local keys = {}
     for row in file:lines() do
