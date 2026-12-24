@@ -1,0 +1,264 @@
+# The .atelier file format
+
+An `.atelier` file is a ZIP archive with the MIME type `application/x-conky-atelier`. [Français](format-atelier-v2.md)
+
+- **Version 2** holds a Studio 3D scene: objects, camera, lighting, animations, links and assets. It needs Conky Atelier 1.2.8 or later.
+- **Version 1** holds a single 3D model and its view. It needs 1.2.7 or later. See [Version 1](#version-1).
+
+The file only contains data. No field accepts a script, command, shader, URL or path outside the archive.
+
+## Container
+
+A single-volume ZIP archive without encryption, global comment or ZIP64. Stored and Deflate members are accepted. Atelier writes stored members. The file is at most 132 MiB and its central directory 8 KiB. Each member is a regular, non-empty file that appears once.
+
+| Member | Limit | Content |
+|---|---:|---|
+| `theme.json` | 16 KiB | Metadata and digests |
+| `scene.json` | 256 KiB | Objects, camera and lighting |
+| `animations.json` | 64 KiB | Array of animations, `[]` if empty |
+| `bindings.json` | 64 KiB | Array of links, `[]` if empty |
+| `preview.png` | 2048 KiB | PNG thumbnail, 640 × 480 pixels at most |
+| `LICENSE` | 64 KiB | Rights and credits, non-empty UTF-8 text |
+| `assets/<sha256>.glb` | 128 MiB in total | Standalone glTF 2.0 models |
+| `assets/<sha256>.png` | with the models | PNG images |
+
+The first six members are required. A scene uses at most 24 assets. The name of an asset is the SHA-256 of its content, as 64 lowercase hexadecimal characters. The archive contains exactly the assets named in `scene.json`. Any other member is rejected.
+
+JSON files use UTF-8 and unique keys. Every field described here is required and unknown fields are rejected. Numbers are finite. A boolean is not accepted in place of a number.
+
+## theme.json
+
+| Key | Rule |
+|---|---|
+| `formatVersion` | Integer `2` |
+| `minAtelier` | Minimum application version. Atelier writes `1.2.8` for a still scene and `1.2.9` once there is an animation or link. |
+| `id` | Project identifier, 32 lowercase hexadecimal characters |
+| `name` | 1 to 100 characters |
+| `author` | 1 to 100 characters |
+| `version` | Project version, three integers of 1 to 6 digits separated by dots |
+| `category` | 1 to 60 characters |
+| `description` | 0 to 1000 characters |
+| `resolution` | Width and height of the view on export, two integers from 1 to 16384. Informative. |
+| `parameters` | Empty object `{}` |
+| `license` | String `LICENSE` |
+| `sha256` | Digest of every other member, including assets |
+
+Text values do not accept control characters, so they have no line breaks.
+
+## scene.json
+
+| Key | Rule | Studio value |
+|---|---|---:|
+| `objects` | Array of at most 64 objects, including 6 lights | `[]` |
+| `camera` | Object described below | |
+| `background` | Color `#rrggbb` | `#0f1b24` |
+| `light` | Key light intensity, 0 to 10 | 1.2 |
+| `azimuth` | −180 to 180 degrees | -38 |
+| `elevation` | −90 to 90 degrees | -35 |
+| `shadows` | Scene shadows, boolean | `false` |
+
+| Key of `camera` | Range | Studio value |
+|---|---|---:|
+| `yaw` | −360 to 360 degrees | 0 |
+| `pitch` | −89.5 to 89.5 degrees | 0 |
+| `panX` | −100000 to 100000 | 0 |
+| `panY` | −100000 to 100000 | 0 |
+| `zoom` | 0.2 to 12 | 1 |
+
+X points right, Y points up and Z points towards the viewer. The camera looks at the origin from a distance of 350 divided by `zoom`. At scale 1, a cube is 100 units wide. An imported model is centered, then resized to a half-diagonal of 100 units.
+
+### Objects
+
+The array order is the layer order. For widgets, the last one is drawn on top. Every object has all the fields below, including those its kind does not use.
+
+| Key | Rule |
+|---|---|
+| `id` | 32 lowercase hexadecimal characters, unique in the scene |
+| `kind` | Kind of object, see the next table |
+| `name` | 1 to 120 characters |
+| `group` | Empty string, or 32 hexadecimal characters shared by the objects of the group |
+| `visible`, `shadow`, `original` | Booleans. Visibility, cast shadow, original materials of the model |
+| `x`, `y`, `z` | Position, −2000 to 2000 |
+| `rx`, `ry`, `rz` | Rotation, −360 to 360 degrees |
+| `sx`, `sy`, `sz` | Scale, 0.01 to 20 |
+| `power` | Intensity of a light, 0 to 20 |
+| `value` | Value of a widget, 0 to 100 |
+| `opacity`, `metal`, `rough`, `reflection`, `emission` | Opacity and material, 0 to 100% |
+| `color` | Color `#rrggbb` |
+| `finish` | Starting material, see below |
+| `text` | 0 to 120 characters |
+| `texture` | Empty string or path of a PNG asset |
+| `model` | Path of a GLB asset for `Model`, empty string for other kinds |
+
+| `kind` | Rendering |
+|---|---|
+| `Cube`, `Sphere`, `Cylinder`, `Ring`, `Cone`, `Plane` | 3D shapes |
+| `Model` | The model in `model` |
+| `Light` | Point light set by `power` and `color` |
+| `Particles` | Cloud of dots. Their number depends on the quality chosen on the computer. |
+| `Text` | The content of `text` |
+| `Clock`, `Date` | Time `HH:mm` and date `dd/MM/yyyy` of the computer |
+| `Counter`, `Gauge` | `value` followed by `text`, such as `%` |
+| `Bar` | `value` from 0 to 100 |
+| `Chart` | `text` holds comma-separated heights from 0 to 100 |
+| `Image` | The image in `texture`, required for this kind |
+
+Widgets, from `Text` to `Image`, are drawn facing the screen. They only use `rz` for rotation and are hidden behind the camera. 3D objects do not cover them.
+
+`finish` keeps the name of the last material chosen in Studio. Rendering uses the values of the object, not this name.
+
+| `finish` | `color` | `metal` | `rough` | `reflection` | `emission` |
+|---|---|---:|---:|---:|---:|
+| `Brushed metal` | `#9eb6c4` | 75 | 38 | 65 | 0 |
+| `Chrome` | `#e0ebf4` | 82 | 9 | 100 | 0 |
+| `Plastic` | `#32ccb2` | 5 | 32 | 45 | 0 |
+| `Carbon` | `#263c4b` | 48 | 65 | 27 | 0 |
+| `Neon` | `#44f5d1` | 10 | 25 | 30 | 75 |
+
+## animations.json
+
+An array of at most 64 entries. Identifiers are unique across `animations.json` and `bindings.json`.
+
+| Key | Rule |
+|---|---|
+| `id` | 32 lowercase hexadecimal characters |
+| `target` | `id` of an object in the scene |
+| `kind` | Animation, see the next table |
+| `axis` | `x`, `y` or `z` |
+| `speed` | −600 to 600 turns or cycles per minute |
+| `amount` | 0 to 2000. Percentage for `Pulse`, units for `Float` and `Orbit` |
+| `low`, `high` | 0 to 100%. From 1 to 500% for `Resize` |
+| `duration` | 0.1 to 600 seconds |
+| `repeat` | Integer from 0 to 1000. 0 repeats forever. |
+| `color` | Color `#rrggbb` |
+| `cx`, `cy`, `cz` | Orbit center relative to the object, −2000 to 2000 |
+
+| `kind` | Fields used | Objects |
+|---|---|---|
+| `Spin` | `axis`, `speed`, `repeat` | All except `Light` |
+| `Pulse` | `amount`, `speed`, `repeat` | All except `Light` |
+| `Float` | `amount`, `speed`, `repeat` | All |
+| `Orbit` | `axis`, `amount`, `speed`, `cx`, `cy`, `cz`, `repeat` | All |
+| `Color change` | `color`, `duration`, `repeat` | All except `Image` |
+| `Glow` | `low`, `high`, `duration`, `repeat` | Shapes, `Model` and `Light` |
+| `Resize` | `low`, `high`, `duration`, `repeat` | All except `Light` |
+| `Fade in` | `low`, `high`, `duration`, `repeat` | All except `Light` |
+
+Unused fields are still present and within range. A round trip lasts `duration`. `Fade in` goes one way and keeps the final opacity after the last repetition. Rotations apply around the object’s own axes, after `rx`, `ry` and `rz`.
+
+## bindings.json
+
+An array of at most 64 entries. A link converts a reading into a property.
+
+| Key | Rule |
+|---|---|
+| `id`, `target` | As for an animation |
+| `source` | Reading, see the table of sources |
+| `property` | Property, see the table of properties |
+| `in_low`, `in_high` | −1000000 to 1000000, with `in_low` below `in_high` |
+| `out_low`, `out_high` | Within the range of the property, in any order |
+| `smooth` | Smoothing time constant, 0 to 10 seconds |
+| `fallback` | `null`, or a value within the range of the property for a missing reading |
+| `color` | Second color `#rrggbb`, used by `color` |
+
+The conversion is linear. A reading outside the input range stays at the nearest end. With no reading and no fallback, a counter or gauge shows a dash and any other property keeps its editing value.
+
+| `property` | Output range | Objects |
+|---|---|---|
+| `spin x`, `spin y` | −600 to 600 rpm | Shapes, `Model`, `Particles` |
+| `spin z` | −600 to 600 rpm | All except `Light` |
+| `turn x`, `turn y` | −3600 to 3600 degrees | Shapes, `Model`, `Particles` |
+| `turn z` | −3600 to 3600 degrees | All except `Light` |
+| `move x`, `move y`, `move z` | −2000 to 2000 units | All |
+| `scale` | 1 to 500% | All except `Light` |
+| `opacity` | 0 to 100% | All except `Light` |
+| `emission` | 0 to 100% | Shapes and `Model` |
+| `power` | 0 to 100% of the chosen intensity | `Light` |
+| `color` | 0 to 100%, from the object’s color to the second one | All except `Image` |
+| `value` | −1000000 to 1000000 | `Counter`, `Bar`, `Gauge`, `Chart` |
+
+The input ranges below are the ones Studio suggests.
+
+| `source` | Unit | Suggested input |
+|---|---|---|
+| `cpu.load` | % | 0 to 100 |
+| `cpu.temp` | °C | 30 to 95 |
+| `cpu.freq` | MHz | 400 to 5000 |
+| `memory.used` | % | 0 to 100 |
+| `memory.free` | GiB | 0 to 16 |
+| `battery.charge` | % | 0 to 100 |
+| `battery.time` | hours, missing while charging | 0 to 10 |
+| `battery.charging` | boolean | 0 to 1 |
+| `gpu.load` | % (amdgpu) | 0 to 100 |
+| `gpu.temp` | °C (amdgpu) | 30 to 95 |
+| `gpu.memory` | % (amdgpu) | 0 to 100 |
+| `disk.used` | % | 0 to 100 |
+| `disk.free` | GiB | 0 to 500 |
+| `net.down` | KiB/s | 0 to 2048 |
+| `net.up` | KiB/s | 0 to 2048 |
+| `wifi.signal` | % | 0 to 100 |
+| `time.hour` | hours, on a twelve-hour dial | 0 to 12 |
+| `time.minute` | minutes | 0 to 60 |
+| `time.second` | seconds | 0 to 60 |
+| `time.day` | day of the month | 1 to 31 |
+| `uptime` | hours | 0 to 24 |
+
+## Example
+
+A cube whose speed follows the processor. The first block is `scene.json`, the second `bindings.json`. `animations.json` contains `[]`.
+
+```json
+{
+  "objects": [{
+    "id": "0123456789abcdef0123456789abcdef", "kind": "Cube", "name": "Cube", "group": "",
+    "visible": true, "shadow": true, "original": false,
+    "x": 0, "y": 0, "z": 0, "rx": 20, "ry": 30, "rz": 0, "sx": 1, "sy": 1, "sz": 1,
+    "power": 2, "value": 68, "opacity": 100, "finish": "Plastic", "color": "#32ccb2",
+    "metal": 5, "rough": 32, "reflection": 45, "emission": 0,
+    "text": "", "texture": "", "model": ""
+  }],
+  "camera": {"yaw": 0, "pitch": 0, "zoom": 1, "panX": 0, "panY": 0},
+  "background": "#0f1b24", "light": 1.2, "azimuth": -38, "elevation": -35, "shadows": false
+}
+```
+
+```json
+[{
+  "id": "fedcba9876543210fedcba9876543210", "target": "0123456789abcdef0123456789abcdef",
+  "source": "cpu.load", "property": "spin y", "in_low": 0, "in_high": 100,
+  "out_low": 10, "out_high": 120, "smooth": 0.8, "fallback": null, "color": "#ff6d5a"
+}]
+```
+
+## Checks on opening
+
+Atelier checks the whole archive before replacing the open scene.
+
+- A `formatVersion` above 2, or a `minAtelier` later than the application, shows “Unsupported .atelier version”. Any other error shows “Invalid or incomplete .atelier archive”, or the limit that was exceeded.
+- Models follow the import rules: glTF 2.0, triangles, no URI, and only the extensions `KHR_materials_unlit`, `KHR_texture_transform` and `KHR_materials_emissive_strength`.
+- The scene has at most two million triangles, counting copies. An added image has at most 16 megapixels, and all of them 32.
+- Digests detect a damaged file. They prove neither the author nor the right to share.
+
+The quality, position and playback state stay on the computer. They are never written to the project.
+
+## Evolution
+
+A v2 reader rejects any unknown field, kind, reading or property. An addition therefore needs a new `minAtelier`, and a structural change a new `formatVersion`. A v1 project opens in Studio and is saved as a new v2 file.
+
+`tests/test_language.py` compares the tables on this page with the code and validates the example.
+
+## Version 1
+
+The container follows the same ZIP rules, with exactly seven members. The [French specification](format-atelier-v1.md) has more detail about import and duplicates.
+
+| Member of a v1 file | Limit | Content |
+|---|---:|---|
+| `theme.json` | 16 KiB | Same keys as version 2, with `formatVersion` 1 and `minAtelier` 1.2.7 |
+| `scene.json` | 16 KiB | `objects` with one entry, and `camera` as in version 2 |
+| `models/object.glb` | 128 MiB | The model |
+| `preview.png` | 2048 KiB | PNG thumbnail |
+| `LICENSE` | 64 KiB | Rights and credits |
+| `animations.json` | 4 KiB | Empty array `[]` |
+| `bindings.json` | 4 KiB | Empty array `[]` |
+
+The only object has two keys: `id`, 32 lowercase hexadecimal characters, and `model`, always `models/object.glb`.

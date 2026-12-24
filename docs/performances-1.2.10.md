@@ -1,6 +1,6 @@
 # Conky Atelier 1.2.10 · Qualité et consommation
 
-Ce guide complète [Animations et données système](animations-1.2.9.md). La 1.2.11 garde les mêmes réglages et [réduit le coût processeur du Studio](#coût-processeur-réduit-dans-la-1211). La dernière version publiée reste la 1.2.8.
+Cette page donne les mesures. Pour l’utilisation, lisez le [guide de Conky Atelier](guide.fr.md). La 1.2.11 garde les mêmes réglages et [réduit le coût processeur du Studio](#coût-processeur-réduit-dans-la-1211). La dernière version publiée reste la 1.2.8.
 
 ## Choisir une qualité
 

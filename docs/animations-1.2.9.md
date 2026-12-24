@@ -1,6 +1,6 @@
 # Conky Atelier 1.2.9 · Animations et données système
 
-Ce guide complète le [guide du Studio 3D](studio-1.2.8.md). La 1.2.9 est un jalon de développement, sans publication.
+Cette page présente le jalon 1.2.9, non publié, et précise l’origine de chaque mesure. Pour utiliser la version actuelle, lisez le [guide de Conky Atelier](guide.fr.md).
 
 ## Relier un ventilateur au processeur
 
@@ -64,7 +64,7 @@ Les propriétés pilotables sont la vitesse de rotation, l’angle, le décalage
 
 ## Format
 
-Les scènes animées restent des projets `.atelier` v2. `animations.json` et `bindings.json` contiennent chacun 64 entrées et 64 Kio au maximum. `scene.json` est inchangé. Un projet animé demande la 1.2.9. Une scène fixe reste lisible par la 1.2.8. Les noms de mesures, d’animations et de propriétés proviennent d’une liste fermée. Un projet ne peut fournir ni commande ni chemin de fichier.
+La [description du format v2](format-atelier-v2.md) donne tous les champs. Les scènes animées restent des projets `.atelier` v2. `animations.json` et `bindings.json` contiennent chacun 64 entrées et 64 Kio au maximum. `scene.json` est inchangé. Un projet animé demande la 1.2.9. Une scène fixe reste lisible par la 1.2.8. Les noms de mesures, d’animations et de propriétés proviennent d’une liste fermée. Un projet ne peut fournir ni commande ni chemin de fichier.
 
 ## Limites
 

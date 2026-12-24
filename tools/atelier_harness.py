@@ -70,8 +70,12 @@ def select(files):
             patterns.add("test_studio.py")
         elif re.fullmatch(r"tests/test_\w+\.py", path) and (ROOT / path).is_file():
             patterns.add(Path(path).name)
+        elif path.startswith("docs/") and path.endswith(".md"):
+            patterns.add("test_language.py")
         elif not path.endswith(".md"):
             return [ALL]
+        if path.startswith("atelier/") and path.endswith(".py"):
+            patterns.add("test_language.py")  # every window text needs its translation
     return sorted(patterns) or [ALL]
 
 

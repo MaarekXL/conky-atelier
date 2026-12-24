@@ -28,7 +28,7 @@ Pour conserver les mêmes fichiers lors d’une vérification Docker locale, lan
 
 ## Sélection des tests
 
-Par défaut, `--changed` compare le contenu de travail à HEAD et inclut les fichiers non suivis hors exclusions Git. Les changements de Reactor, du QML et des shaders ciblent la suite Reactor. Les changements de la visionneuse, du lecteur glTF et de `ModelView.qml` ciblent `test_models.py`. Les fichiers Lua et la configuration Conky ciblent la suite Studio. Un fichier de test modifié ajoute sa propre suite. Les composants partagés, les chemins inconnus, une sélection vide et une archive sans Git déclenchent la suite complète. Une référence explicite introuvable produit une erreur.
+Par défaut, `--changed` compare le contenu de travail à HEAD et inclut les fichiers non suivis hors exclusions Git. Les changements de Reactor, du QML et des shaders ciblent la suite Reactor. Les changements de la visionneuse, du lecteur glTF et de `ModelView.qml` ciblent `test_models.py`. Les fichiers Lua et la configuration Conky ciblent la suite Studio. Un guide sous `docs/` ou un module Python à suite ciblée ajoute `test_language.py`. Un fichier de test modifié ajoute sa propre suite. Les composants partagés, les chemins inconnus, une sélection vide et une archive sans Git déclenchent la suite complète. Une référence explicite introuvable produit une erreur.
 
 ## Lire un échec
 

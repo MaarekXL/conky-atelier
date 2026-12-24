@@ -250,7 +250,7 @@ class PerformanceTests(unittest.TestCase):
         self.assertIn("KHR_materials_clearcoat", editor.advice.text())
         self.assertNotIn("triangles", editor.advice.text())
         editor.quality.setCurrentIndex(editor.quality.findData("Ultra"))
-        self.assertIn("400 000 triangles", editor.advice.text())
+        self.assertIn("400,000 triangles", editor.advice.text())
         editor.doc.items[0]["visible"] = False
         editor.refresh()
         self.assertFalse(editor.advice.isVisible())

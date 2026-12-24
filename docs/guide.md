@@ -1,0 +1,166 @@
+# Conky Atelier guide
+
+This guide covers the development version that will become 1.3.0. Features marked **1.3** are missing from 1.2.8, the latest published version. [Français](guide.fr.md)
+
+- [Choose and adjust a theme](#choose-and-adjust-a-theme)
+- [Create a scene in Studio 3D](#create-a-scene-in-studio-3d)
+- [Animate the scene](#animate-the-scene--13)
+- [Link the scene to your computer](#link-the-scene-to-your-computer--13)
+- [Show the scene on your desktop](#show-the-scene-on-your-desktop--13)
+- [Save and share](#save-and-share)
+- [Solve a problem](#solve-a-problem)
+
+For a first try, start with the [fan tutorial](fan-tutorial.md).
+
+## Choose and adjust a theme
+
+1. Open Conky Atelier from the applications menu. When you close the window, the manager stays in the system tray.
+2. Select a theme, then **Activate**. It replaces the one on display. If it fails to start, Atelier tries to restore the previous desktop.
+3. **Customize** changes the colors, font, size and sections of the five classic themes and Reactor 3D. For a Studio scene, it changes the quality.
+4. **Options → Position on desktop…** sets a corner and margins, or lets you drag the theme with the mouse.
+
+**Options → Remove from desktop** stops a theme and keeps it in the library.
+
+**Profiles** store a whole desktop: active themes, positions and settings. **Save desktop as…** creates a profile. An asterisk marks a desktop that differs from its profile. **Update current profile** keeps your changes.
+
+**Settings** holds the language, the themes started at sign-in and the profile to use when you plug in or unplug the charger.
+
+**Import** accepts a Conky theme folder, a ZIP or tar archive, a ConkyForge export, a public GitHub repository, a 3D model or an `.atelier` project. A Conky theme can run commands with your account permissions. Import only from sources you trust.
+
+## Create a scene in Studio 3D
+
+Select **Studio 3D** in the main window. **File** offers a **New scene** and two editable examples, **Orbit example** and **Fan example** (1.3).
+
+### Add
+
+- Six shapes: **Cube**, **Sphere**, **Cylinder**, **Ring**, **Cone** and **Plane**.
+- **Light** lights up what is around it. A scene accepts six. Its marker is hidden on the desktop.
+- **Particles** adds a cloud of dots.
+- **+ Widget** adds a text, clock, date, counter, bar, gauge, chart or image. Widgets always face the screen.
+- **Import GLB / glTF…** adds your own model. You can also drop it on the window. If a texture is missing, Atelier asks where it is.
+
+The clock shows hours and minutes. The date is written day/month/year in both languages.
+
+### Place
+
+| Action | Control |
+|---|---|
+| Select several objects | Ctrl + click in the view or in **Layers** |
+| Move, rotate, resize | **Move**, **Rotate** or **Scale**, then drag a handle |
+| Use steps of 5 units, 15° or 0.1 | **Snap** |
+| Turn, pan or zoom the view | Drag with the right button, drag with the middle button, wheel |
+| Return to the initial view | **Fit view** |
+| Duplicate, delete | Ctrl+D, Delete |
+| Undo, redo | Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y, for the last 80 changes |
+| New scene, open | Ctrl+N, Ctrl+O |
+| Save, save as | Ctrl+S, Ctrl+Shift+S |
+
+In **Layers**, the checkbox shows or hides an object. The arrows change the order of overlapping widgets. **Group** moves several objects together. **Align** gives them the coordinate of the last selected object.
+
+### Change the appearance
+
+The panel on the right controls the selected object. Start from one of five materials: **Brushed metal**, **Chrome**, **Plastic**, **Carbon** and **Neon**. Then adjust the color, opacity, roughness, reflection and emission, or add an image with **Texture…**. On an imported model, the change applies to the whole model. **Original materials** restores its colors.
+
+For a shadow, check **Scene shadows** and **Cast shadows**, then add a surface to receive it. The background, lighting and camera settings are at the bottom of the panel.
+
+## Animate the scene · 1.3
+
+Select an object, then **+ Animation**.
+
+| Animation | Effect and settings |
+|---|---|
+| **Spin** | Turns the object around its own axis. Speed in turns per minute, negative to reverse. |
+| **Pulse** | Grows and shrinks the object. Amplitude and cycles per minute. |
+| **Float** | Moves the object up and down. Height and cycles per minute. |
+| **Orbit** | Moves the object around a center. Axis, radius, speed and center. |
+| **Color change** | Fades to a second color and back. Duration. |
+| **Glow** | Varies the emitted light. Minimum, maximum and duration. |
+| **Resize** | Goes back and forth between two sizes. Duration. |
+| **Fade in** | Raises the opacity, once by default. Duration. |
+
+**Repetitions** set to **Endless** never stops. Studio only offers the animations that suit the object, and you can combine several. **Color change** and **Glow** turn off the original materials of a model.
+
+**Play** and **Pause** control the whole scene. **Stop** returns to the editing pose, which is the one saved in the file.
+
+## Link the scene to your computer · 1.3
+
+Select an object, choose **+ System link**, then a reading.
+
+| Area | Readings |
+|---|---|
+| Processor | Load, temperature, frequency |
+| Memory and system disk | Share used, space available |
+| Battery | Charge, time left, charging or not |
+| Graphics card | Load, temperature, memory. AMD only |
+| Network | Download, upload, Wi-Fi signal |
+| Time | Hour, minute, second, day of the month, uptime |
+
+A reading can control the rotation, angle, position, size, opacity, emission, intensity, color or displayed value.
+
+- **Input min.** and **Input max.** set the range of the reading. **Output min.** and **Output max.** give the result at both ends. Swap the outputs to reverse the effect.
+- With the **Color** property, the object keeps its color below the minimum input and takes the **Second color** from the maximum input.
+- **Smoothing** softens changes. At 0, they are immediate.
+- **Simulate** replaces the readings with the slider, so you can test without loading the computer. The desktop always uses real readings.
+- **Unavailable** means the sensor is missing. A counter or gauge then shows a dash, and other properties keep their editing value. **Fallback if unavailable** lets you choose another value.
+
+Gauges and bars fill from 0 to 100. For a larger reading, such as a frequency, choose an output from 0 to 100. A linked chart shows the last 24 seconds. Readings are taken every second on AC power and every three seconds on battery.
+
+Without a link, gauges, bars, counters and charts show the values you type.
+
+## Show the scene on your desktop · 1.3
+
+**Desktop test** opens a temporary preview and leaves your theme alone. **Esc** returns to Studio.
+
+**Activate** replaces the theme on display. Atelier copies the scene to the library, even if the project is not saved. Activate it again after a change to update that copy. The scene appears in the top right corner and lets clicks through. Position it, rename it or add it to a profile like any other theme.
+
+Set the **Desktop quality** in Studio, or later with **Customize**.
+
+| Quality | Frames per second | Shadows | Recommended up to |
+|---|---:|---|---:|
+| **Still** | 0 | Yes | 2,000,000 triangles |
+| **Economy** | 10 | No | 2,000,000 triangles |
+| **Balanced** | 24 | Yes | 500,000 triangles |
+| **Smooth** | 30 | Yes | 350,000 triangles |
+| **Ultra** | 60 | Yes | 150,000 triangles |
+
+This choice stays on your computer and does not change the project. On battery, animation is limited to 10 FPS. It pauses when a fullscreen application covers the scene. If the computer is too slow for the chosen quality, Atelier suggests a lighter one. See the [performance measurements](performances-1.2.10.md) (in French).
+
+## Save and share
+
+**Save** creates an `.atelier` file with the scene, its models, images, animations and links. **Save as…** and **Duplicate project…** create a separate project.
+
+To share it, choose **Export .atelier**. Enter the author, version and license, then confirm your rights to the models and images.
+
+On the other computer, double-click the file, drop it on the window or use **Import → Atelier project…**. A scene opens in Studio, ready to edit or activate. It uses the readings of that computer.
+
+An animated or linked project needs 1.2.9 or later. A still scene opens from 1.2.8.
+
+### 3D models
+
+**3D models** shows a single model with its view and plays its built-in animations. **Add to library** keeps a copy. **Edit in Studio** starts a scene from the model. A single-model project, in format v1, opens in this window. Studio reads it too and saves a new copy.
+
+### Limits of a scene
+
+- 64 objects, including 6 lights.
+- 64 animations and 64 links.
+- 24 different models and images, 128 MiB in total.
+- Two million triangles, counting copies.
+- 16 megapixels per added image and 32 in total.
+
+Models must use glTF 2.0, with triangles and PNG or JPEG textures. Export them without Draco or Meshopt compression.
+
+## Solve a problem
+
+| Message or symptom | What to do |
+|---|---|
+| Unsupported .atelier version | The project comes from a later version. Update Conky Atelier. |
+| Invalid or incomplete .atelier archive | The file is damaged. Ask for a new copy. |
+| Unsupported required extensions | Export the model again, without compression or application-specific extensions. |
+| Some effects may differ | The model uses glTF effects that Atelier ignores. You can still use it. |
+| A model’s own animations do not move in Studio | This is expected. Add a Studio animation instead. |
+| **Unavailable** next to a reading | Your computer does not provide it. Choose a fallback value or another reading. |
+| The 3D theme could not start | The details follow the message. Try a lighter quality and check your graphics driver. |
+| The scene is slow | Lower the quality, then remove shadows, particles, lights or detailed models. |
+| A scene does not appear after an upgrade | Quit the manager from its tray icon, then start it again. |
+
+The [`.atelier` file format](atelier-format.md) is documented for developers.

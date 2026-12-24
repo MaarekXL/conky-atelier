@@ -404,7 +404,7 @@ class Window(QMainWindow):
             return
         box = QMessageBox(QMessageBox.Icon.Warning, "Conky Atelier",
                           tr("“{name}” takes {n} ms per frame, too long for {fps} FPS on this computer.").format(
-                              name=theme["name"], n=cost, fps=performance.QUALITIES[quality].fps), parent=self)
+                              name=theme["name"], n=language.decimal(cost, 1), fps=performance.QUALITIES[quality].fps), parent=self)
         box.setTextFormat(Qt.TextFormat.PlainText)
         roles = QMessageBox.ButtonRole
         reduce = box.addButton(performance.describe(lighter), roles.AcceptRole)

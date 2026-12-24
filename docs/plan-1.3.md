@@ -1,6 +1,6 @@
 # Conky Atelier 1.3.0 — Plan d’action pour le Studio 3D
 
-**Statut** — Jalon 1.2.13 en développement. Les cases cochées correspondent aux vérifications du harness sous Debian 13.
+**Statut** — Jalon 1.2.14 en développement. Les cases cochées correspondent aux vérifications du harness sous Debian 13.
 
 **Point de départ** — [Conky Atelier 1.2.5](https://github.com/MaarekXL/conky-dashboard/releases/tag/v1.2.5), Debian 13 sous X11, PyQt6 et Qt Quick 3D.
 
@@ -34,6 +34,7 @@ Les numéros intermédiaires servent de repères de développement. Ils n’impl
 | 1.2.11 | Coût processeur du Studio | Une scène animée demande moins de processeur, avec le même rendu. | Moyenne |
 | 1.2.12 | Exemple et tutoriel | Un débutant refait à la souris le ventilateur piloté par le processeur. | Faible |
 | 1.2.13 | Compatibilité et transfert | Un bureau 1.2.5 et un projet reçu d’un autre poste s’ouvrent sans perte. | Moyenne |
+| 1.2.14 | Textes et documentation | L’interface, le guide et la description du format sont à jour en français et en anglais. | Faible |
 | 1.3.0 RC | Compatibilité, sécurité et performances | Les essais sur Debian 13 et la migration depuis la 1.2.5 sont validés. | Moyenne |
 | 1.3.0 | Livraison | Le paquet Debian, les exemples et la documentation sont disponibles sur GitHub. | À confirmer après la RC |
 
@@ -56,7 +57,7 @@ Les numéros intermédiaires servent de repères de développement. Ils n’impl
 
 ## 4. Définir le format portable `.atelier`
 
-La [spécification v1](format-atelier-v1.md) définit les sept fichiers acceptés par la 1.2.7. Le tableau décrit la cible à terme. En v1, les ressources sont intégrées à un GLB autonome, la caméra est enregistrée et les tableaux de commandes et de liaisons restent vides. Les droits de redistribution sont vérifiés par la personne qui exporte et confirmés dans la fenêtre de partage.
+La [spécification v1](format-atelier-v1.md) définit les sept fichiers acceptés par la 1.2.7. La [spécification v2](format-atelier-v2.md) décrit les scènes du Studio. Le tableau décrit la cible à terme. En v1, les ressources sont intégrées à un GLB autonome, la caméra est enregistrée et les tableaux de commandes et de liaisons restent vides. Les droits de redistribution sont vérifiés par la personne qui exporte et confirmés dans la fenêtre de partage.
 
 | Élément | Rôle |
 |---|---|
@@ -249,12 +250,14 @@ Faire évoluer progressivement la navigation en conservant le style sombre et le
 
 ### Livraison
 
-- [ ] Finaliser les traductions française et anglaise, le guide utilisateur et la spécification du format `.atelier`.
+- [x] Finaliser les traductions française et anglaise, le guide utilisateur et la spécification du format `.atelier`.
 - [x] Préparer un exemple modifiable et un tutoriel de création sans programmation.
 - [ ] Étendre GitHub Actions aux tests d’import, de rendu, de sauvegarde et de compatibilité.
 - [ ] Construire le paquet Debian, l’installer dans un environnement propre et vérifier sa reproductibilité.
 - [ ] Rédiger les notes dans `releases/v1.3.0.md` et vérifier la version du paquet.
 - [ ] Après validation, fusionner dans `main`, contrôler le tag `v1.3.0`, la release et les fichiers Debian et `SHA256SUMS`.
+
+**État du jalon 1.2.14** — Le guide ([français](guide.fr.md), [anglais](guide.md)), le tutoriel ([français](tutoriel-ventilateur.md), [anglais](fan-tutorial.md)) et la description du format ([v1](format-atelier-v1.md), [v2](format-atelier-v2.md), [anglais](atelier-format.md)) décrivent la version actuelle. `test_language.py` ouvre les fenêtres principales dans les deux langues, vérifie que les guides nomment des commandes existantes et compare la description du format au code. Les pages 1.2.8 à 1.2.10 restent en français.
 
 ## 10. Périmètre des versions suivantes
 

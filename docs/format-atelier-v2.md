@@ -1,0 +1,247 @@
+# Format .atelier v2
+
+**Première version compatible** : Conky Atelier 1.2.8. [English](atelier-format.md)
+
+Un projet v2 contient une scène du Studio 3D : objets, caméra, éclairage, animations, liaisons et ressources. Un modèle seul utilise le [format v1](format-atelier-v1.md). Le type MIME des deux est `application/x-conky-atelier`.
+
+Le fichier ne contient que des données. Aucun champ n’accepte de script, de commande, de shader, d’URL ou de chemin hors de l’archive.
+
+## Conteneur
+
+Archive ZIP sur un seul volume, sans chiffrement, commentaire global ni ZIP64. Les méthodes acceptées sont le stockage direct et Deflate. Atelier écrit en stockage direct. Le fichier fait 132 Mio au maximum et son répertoire central 8 Kio. Chaque membre est un fichier ordinaire, non vide et présent une seule fois.
+
+| Membre | Limite | Contenu |
+|---|---:|---|
+| `theme.json` | 16 Kio | Métadonnées et empreintes |
+| `scene.json` | 256 Kio | Objets, caméra et éclairage |
+| `animations.json` | 64 Kio | Tableau d’animations, `[]` s’il est vide |
+| `bindings.json` | 64 Kio | Tableau de liaisons, `[]` s’il est vide |
+| `preview.png` | 2048 Kio | Miniature PNG de 640 × 480 pixels au maximum |
+| `LICENSE` | 64 Kio | Droits et crédits, texte UTF-8 non vide |
+| `assets/<sha256>.glb` | 128 Mio au total | Modèles glTF 2.0 autonomes |
+| `assets/<sha256>.png` | avec les modèles | Images PNG |
+
+Les six premiers membres sont obligatoires. Une scène utilise 24 ressources au maximum. Le nom d’une ressource est le SHA-256 de son contenu, en 64 caractères hexadécimaux minuscules. L’archive contient exactement les ressources citées dans `scene.json`. Tout autre membre est refusé.
+
+Les fichiers JSON sont en UTF-8, sans clé répétée. Tous les champs décrits sont obligatoires et tout champ inconnu est refusé. Les nombres sont finis. Un booléen n’est pas accepté à la place d’un nombre.
+
+## theme.json
+
+| Clé | Règle |
+|---|---|
+| `formatVersion` | Entier `2` |
+| `minAtelier` | Version minimale de l’application. Atelier écrit `1.2.8` pour une scène fixe et `1.2.9` dès qu’il y a une animation ou une liaison. |
+| `id` | Identifiant du projet, 32 caractères hexadécimaux minuscules |
+| `name` | 1 à 100 caractères |
+| `author` | 1 à 100 caractères |
+| `version` | Version du projet, trois entiers de 1 à 6 chiffres séparés par des points |
+| `category` | 1 à 60 caractères |
+| `description` | 0 à 1000 caractères |
+| `resolution` | Largeur et hauteur du rendu à l’export, deux entiers de 1 à 16384. Valeur indicative. |
+| `parameters` | Objet vide `{}` |
+| `license` | Chaîne `LICENSE` |
+| `sha256` | Empreinte de chacun des autres membres, ressources comprises |
+
+Les textes n’acceptent pas de caractère de contrôle, donc pas de retour à la ligne.
+
+## scene.json
+
+| Clé | Règle | Valeur du Studio |
+|---|---|---:|
+| `objects` | Tableau de 64 objets au maximum, dont 6 lumières | `[]` |
+| `camera` | Objet décrit plus bas | |
+| `background` | Couleur `#rrggbb` | `#0f1b24` |
+| `light` | Intensité de l’éclairage, 0 à 10 | 1.2 |
+| `azimuth` | −180 à 180 degrés | -38 |
+| `elevation` | −90 à 90 degrés | -35 |
+| `shadows` | Ombres de la scène, booléen | `false` |
+
+| Clé de `camera` | Plage | Valeur du Studio |
+|---|---|---:|
+| `yaw` | −360 à 360 degrés | 0 |
+| `pitch` | −89.5 à 89.5 degrés | 0 |
+| `panX` | −100000 à 100000 | 0 |
+| `panY` | −100000 à 100000 | 0 |
+| `zoom` | 0.2 à 12 | 1 |
+
+L’axe X va vers la droite, Y vers le haut et Z vers l’utilisateur. La caméra regarde l’origine à une distance de 350 divisée par `zoom`. À l’échelle 1, un cube mesure 100 unités. Un modèle importé est centré, puis ramené à une demi-diagonale de 100 unités.
+
+### Objets
+
+L’ordre du tableau est celui des calques. Pour les widgets, le dernier s’affiche au-dessus. Chaque objet possède tous les champs suivants, même ceux que son type n’utilise pas.
+
+| Clé | Règle |
+|---|---|
+| `id` | 32 caractères hexadécimaux minuscules, unique dans la scène |
+| `kind` | Type de l’objet, voir le tableau suivant |
+| `name` | 1 à 120 caractères |
+| `group` | Chaîne vide, ou 32 caractères hexadécimaux partagés par les objets du groupe |
+| `visible`, `shadow`, `original` | Booléens. Affichage, ombre projetée, matériaux d’origine du modèle |
+| `x`, `y`, `z` | Position, −2000 à 2000 |
+| `rx`, `ry`, `rz` | Rotation, −360 à 360 degrés |
+| `sx`, `sy`, `sz` | Échelle, 0.01 à 20 |
+| `power` | Intensité d’une lumière, 0 à 20 |
+| `value` | Valeur d’un widget, 0 à 100 |
+| `opacity`, `metal`, `rough`, `reflection`, `emission` | Opacité et matériau, 0 à 100 % |
+| `color` | Couleur `#rrggbb` |
+| `finish` | Matériau de départ, voir plus bas |
+| `text` | 0 à 120 caractères |
+| `texture` | Chaîne vide ou chemin d’une ressource PNG |
+| `model` | Chemin d’une ressource GLB pour `Model`, chaîne vide pour les autres types |
+
+| `kind` | Rendu |
+|---|---|
+| `Cube`, `Sphere`, `Cylinder`, `Ring`, `Cone`, `Plane` | Formes 3D |
+| `Model` | Modèle de `model` |
+| `Light` | Lumière ponctuelle réglée par `power` et `color` |
+| `Particles` | Nuage de points. Leur nombre dépend de la qualité choisie sur l’ordinateur. |
+| `Text` | Contenu de `text` |
+| `Clock`, `Date` | Heure `HH:mm` et date `dd/MM/yyyy` de l’ordinateur |
+| `Counter`, `Gauge` | `value` suivi de `text`, par exemple `%` |
+| `Bar` | `value` de 0 à 100 |
+| `Chart` | `text` contient des hauteurs de 0 à 100 séparées par des virgules |
+| `Image` | Image de `texture`, obligatoire pour ce type |
+
+Les widgets, de `Text` à `Image`, sont dessinés face à l’écran. Ils utilisent seulement `rz` pour la rotation et sont masqués derrière la caméra. Les objets 3D ne les cachent pas.
+
+`finish` garde le nom du dernier matériau choisi dans le Studio. Le rendu utilise les valeurs de l’objet, pas ce nom.
+
+| `finish` | `color` | `metal` | `rough` | `reflection` | `emission` |
+|---|---|---:|---:|---:|---:|
+| `Brushed metal` | `#9eb6c4` | 75 | 38 | 65 | 0 |
+| `Chrome` | `#e0ebf4` | 82 | 9 | 100 | 0 |
+| `Plastic` | `#32ccb2` | 5 | 32 | 45 | 0 |
+| `Carbon` | `#263c4b` | 48 | 65 | 27 | 0 |
+| `Neon` | `#44f5d1` | 10 | 25 | 30 | 75 |
+
+## animations.json
+
+Tableau de 64 entrées au maximum. Les identifiants sont uniques dans `animations.json` et `bindings.json` réunis.
+
+| Clé | Règle |
+|---|---|
+| `id` | 32 caractères hexadécimaux minuscules |
+| `target` | `id` d’un objet de la scène |
+| `kind` | Animation, voir le tableau suivant |
+| `axis` | `x`, `y` ou `z` |
+| `speed` | −600 à 600 tours ou cycles par minute |
+| `amount` | 0 à 2000. Pourcentage pour `Pulse`, unités pour `Float` et `Orbit` |
+| `low`, `high` | 0 à 100 %. De 1 à 500 % pour `Resize` |
+| `duration` | 0.1 à 600 secondes |
+| `repeat` | Entier de 0 à 1000. 0 répète sans fin. |
+| `color` | Couleur `#rrggbb` |
+| `cx`, `cy`, `cz` | Centre de l’orbite par rapport à l’objet, −2000 à 2000 |
+
+| `kind` | Champs utilisés | Objets |
+|---|---|---|
+| `Spin` | `axis`, `speed`, `repeat` | Tous sauf `Light` |
+| `Pulse` | `amount`, `speed`, `repeat` | Tous sauf `Light` |
+| `Float` | `amount`, `speed`, `repeat` | Tous |
+| `Orbit` | `axis`, `amount`, `speed`, `cx`, `cy`, `cz`, `repeat` | Tous |
+| `Color change` | `color`, `duration`, `repeat` | Tous sauf `Image` |
+| `Glow` | `low`, `high`, `duration`, `repeat` | Formes, `Model` et `Light` |
+| `Resize` | `low`, `high`, `duration`, `repeat` | Tous sauf `Light` |
+| `Fade in` | `low`, `high`, `duration`, `repeat` | Tous sauf `Light` |
+
+Les champs inutilisés restent présents et respectent leurs plages. Un aller-retour dure `duration`. `Fade in` va dans un seul sens et garde l’opacité finale après la dernière répétition. Les rotations s’appliquent autour des axes propres de l’objet, après `rx`, `ry` et `rz`.
+
+## bindings.json
+
+Tableau de 64 entrées au maximum. Une liaison convertit une mesure en propriété.
+
+| Clé | Règle |
+|---|---|
+| `id`, `target` | Comme pour une animation |
+| `source` | Mesure, voir le tableau des sources |
+| `property` | Propriété, voir le tableau des propriétés |
+| `in_low`, `in_high` | −1000000 à 1000000, avec `in_low` inférieur à `in_high` |
+| `out_low`, `out_high` | Dans la plage de la propriété, dans un ordre quelconque |
+| `smooth` | Constante de temps du lissage, 0 à 10 secondes |
+| `fallback` | `null`, ou valeur dans la plage de la propriété si la mesure manque |
+| `color` | Seconde couleur `#rrggbb`, utilisée par `color` |
+
+La conversion est linéaire. Une mesure hors de l’entrée reste à l’extrémité la plus proche. Sans mesure et sans repli, un compteur ou une jauge affiche un tiret et une autre propriété garde sa valeur d’édition.
+
+| `property` | Plage de sortie | Objets |
+|---|---|---|
+| `spin x`, `spin y` | −600 à 600 tr/min | Formes, `Model`, `Particles` |
+| `spin z` | −600 à 600 tr/min | Tous sauf `Light` |
+| `turn x`, `turn y` | −3600 à 3600 degrés | Formes, `Model`, `Particles` |
+| `turn z` | −3600 à 3600 degrés | Tous sauf `Light` |
+| `move x`, `move y`, `move z` | −2000 à 2000 unités | Tous |
+| `scale` | 1 à 500 % | Tous sauf `Light` |
+| `opacity` | 0 à 100 % | Tous sauf `Light` |
+| `emission` | 0 à 100 % | Formes et `Model` |
+| `power` | 0 à 100 % de l’intensité réglée | `Light` |
+| `color` | 0 à 100 %, de la couleur de l’objet à la seconde | Tous sauf `Image` |
+| `value` | −1000000 à 1000000 | `Counter`, `Bar`, `Gauge`, `Chart` |
+
+Les plages d’entrée ci-dessous sont celles proposées par le Studio.
+
+| `source` | Unité | Entrée proposée |
+|---|---|---|
+| `cpu.load` | % | 0 à 100 |
+| `cpu.temp` | °C | 30 à 95 |
+| `cpu.freq` | MHz | 400 à 5000 |
+| `memory.used` | % | 0 à 100 |
+| `memory.free` | Gio | 0 à 16 |
+| `battery.charge` | % | 0 à 100 |
+| `battery.time` | heures, absente pendant la charge | 0 à 10 |
+| `battery.charging` | booléen | 0 à 1 |
+| `gpu.load` | % (amdgpu) | 0 à 100 |
+| `gpu.temp` | °C (amdgpu) | 30 à 95 |
+| `gpu.memory` | % (amdgpu) | 0 à 100 |
+| `disk.used` | % | 0 à 100 |
+| `disk.free` | Gio | 0 à 500 |
+| `net.down` | Kio/s | 0 à 2048 |
+| `net.up` | Kio/s | 0 à 2048 |
+| `wifi.signal` | % | 0 à 100 |
+| `time.hour` | heures, sur un cadran de douze | 0 à 12 |
+| `time.minute` | minutes | 0 à 60 |
+| `time.second` | secondes | 0 à 60 |
+| `time.day` | jour du mois | 1 à 31 |
+| `uptime` | heures | 0 à 24 |
+
+## Exemple
+
+Un cube dont la vitesse suit le processeur. Le premier bloc est `scene.json`, le second `bindings.json`. `animations.json` contient `[]`.
+
+```json
+{
+  "objects": [{
+    "id": "0123456789abcdef0123456789abcdef", "kind": "Cube", "name": "Cube", "group": "",
+    "visible": true, "shadow": true, "original": false,
+    "x": 0, "y": 0, "z": 0, "rx": 20, "ry": 30, "rz": 0, "sx": 1, "sy": 1, "sz": 1,
+    "power": 2, "value": 68, "opacity": 100, "finish": "Plastic", "color": "#32ccb2",
+    "metal": 5, "rough": 32, "reflection": 45, "emission": 0,
+    "text": "", "texture": "", "model": ""
+  }],
+  "camera": {"yaw": 0, "pitch": 0, "zoom": 1, "panX": 0, "panY": 0},
+  "background": "#0f1b24", "light": 1.2, "azimuth": -38, "elevation": -35, "shadows": false
+}
+```
+
+```json
+[{
+  "id": "fedcba9876543210fedcba9876543210", "target": "0123456789abcdef0123456789abcdef",
+  "source": "cpu.load", "property": "spin y", "in_low": 0, "in_high": 100,
+  "out_low": 10, "out_high": 120, "smooth": 0.8, "fallback": null, "color": "#ff6d5a"
+}]
+```
+
+## Contrôles à l’ouverture
+
+Atelier vérifie l’archive entière avant de remplacer la scène ouverte.
+
+- Un `formatVersion` supérieur à 2 ou un `minAtelier` plus récent que l’application affiche « Version .atelier incompatible ». Toute autre erreur affiche « Archive .atelier invalide ou incomplète », ou la limite dépassée.
+- Les modèles suivent les règles de l’import : glTF 2.0, triangles, aucune URI, et les seules extensions `KHR_materials_unlit`, `KHR_texture_transform` et `KHR_materials_emissive_strength`.
+- La scène compte deux millions de triangles au maximum, copies comprises. Une image ajoutée compte 16 mégapixels au maximum, et l’ensemble 32.
+- Les empreintes détectent un fichier abîmé. Elles ne prouvent ni l’auteur ni les droits de partage.
+
+La qualité, la position et l’état de lecture restent sur l’ordinateur. Ils ne sont jamais écrits dans le projet.
+
+## Évolution
+
+Un lecteur v2 refuse tout champ, type, mesure ou propriété inconnu. Un ajout demande donc un nouveau `minAtelier`, et un changement de structure un nouveau `formatVersion`. Un projet v1 s’ouvre dans le Studio et s’enregistre sous un nouveau fichier v2.
+
+`tests/test_language.py` compare les tableaux de cette page au code et valide l’exemple.

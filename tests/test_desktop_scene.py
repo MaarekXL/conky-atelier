@@ -87,6 +87,7 @@ class DesktopSceneTests(DesktopCase):
             uid, path = self.project("Panne")
             window.activate_scene(path)
         self.assertEqual(len(self.errors), 1)
+        self.assertTrue(self.errors[0].startswith("The 3D theme could not start.\n"), self.errors[0])
         self.assertEqual(self.titles(), ["Tableau de bord Conky"])
         self.assertEqual(lib.active_units(), {lib.unit(classic, 0)})
         self.assertNotIn(uid, self.state["themes"])

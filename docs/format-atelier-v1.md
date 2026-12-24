@@ -1,6 +1,6 @@
 # Format .atelier v1
 
-**Première version compatible** — Conky Atelier 1.2.7 sous Debian 13. Le type MIME est `application/x-conky-atelier`.
+**Première version compatible** — Conky Atelier 1.2.7 sous Debian 13. Les scènes du Studio utilisent le [format v2](format-atelier-v2.md). Le type MIME est `application/x-conky-atelier`.
 
 Un projet v1 contient un objet 3D autonome et une vue de cet objet. Il garde les matériaux, les textures et les animations intégrés au GLB. Les projets s’ouvrent dans **Modèles 3D**. L’import ne lance aucun thème sur le bureau.
 
