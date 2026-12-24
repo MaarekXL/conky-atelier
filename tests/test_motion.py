@@ -1,0 +1,516 @@
+"""Animations, system measurements and their round trip through the Studio."""
+
+import json
+import math
+import sys
+import tempfile
+import time
+import unittest
+import zipfile
+from copy import deepcopy
+from pathlib import Path
+from unittest.mock import patch
+
+import metrics
+import motion
+import portable
+import scene_store as store
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QImage
+from PyQt6.QtTest import QTest
+from PyQt6.QtWidgets import QApplication
+from scene_actions import Document
+from visual_editor import Canvas, Studio
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from model_fixtures import fixtures
+
+META = {"name": "Motion test", "author": "Atelier", "version": "1.0.0", "category": "3D", "description": ""}
+
+
+def scene(kind="Cube"):
+    data = store.empty()
+    data["objects"].append(store.item(kind))
+    return data, data["objects"][0]["id"]
+
+
+class EngineTests(unittest.TestCase):
+    def test_reference_fan_speed_follows_processor(self):
+        data, fan = scene()
+        link = motion.binding("cpu.load", fan, "spin z")
+        self.assertEqual((link["out_low"], link["out_high"]), (10, 120))
+        data["bindings"].append(link)
+        for load, rpm in ((0, 10), (50, 65), (100, 120), (-20, 10), (400, 120)):
+            engine = motion.Motion()
+            engine.step(data, 0, {link["id"]: 30})
+            for _ in range(240):  # ten seconds of smoothing
+                before = engine.step(data, 1 / 24, {link["id"]: load})[0]["rz"]
+            after = engine.step(data, 0.1, {link["id"]: load})[0]["rz"]
+            self.assertAlmostEqual(((after - before) % 360) / 0.1 / 6, rpm, places=2, msg=load)
+
+    def test_smoothing_is_progressive_and_independent_of_frame_rate(self):
+        data, uid = scene()
+        link = motion.binding("cpu.load", uid, "move x")
+        link.update(out_low=0, out_high=100, smooth=1)
+        data["bindings"].append(link)
+        results = []
+        for rate in (10, 60):
+            engine = motion.Motion()
+            self.assertEqual(engine.step(data, 0, {link["id"]: 0})[0]["x"], 0)
+            for _ in range(rate):
+                frame = engine.step(data, 1 / rate, {link["id"]: 100})[0]
+            results.append(frame["x"])
+        self.assertAlmostEqual(results[0], 100 * (1 - math.exp(-1)), places=5)
+        self.assertAlmostEqual(*results, places=5)
+
+    def test_missing_sensor_fallback_and_first_sample(self):
+        data, uid = scene("Gauge")
+        link = motion.binding("gpu.load", uid, "value")
+        data["bindings"].append(link)
+        engine = motion.Motion()
+        self.assertEqual(engine.step(data, 0, {}), [{}])
+        self.assertEqual(engine.step(data, 0.1, {link["id"]: None}), [{"missing": True}])
+        link["fallback"] = 42
+        self.assertEqual(engine.step(data, 0.1, {link["id"]: None}), [{"value": 42}])
+
+    def test_every_preset_moves_then_respects_repetitions(self):
+        for kind in motion.ANIMATIONS:
+            with self.subTest(kind=kind):
+                data, uid = scene()
+                entry = motion.animation(kind, uid)
+                entry["repeat"] = 2
+                data["animations"].append(entry)
+                store.validate(data)
+                engine = motion.Motion()
+                start = engine.step(data, 0, {})
+                self.assertNotEqual(engine.step(data, 0.7, {}), start)
+                engine.step(data, 500, {})
+                end = engine.step(data, 0, {})
+                self.assertEqual(engine.step(data, 3.3, {}), end)
+        self.assertEqual(motion.Motion().step(scene()[0], 1, {}), [{}])
+
+    def test_direction_orbit_and_fade_values(self):
+        data, uid = scene()
+        spin = motion.animation("Spin", uid)
+        spin["speed"] = -15
+        fade = motion.animation("Fade in", uid)
+        orbit = motion.animation("Orbit", uid)
+        orbit.update(axis="z", amount=40, speed=15, cx=5)
+        data["animations"] = [spin, fade, orbit]
+        engine = motion.Motion()
+        engine.step(data, 0, {})
+        frame = engine.step(data, 1, {})[0]
+        self.assertAlmostEqual(frame["rz"], 270)
+        self.assertAlmostEqual(frame["fade"], 0.5)
+        self.assertAlmostEqual(frame["x"], 5)
+        self.assertAlmostEqual(frame["y"], 40)
+        self.assertEqual(engine.step(data, 9, {})[0]["fade"], 1)
+
+    def test_strict_schema(self):
+        data, uid = scene()
+        data["animations"].append(motion.animation("Spin", uid))
+        data["bindings"].append(motion.binding("cpu.load", uid, "scale"))
+        store.validate(data)
+        for key, changes in (
+            ("animations", {"target": "0" * 32}),
+            ("animations", {"kind": "Script"}),
+            ("animations", {"speed": float("nan")}),
+            ("animations", {"repeat": 1.5}),
+            ("animations", {"axis": "w"}),
+            ("animations", {"command": "x"}),
+            ("animations", {"color": "red"}),
+            ("bindings", {"source": "/etc/passwd"}),
+            ("bindings", {"source": ["cpu.load"]}),
+            ("bindings", {"property": "power"}),
+            ("bindings", {"in_high": 0}),
+            ("bindings", {"out_high": 501}),
+            ("bindings", {"fallback": True}),
+            ("bindings", {"smooth": -1}),
+            ("bindings", {"id": data["animations"][0]["id"]}),
+        ):
+            bad = deepcopy(data)
+            bad[key][0].update(changes)
+            with self.subTest(changes=changes), self.assertRaises((ValueError, TypeError)):
+                store.validate(bad)
+
+    def test_menus_only_offer_valid_choices(self):
+        for kind in store.KINDS:
+            if kind == "Image" or kind == "Model":
+                continue  # these need an asset
+            data, uid = scene(kind)
+            data["animations"] = [motion.animation(k, uid) for k in motion.presets_for(kind)]
+            data["bindings"] = [motion.binding("net.down", uid, p) for p in motion.properties_for(kind)]
+            store.validate(data)
+            readings = {link["id"]: 512 for link in data["bindings"]}
+            motion.Motion().step(data, 0.1, readings)
+
+    def test_chart_records_one_column_per_second(self):
+        data, uid = scene("Chart")
+        link = motion.binding("cpu.load", uid, "value")
+        link["smooth"] = 0
+        data["bindings"].append(link)
+        engine = motion.Motion()
+        for load in (10, 20, 30):
+            for _ in range(10):
+                frame = engine.step(data, 0.1, {link["id"]: load})[0]
+        columns = frame["text"].split(",")
+        self.assertEqual(len(columns), motion.HISTORY)
+        self.assertLessEqual(3, sum(c != "0" for c in columns))
+
+
+class MetricTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.now = 0
+        self.sampler = metrics.Sampler(self.root, clock=lambda: self.now,
+                                       now=lambda: time.struct_time((2026, 12, 24, 15, 30, 0, 3, 358, 0)))
+
+    def put(self, name, text):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(str(text) + "\n")
+
+    def test_empty_machine_reports_every_sensor_unavailable(self):
+        values = self.sampler.sample(metrics.METRICS)
+        self.assertEqual(values.keys(), metrics.METRICS.keys())
+        always = {"time.hour", "time.minute", "time.second", "time.day", "disk.used", "disk.free"}
+        self.assertEqual({k for k, v in values.items() if v is not None}, always)
+
+    def test_processor_memory_clock(self):
+        self.put("proc/stat", "cpu 100 0 100 700 100 0 0 0")
+        self.assertIsNone(self.sampler.cpu_load())
+        self.put("proc/stat", "cpu 160 0 115 720 105 0 0 0")
+        self.assertAlmostEqual(self.sampler.cpu_load(), 75)
+        self.assertAlmostEqual(self.sampler.cpu_load(), 75)  # same tick
+        self.put("proc/meminfo", "MemTotal: 16777216 kB\nMemFree: 1 kB\nMemAvailable: 4194304 kB")
+        self.put("sys/class/hwmon/hwmon0/name", "nvme")
+        self.put("sys/class/hwmon/hwmon0/temp1_input", 99000)
+        self.put("sys/class/hwmon/hwmon1/name", "coretemp")
+        self.put("sys/class/hwmon/hwmon1/temp1_input", 61000)
+        self.put("sys/class/hwmon/hwmon1/temp1_label", "Package id 0")
+        self.put("sys/class/hwmon/hwmon1/temp2_input", 70000)
+        self.put("sys/class/hwmon/hwmon1/temp2_label", "Core 0")
+        self.put("sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq", 1000000)
+        self.put("sys/devices/system/cpu/cpu1/cpufreq/scaling_cur_freq", 3000000)
+        values = self.sampler.sample(("memory.used", "memory.free", "cpu.temp", "cpu.freq", "time.hour"))
+        self.assertEqual(values, {"memory.used": 75, "memory.free": 4, "cpu.temp": 61,
+                                  "cpu.freq": 2000, "time.hour": 3.5})
+
+    def test_battery_ignores_peripherals(self):
+        base = "sys/class/power_supply/"
+        for name, value in (("type", "Battery"), ("scope", "Device"), ("capacity", 5)):
+            self.put(base + "A-mouse/" + name, value)
+        for name, value in (("type", "Battery"), ("capacity", 81), ("status", "Discharging"),
+                            ("energy_now", 40), ("power_now", 10)):
+            self.put(base + "BAT0/" + name, value)
+        names = ("battery.charge", "battery.time", "battery.charging")
+        self.assertEqual(list(self.sampler.sample(names).values()), [81, 4, 0])
+        self.put(base + "BAT0/status", "Charging")
+        self.assertEqual(list(self.sampler.sample(names).values()), [81, None, 1])
+
+    def test_network_uses_default_route_and_real_elapsed_time(self):
+        head = "Iface Destination Gateway Flags RefCnt Use Metric Mask"
+        self.put("proc/net/route", head + "\neth0 00000000 1 0003 0 0 100 00000000\nwlan0 00000000 1 0003 0 0 600 00000000")
+        for name, value in (("rx_bytes", 0), ("tx_bytes", 0)):
+            self.put("sys/class/net/eth0/statistics/" + name, value)
+        self.sampler.prime()
+        self.now = 2
+        self.put("sys/class/net/eth0/statistics/rx_bytes", 20480)
+        self.put("sys/class/net/eth0/statistics/tx_bytes", 2048)
+        self.assertEqual(self.sampler.sample(("net.down", "net.up")), {"net.down": 10, "net.up": 1})
+        self.put("proc/net/wireless", "a\nb\nwlan0: 0000 35. -60. -256 0 0 0 0 0 0")
+        self.assertEqual(self.sampler.wifi_signal(), 50)
+
+    def test_amd_graphics(self):
+        base = "sys/class/drm/card1/device/"
+        for name, value in (("gpu_busy_percent", 33), ("hwmon/hwmon4/temp1_input", 48000),
+                            ("mem_info_vram_used", 2), ("mem_info_vram_total", 8)):
+            self.put(base + name, value)
+        self.assertEqual(self.sampler.sample(("gpu.load", "gpu.temp", "gpu.memory")),
+                         {"gpu.load": 33, "gpu.temp": 48, "gpu.memory": 25})
+
+
+class ProjectTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.work = Path(folder.name)
+        self.assets = store.Assets(self.work)
+        self.project = portable.Project.create(META, store.DEFAULT_CAMERA, "test",
+                                               QImage(8, 8, QImage.Format.Format_RGB32))
+
+    def members(self, path):
+        with zipfile.ZipFile(path) as archive:
+            return {name: archive.read(name) for name in archive.namelist()}
+
+    def test_round_trip_and_minimum_version(self):
+        data, uid = scene()
+        still, moving = self.work / "still.atelier", self.work / "moving.atelier"
+        store.write(still, data, self.assets, self.project)
+        data["animations"].append(motion.animation("Orbit", uid))
+        data["bindings"].append(motion.binding("memory.used", uid, "scale"))
+        store.write(moving, data, self.assets, self.project)
+        for path, version, count in ((still, "1.2.8", 0), (moving, "1.2.9", 1)):
+            files = self.members(path)
+            self.assertEqual(json.loads(files["theme.json"])["minAtelier"], version)
+            self.assertEqual(len(json.loads(files["bindings.json"])), count)
+            # scene.json keeps the exact 1.2.8 layout.
+            self.assertFalse(json.loads(files["scene.json"]).keys() & set(store.MOTION))
+        self.assertEqual(store.load(moving, store.Assets(self.work))[0], data)
+
+    def test_tampered_links_are_refused(self):
+        data, uid = scene()
+        data["bindings"].append(motion.binding("cpu.load", uid, "scale"))
+        path = self.work / "ok.atelier"
+        store.write(path, data, self.assets, self.project)
+        files = self.members(path)
+        link = json.loads(files["bindings.json"])
+        link[0]["source"] = "sh -c id"
+        info = json.loads(files["theme.json"])
+        for raw in (json.dumps(link).encode(), b"{}", b"[1]"):
+            info["sha256"]["bindings.json"] = store.digest(raw)
+            bad = self.work / "bad.atelier"
+            with zipfile.ZipFile(bad, "w") as archive:
+                for name, content in {**files, "bindings.json": raw,
+                                      "theme.json": json.dumps(info).encode()}.items():
+                    archive.writestr(name, content)
+            with self.subTest(raw=raw), self.assertRaises(ValueError):
+                store.load(bad, store.Assets(self.work))
+
+    def test_delete_duplicate_and_undo_keep_links_consistent(self):
+        doc = Document(store.empty(), self.assets)
+        doc.add(store.item("Cube"))
+        before = doc.snapshot()
+        uid = doc.items[0]["id"]
+        doc.data["animations"].append(motion.animation("Spin", uid))
+        doc.data["bindings"].append(motion.binding("cpu.load", uid, "scale"))
+        doc.commit(before)
+        doc.action("duplicate")
+        copy = doc.items[1]["id"]
+        for key in store.MOTION:
+            self.assertEqual([e["target"] for e in doc.data[key]], [uid, copy])
+        doc.select([0])
+        doc.action("delete")
+        for key in store.MOTION:
+            self.assertEqual([e["target"] for e in doc.data[key]], [copy])
+        doc.history()
+        self.assertEqual(len(doc.data["bindings"]), 2)
+
+
+class StudioMotionTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.work = Path(folder.name)
+        self.load = 50
+        test = self
+
+        def sample(_, names):
+            return {name: test.load if name == "cpu.load" else None for name in names}
+
+        patcher = patch("metrics.Sampler.sample", sample)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.editor = Studio(demo=False)
+        self.errors = []
+        self.editor.message = self.errors.append
+        self.editor.show()
+        self.addCleanup(self.close_editor)
+        QTest.qWait(45)
+
+    def close_editor(self):
+        self.editor.saved = deepcopy(self.editor.doc.data)
+        self.editor.close()
+        self.editor.deleteLater()
+        QApplication.processEvents()
+
+    def wait(self, test):
+        deadline = time.monotonic() + 7
+        while not test() and time.monotonic() < deadline:
+            QTest.qWait(20)
+        self.assertTrue(test(), self.errors)
+
+    @staticmethod
+    def pick(section, name):
+        next(a for a in section.menu.actions() if a.text() == name).trigger()
+
+    def test_link_from_menus_survives_rename_and_reopen(self):
+        v = self.editor
+        v.add("Cube")
+        self.pick(v.bindings, "Processor load")
+        prop = v.bindings.fields["property"]
+        self.assertEqual(prop.currentData(), "spin z")
+        self.assertEqual(v.canvas.mode, "playing")
+        link = v.doc.data["bindings"][0]
+        self.assertEqual((link["out_low"], link["out_high"]), (10, 120))
+        self.wait(lambda: v.canvas.readings.get(link["id"]) == 50)
+        self.assertEqual(v.bindings.reading.text(), "50.0 %")
+        self.wait(lambda: v.canvas.frames and v.canvas.frames[0].get("rz", 0) > 5)
+        v.change("name", "Ventilateur")
+        path = self.work / "fan.atelier"
+        v.save_to(path)
+        saved = deepcopy(v.doc.data)
+        v.new(False)
+        self.assertEqual(v.canvas.mode, "stopped")
+        v.open_path(path)
+        self.assertEqual(v.doc.data, saved)
+        self.assertEqual(v.doc.items[0]["name"], "Ventilateur")
+        self.assertEqual(v.canvas.frames, [])
+        v.playback.click()
+        self.wait(lambda: v.canvas.frames and v.canvas.frames[0].get("rz", 0) > 5)
+        self.assertFalse(self.errors)
+
+    def test_play_pause_stop_and_simulation_change_the_picture(self):
+        v = self.editor
+        v.add("Cube", sx=1.4)
+        v.canvas.panel.setProperty("clean", True)
+        QTest.qWait(80)
+        rest = v.canvas.grabFramebuffer()
+        self.pick(v.bindings, "Processor load")
+        v.bindings.set("property", "turn z")
+        v.bindings.fields["out_high"].setValue(45)
+        v.bindings.fields["smooth"].setValue(0)
+        v.simulate.setChecked(True)
+        v.level.setValue(100)
+        self.wait(lambda: v.canvas.frames[0].get("rz") == 45)
+        QTest.qWait(60)
+        self.assertNotEqual(v.canvas.grabFramebuffer(), rest)
+        v.playback.click()
+        self.assertEqual(v.canvas.mode, "paused")
+        self.assertFalse(v.canvas.animation.isActive())
+        self.assertEqual(v.canvas.frames[0]["rz"], 45)
+        # Saving uses the edited pose, then restores the paused frame.
+        v.canvas.picture()
+        self.assertEqual(v.canvas.frames[0]["rz"], 45)
+        v.stop.click()
+        self.assertEqual(v.canvas.frames, [])
+        QTest.qWait(80)
+        self.assertEqual(v.canvas.grabFramebuffer(), rest)
+
+    def test_unavailable_sensor_and_fallback_in_inspector(self):
+        v = self.editor
+        v.add("Gauge")
+        self.pick(v.bindings, "Graphics load")
+        self.wait(lambda: v.bindings.reading.text() == "Unavailable")
+        self.wait(lambda: v.canvas.frames == [{"missing": True}])
+        v.bindings.use_fallback.click()
+        v.bindings.fields["fallback"].setValue(35)
+        self.wait(lambda: v.canvas.frames[0].get("value") == 35)
+        v.undo.click()
+        v.undo.click()
+        self.assertIsNone(v.doc.data["bindings"][0]["fallback"])
+        self.assertFalse(v.bindings.use_fallback.isChecked())
+
+    def test_inspector_edits_ranges_repeat_and_removal(self):
+        v = self.editor
+        v.add("Sphere")
+        for name in motion.presets_for("Sphere"):
+            self.pick(v.animations, name)
+            self.assertEqual(v.animations.entry["kind"], name)
+        v.animations.fields["repeat"].setValue(3)
+        self.assertIs(type(v.doc.data["animations"][-1]["repeat"]), int)
+        for _ in motion.ANIMATIONS:
+            v.animations.remove.click()
+        self.assertEqual(v.doc.data["animations"], [])
+        self.pick(v.bindings, "Processor load")
+        v.bindings.fields["in_low"].setValue(500)
+        link = v.doc.data["bindings"][0]
+        self.assertLess(link["in_low"], link["in_high"])
+        v.bindings.set("source", "cpu.temp")
+        link = v.doc.data["bindings"][0]
+        self.assertEqual((link["in_low"], link["in_high"], link["out_high"]), (30, 95, 120))
+        self.assertFalse(self.errors)
+
+    def test_battery_lowers_frame_rate_and_still_scene_has_no_timer(self):
+        v = self.editor
+        v.add("Cube")
+        self.assertFalse(v.canvas.animation.isActive() or v.canvas.sampling.isActive())
+        self.assertFalse(v.playback.isEnabled())
+        with patch("studio.power_source", return_value="battery"):
+            self.pick(v.animations, "Spin")
+            self.wait(lambda: v.canvas.animation.interval() == 100)
+            self.assertEqual(v.canvas.sampling.interval(), 3000)
+            v.canvas.measure.wait()
+        with patch("studio.power_source", return_value="ac"):
+            v.canvas.request()
+            self.wait(lambda: v.canvas.animation.interval() == 42)
+        v.stop.click()
+        self.assertFalse(v.canvas.animation.isActive() or v.canvas.sampling.isActive())
+
+    def rendered(self, milliseconds):
+        """Frames really drawn, whatever asked for them."""
+        count = []
+        window = self.editor.canvas.quickWindow()
+        window.afterRendering.connect(lambda: count.append(1))
+        QTest.qWait(milliseconds)
+        window.afterRendering.disconnect()
+        return len(count)
+
+    def test_embedded_clip_and_particles_follow_the_frame_limit(self):
+        v = self.editor
+        with patch("studio.power_source", return_value="battery"):
+            v.import_model(fixtures(self.work) / "Turbine.glb")
+            self.wait(v.canvas.panel.modelsReady)
+            QTest.qWait(400)
+            # A stopped scene draws nothing, except the clock tick of a new minute.
+            self.assertLessEqual(self.rendered(800), 1)
+            first = v.canvas.picture()
+            QTest.qWait(300)
+            self.assertEqual(v.canvas.picture(), first)
+            v.add("Particles")
+            QTest.qWait(200)
+            self.assertLessEqual(self.rendered(800), 1)
+            v.playback.click()
+            self.wait(lambda: v.canvas.animation.interval() == 100)
+            QTest.qWait(200)
+            self.assertIn(self.rendered(2000), range(10, 24))
+            self.assertGreater(v.canvas.panel.property("drift"), 0)
+            v.stop.click()
+            self.assertEqual(v.canvas.panel.property("drift"), 0)
+            v.canvas.measure.wait()
+
+    def test_slow_sensor_does_not_freeze_animation(self):
+        v = self.editor
+        v.add("Cube")
+        # The first 3D frame of a process compiles its shaders. Keep it out of the measurement.
+        v.canvas.picture()
+        QTest.qWait(300)
+
+        def slow(_, names):
+            time.sleep(0.6)
+            return dict.fromkeys(names, 50)
+
+        with patch("metrics.Sampler.sample", slow):
+            self.pick(v.animations, "Spin")
+            self.pick(v.bindings, "Processor load")
+            self.wait(v.canvas.measure.isRunning)
+            start = time.monotonic()
+            angle = v.canvas.frames[0]["rz"]
+            QTest.qWait(150)
+            self.assertLess(time.monotonic() - start, 0.45)
+            self.assertNotEqual(v.canvas.frames[0]["rz"], angle)
+            # Closing while a sensor is being read must wait for it.
+            self.assertTrue(v.canvas.measure.isRunning())
+            v.canvas.shutdown()
+            self.assertFalse(v.canvas.measure.isRunning())
+            v.canvas.measure.done.connect(v.canvas.measured)
+
+    def test_desktop_preview_plays_real_measurements(self):
+        v = self.editor
+        v.add("Bar")
+        self.pick(v.bindings, "Processor load")
+        v.simulate.setChecked(True)
+        v.stop.click()
+        self.load = 77
+        v.test_desktop()
+        preview = v.preview.findChild(Canvas)
+        self.wait(lambda: preview.frames and preview.frames[0].get("value") == 77)
+        QTest.keyClick(v.preview, Qt.Key.Key_Escape)
+        self.wait(v.isVisible)
+        self.assertEqual(v.canvas.mode, "stopped")

@@ -389,7 +389,7 @@ class Window(QMainWindow):
         after = updated["themes"]
         wanted = set(updated["active"]) if retry_missing else self.displayed.copy()
         changed = {uid for uid in wanted & self.displayed if before[uid] != after[uid]}
-        stopped, started = [], []
+        stopped, started, done = [], [], False
         try:
             for uid in (self.displayed - wanted) | changed:
                 stopped.append(uid)
@@ -419,7 +419,9 @@ class Window(QMainWindow):
         else:
             self.state.update(updated)
             self.displayed = wanted
+            done = True
         self.refresh(selected)
+        return done
 
     def models(self, source=None):
         editor = source == "--studio"
@@ -469,6 +471,29 @@ class Window(QMainWindow):
         lib.save(self.state)
         self.refresh(uid)
         self.statusBar().showMessage(tr("Theme added to the library."), 5000)
+
+    def activate_scene(self, path):
+        """Replace the desktop with a Studio scene. A failure keeps the previous one."""
+        if QApplication.activeModalWidget() or QApplication.activePopupWidget():
+            QTimer.singleShot(500, lambda: self.activate_scene(path))
+            return
+        path = Path(path)
+        try:
+            uid, theme = lib.import_scene(path, self.state["themes"])
+        except (OSError, ValueError) as err:
+            self.error(err)
+            return
+        finally:
+            if path.parent == lib.PENDING:
+                path.unlink(missing_ok=True)
+        previous = self.state["themes"].get(uid)
+        updated = deepcopy(self.state)
+        updated["themes"][uid] = theme
+        updated["active"] = [uid]
+        done = self.change_desktop(updated, selected=uid)
+        lib.discard_scene(uid, *((previous, theme) if done else (theme, previous)))
+        if done:
+            self.statusBar().showMessage(tr("On the desktop") + " · " + theme["name"], 5000)
 
     def activate(self, uid):
         """A direct activation replaces the desktop, including pending selections."""
@@ -666,6 +691,7 @@ def main():
     app.setQuitOnLastWindowClosed(False)
     app.setWindowIcon(QIcon(ICON))
     session = "--session" in sys.argv
+    scene = sys.argv[2] if len(sys.argv) == 3 and sys.argv[1] == "--activate" else None
     runtime = Path(os.environ["XDG_RUNTIME_DIR"])
     socket = str(runtime / "conky-atelier.sock")
     lock = (runtime / "conky-atelier.lock").open("a")
@@ -675,7 +701,11 @@ def main():
         if not session:
             client = QLocalSocket()
             client.connectToServer(socket)
-            client.waitForConnected(1500)
+            if not client.waitForConnected(1500):
+                return 1
+            if scene:
+                client.write(os.fsencode(os.path.abspath(scene)))
+                client.waitForBytesWritten(1500)
             client.disconnectFromServer()
         return 0
     QLocalServer.removeServer(socket)
@@ -721,19 +751,34 @@ def main():
                     window.refresh()
                     window.error(err)
     window.language_changed.connect(switch_language)
+    def answer(client):
+        # The Studio sends the path of a scene. Any other launch shows the library.
+        path = os.fsdecode(bytes(client.readAll()))
+        client.deleteLater()
+        if path:
+            window.activate_scene(path)
+        else:
+            window.present()
     def show_existing():
         while server.hasPendingConnections():
-            server.nextPendingConnection().deleteLater()
-        window.present()
+            client = server.nextPendingConnection()
+            if client.state() == QLocalSocket.LocalSocketState.UnconnectedState:
+                answer(client)
+            else:
+                client.disconnected.connect(lambda c=client: answer(c))
     server.newConnection.connect(show_existing)
     def report(kind, value, tb):
         traceback.print_exception(kind, value, tb)
         window.error(str(value))
     sys.excepthook = report
-    if not session:
+    if not session and not scene:
         window.present()
-    QTimer.singleShot(0, lambda: window.restore(session))
-    if session:
+    def start():
+        window.restore(session)
+        if scene:
+            window.activate_scene(scene)
+    QTimer.singleShot(0, start)
+    if session or scene:
         QTimer.singleShot(10000, lambda: None if window.tray.isSystemTrayAvailable() else window.present())
     return app.exec()
 

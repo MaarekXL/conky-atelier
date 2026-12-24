@@ -12,6 +12,8 @@ Commencer par `./harness` pour identifier la version, les changements, les véri
 | Import et aperçu glTF | `atelier/model_import.py`, `atelier/model_viewer.py`, `atelier/ModelView.qml` | `test_models.py`, `./harness fixtures` |
 | Projets portables | `atelier/portable.py`, `atelier/project_dialog.py`, `docs/format-atelier-v1.md` | `test_portable.py`, `./harness render` |
 | Studio 3D et projets v2 | `atelier/visual_editor.py`, `atelier/Studio.qml`, `atelier/scene_actions.py`, `atelier/scene_store.py`, `docs/studio-1.2.8.md` | `test_visual_editor.py`, `./harness render` |
+| Animations et données système | `atelier/motion.py`, `atelier/motion_panel.py`, `atelier/metrics.py`, `docs/animations-1.2.9.md` | `test_motion.py`, `test_visual_editor.py`, `./harness render` |
+| Scène du Studio sur le bureau | `atelier/scene_player.py`, `atelier/library.py`, `atelier/app.py` | `test_desktop_scene.py`, `test_regressions.py` |
 | Reactor 3D | `atelier/reactor.py`, `atelier/Reactor.qml`, `atelier/plasma.*` | `test_reactor.py` |
 | Outillage et paquet Debian | `tools/`, `harness`, `packaging/`, `.github/workflows/debian.yml` | `test_harness.py`, `./packaging/check-deb.sh` |
 

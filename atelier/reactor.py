@@ -73,6 +73,37 @@ def position(area, width, height, anchor, dx, dy):
     return area.x() + x[horizontal], area.y() + y[vertical]
 
 
+def desktop_window(view):
+    """A borderless layer below the applications that lets clicks through."""
+    view.setAttribute(Qt.WidgetAttribute.WA_X11NetWmWindowTypeDesktop)
+    flags = Qt.WindowType
+    view.setWindowFlags(flags.Tool | flags.FramelessWindowHint | flags.WindowStaysOnBottomHint |
+                        flags.WindowTransparentForInput | flags.WindowDoesNotAcceptFocus)
+
+
+def place(view, app):
+    anchor, dx, dy = json.loads(os.getenv("CONKY_ATELIER_PLACEMENT", '["top_right", 32, 32]'))
+    view.move(*position(app.primaryScreen().availableGeometry(), view.width(), view.height(), anchor, dx, dy))
+
+
+def rendered(view):
+    """Return the first frame, or fail before the previous desktop is given up."""
+    image = view.grabFramebuffer()
+    api = view.quickWindow().rendererInterface().graphicsApi()
+    if image.isNull() or api in (QSGRendererInterface.GraphicsApi.Software,
+                                 QSGRendererInterface.GraphicsApi.NullRhi):
+        raise RuntimeError("Qt Quick 3D could not render a frame")
+    return image
+
+
+def notify_ready(view, name):
+    print(f"{name} created window ({int(view.winId()):#x})", flush=True)
+    address = os.getenv("NOTIFY_SOCKET")
+    if address:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as sock:
+            sock.sendto(b"READY=1", "\0"+address[1:] if address.startswith("@") else address)
+
+
 def cpu_sample(path=Path("/proc/stat")):
     with path.open() as stream:
         values = [int(x) for x in stream.readline().split()[1:9]]
@@ -109,10 +140,7 @@ class Reactor(QQuickWidget):
         self.setResizeMode(QQuickWidget.ResizeMode.SizeRootObjectToView)
         self.setWindowTitle("Conky Atelier · Reactor 3D")
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
-        self.setAttribute(Qt.WidgetAttribute.WA_X11NetWmWindowTypeDesktop)
-        flags = Qt.WindowType
-        self.setWindowFlags(flags.Tool | flags.FramelessWindowHint | flags.WindowStaysOnBottomHint |
-                            flags.WindowTransparentForInput | flags.WindowDoesNotAcceptFocus)
+        desktop_window(self)
         self.meshes = {
             "chassis": Band(132, 13, 14, 12, .94),
             "ridges": Band(139, 3.5, 15, 48, .72),
@@ -168,12 +196,7 @@ class Reactor(QQuickWidget):
             self.tick.start(round(1000/fps))
 
     def first_frame(self):
-        image = self.grabFramebuffer()
-        api = self.quickWindow().rendererInterface().graphicsApi()
-        if image.isNull() or api in (QSGRendererInterface.GraphicsApi.Software,
-                                     QSGRendererInterface.GraphicsApi.NullRhi):
-            raise RuntimeError("Qt Quick 3D could not render a frame")
-        return image
+        return rendered(self)
 
     def animate(self):
         now = time.monotonic()
@@ -196,15 +219,10 @@ def main():
         return 0 if view.first_frame().save(preview) else 1
     scale = int(os.getenv("CONKY_ATELIER_SCALE", 100))
     view.resize(math.ceil(382*scale/100), math.ceil(566*scale/100))
-    anchor, dx, dy = json.loads(os.getenv("CONKY_ATELIER_PLACEMENT", '["top_right", 32, 32]'))
-    view.move(*position(app.primaryScreen().availableGeometry(), view.width(), view.height(), anchor, dx, dy))
+    place(view, app)
     view.show()
     view.first_frame()
-    print(f"Reactor created window ({int(view.winId()):#x})", flush=True)
-    address = os.getenv("NOTIFY_SOCKET")
-    if address:
-        with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as sock:
-            sock.sendto(b"READY=1", "\0"+address[1:] if address.startswith("@") else address)
+    notify_ready(view, "Reactor")
     return app.exec()
 
 

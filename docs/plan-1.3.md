@@ -1,6 +1,6 @@
 # Conky Atelier 1.3.0 — Plan d’action pour le Studio 3D
 
-**Statut** — Jalon 1.2.8 en développement. Les cases cochées correspondent aux vérifications du harness sous Debian 13.
+**Statut** — Jalon 1.2.9 en développement. Les cases cochées correspondent aux vérifications du harness sous Debian 13.
 
 **Point de départ** — [Conky Atelier 1.2.5](https://github.com/MaarekXL/conky-dashboard/releases/tag/v1.2.5), Debian 13 sous X11, PyQt6 et Qt Quick 3D.
 
@@ -119,6 +119,10 @@ Le [guide du Studio 1.2.8](studio-1.2.8.md) décrit les commandes disponibles. L
 
 ## 6. Animer les objets et les relier aux données système
 
+Le [guide 1.2.9](animations-1.2.9.md) décrit les réglages et les mesures disponibles. Les mesures GPU se limitent au pilote amdgpu.
+
+L’étape 4 du parcours, activer la scène sur le bureau sans superposition, est vérifiée sur le bureau virtuel et sur une session réelle Debian 13 (Cinnamon, X11, Intel Iris Xe), panne volontaire et restauration comprises. Sur batterie, la scène du ventilateur utilise 4,8 % d’un cœur et 1,3 % du GPU. L’essai sur secteur et la consommation électrique restent à mesurer.
+
 ### Animations prédéfinies pour la 1.3.0
 
 | Animation | Réglages proposés |
@@ -132,8 +136,8 @@ Le [guide du Studio 1.2.8](studio-1.2.8.md) décrit les commandes disponibles. L
 | Redimensionnement | Taille minimale et maximale. |
 | Apparition | Durée, opacité de départ et d’arrivée. |
 
-- [ ] Ajouter lecture, pause, durée et répétition.
-- [ ] Permettre de tester une animation avec une valeur simulée avant de la relier aux mesures réelles.
+- [x] Ajouter lecture, pause, durée et répétition.
+- [x] Permettre de tester une animation avec une valeur simulée avant de la relier aux mesures réelles.
 - [ ] Pour la 1.3.1, prévoir les images clés, la lecture inversée, les courbes d’accélération et la synchronisation de plusieurs objets.
 
 ### Sources de données à raccorder
@@ -150,9 +154,9 @@ Commencer par la charge CPU, la mémoire et la batterie, déjà utilisées par R
 | Réseau | Réception, envoi, signal Wi-Fi | Vitesse d’une planète ou densité de particules. |
 | Système | Heure, date, durée de fonctionnement | Position des aiguilles d’une horloge. |
 
-- [ ] Proposer des menus pour choisir la source, la mesure, la propriété cible et les plages de valeurs.
-- [ ] Gérer les unités, les valeurs extrêmes, le lissage des transitions et les capteurs absents.
-- [ ] Afficher un état indisponible lorsque la mesure manque et permettre de choisir une valeur de repli.
+- [x] Proposer des menus pour choisir la source, la mesure, la propriété cible et les plages de valeurs.
+- [x] Gérer les unités, les valeurs extrêmes, le lissage des transitions et les capteurs absents.
+- [x] Afficher un état indisponible lorsque la mesure manque et permettre de choisir une valeur de repli.
 
 ### Exemple de référence — Ventilateur piloté par le CPU
 
