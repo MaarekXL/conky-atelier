@@ -365,6 +365,19 @@ class StudioTests(unittest.TestCase):
         v.add("Particles")
         self.assertTrue(v.canvas.animation.isActive())
 
+    def test_a_smooth_scene_rests_once_it_has_reached_its_readings(self):
+        v = self.editor
+        v.canvas.request = lambda: None
+        v.insert_block("Processor")
+        v.edit_motion(lambda data: data["bindings"][0].update(smooth=0.1))
+        v.canvas.measured({"cpu.load": 90, "cpu.temp": 40}, False)
+        self.assertTrue(v.canvas.animation.isActive())
+        QTest.qWait(900)
+        self.assertFalse(v.canvas.animation.isActive())
+        self.assertIn(90, [frame.get("value") for frame in v.canvas.frames])
+        v.canvas.measured({"cpu.load": 20, "cpu.temp": 40}, False)
+        self.assertTrue(v.canvas.animation.isActive())
+
     def test_a_paused_scene_does_not_move_when_readings_arrive(self):
         v = self.editor
         v.insert_block("Processor")

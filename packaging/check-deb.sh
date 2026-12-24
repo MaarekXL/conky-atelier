@@ -1,5 +1,6 @@
 #!/bin/sh
 # Run from the checkout on a GitHub runner or a workstation with Docker.
+# ATELIER_IMAGE=ubuntu:26.04 checks another distribution.
 set -eu
 cd "$(dirname "$0")/.."
 set --
@@ -8,7 +9,7 @@ if [ -n "${ATELIER_REPORT_DIR:-}" ]; then
     reports=$(CDPATH= cd -- "$ATELIER_REPORT_DIR" && pwd -P)
     set -- --mount "type=bind,src=$reports,dst=/reports"
 fi
-docker run --rm -v "$PWD:/src:ro" "$@" -w /src debian:13-slim sh -eu -c '
+docker run --rm -v "$PWD:/src:ro" "$@" -w /src "${ATELIER_IMAGE:-debian:13-slim}" sh -eu -c '
     export DEBIAN_FRONTEND=noninteractive PYTHONDONTWRITEBYTECODE=1
     apt-get update -qq
     ./packaging/build-deb.sh /tmp/packages
@@ -18,16 +19,19 @@ docker run --rm -v "$PWD:/src:ro" "$@" -w /src debian:13-slim sh -eu -c '
     (umask 077; TZ=Asia/Tokyo "/tmp/other folder/packaging/build-deb.sh" "/tmp/other folder/out")
     cmp /tmp/packages/*.deb "/tmp/other folder/out/"*.deb
     apt-get install -y --no-install-recommends /tmp/packages/*.deb fonts-dejavu-core xvfb xauth
-    ./harness installed --out /reports
+    ./harness installed --timeout 900 --out /reports
     cd /tmp/packages
     set -- *.deb
     test "$#" -eq 1
     dpkg-deb --info "$1"
     sha256sum "$1" > /reports/package.sha256
+    # Other distributions compress the same content differently.
     cd /src/packages
-    sha256sum -c /reports/package.sha256
+    if grep -qx "ID=debian" /etc/os-release; then
+        sha256sum -c /reports/package.sha256
+    fi
     # The checks above ran on a new installation. Now upgrade the plan reference and the last releases.
-    for old in 1.2.5 1.2.8 1.3.0 1.3.1; do
+    for old in 1.2.5 1.2.8 1.3.0 1.3.1 1.3.2; do
         apt-get purge -y conky-atelier
         test ! -e /usr/share/conky-atelier
         apt-get install -y --no-install-recommends ./conky-atelier_$old-1_all.deb

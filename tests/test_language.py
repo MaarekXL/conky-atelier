@@ -21,10 +21,12 @@ import performance
 import portable
 import scene_store as store
 import studio
+import templates
 import visual_editor
 from assistant import Assistant
 from desktop import ROOT, DesktopCase
 from editor import Editor, SceneEditor
+from gallery import Gallery, thumbnail
 from model_viewer import Models
 from placement import Placement
 from project_dialog import ProjectDialog
@@ -53,6 +55,7 @@ def sources():
                 found.add(node.args[0].value)
     found.update(store.KINDS, store.FINISHES, performance.QUALITIES, motion.ANIMATIONS)
     found.update(blocks.PALETTES, blocks.BLOCKS, blocks.LAYOUTS, store.SIZES, store.FONTS)
+    found.update(templates.TEMPLATES, (entry.about for entry in templates.TEMPLATES.values()), [templates.LICENSE])
     found.update("Text on the " + side for side in store.ALIGNS if side != "center")
     found.update(motion_panel.PROPERTY_LABELS.values())
     found.update(metrics.TEXTS.values(), metric_picker.GROUPS.values())
@@ -99,7 +102,7 @@ class GuideTests(unittest.TestCase):
         return {part.rstrip("…") for label in re.findall(r"\*\*(.+?)\*\*", text) for part in label.split(" → ")}
 
     def test_guides_name_existing_controls(self):
-        shared = {"Studio 3D", "+ Widget", "1.3", "2D"} | SHARED
+        shared = {"Studio 3D", "+ Widget", "1.3", "2D", "3D"} | SHARED
         for names, table, key in ((("guide.fr.md", "tutoriel-ventilateur.md"), language.FRENCH.values(), "Échap"),
                                   (("guide.md", "fan-tutorial.md"), language.FRENCH, "Esc")):
             known = {re.sub("^[▶❚■]+ ", "", text).rstrip("…") for text in {*table, *shared}} | {key}
@@ -315,6 +318,10 @@ class WindowTests(DesktopCase):
         guide = Assistant(editor, visual_editor.Canvas())
         guide.show()
         yield "assistant", guide
+        choice = Gallery(editor, visual_editor.Canvas())
+        choice.setStyleSheet(visual_editor.STYLE)
+        yield "gallery", choice
+        choice.reject()
         guide.reject()
         details = ProjectDialog(editor)
         details.show()

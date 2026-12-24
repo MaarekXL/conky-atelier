@@ -172,12 +172,14 @@ class Motion:
         self.current = {}
         self.angles = {}
         self.history = {}
+        self.moving = False
 
     def step(self, scene, dt, readings):
         """readings maps a binding id to a number, or to None for a missing sensor.
 
         A binding without an entry has not been sampled yet and has no effect."""
         rows = {obj["id"]: (obj, {}) for obj in scene["objects"]}
+        self.moving = False
         for entry in scene["animations"]:
             uid = entry["id"]
             self.elapsed[uid] = self.elapsed.get(uid, -dt) + dt
@@ -222,8 +224,11 @@ class Motion:
             a, b = {"x": "yz", "y": "zx", "z": "xy"}[entry["axis"]]
             for key in "xyz":
                 shift(key, entry["c" + key])
-            shift(a, entry["amount"] * math.cos(angle))
-            shift(b, entry["amount"] * math.sin(angle))
+            radius, right, up = entry["amount"], -entry["c" + a], -entry["c" + b]
+            if abs(math.hypot(right, up) - radius) <= radius / 100:
+                angle += math.atan2(up, right)  # the object already stands on its circle: start from there
+            shift(a, radius * math.cos(angle))
+            shift(b, radius * math.sin(angle))
         elif kind == "Color change":
             frame["color"] = mix(obj["color"], entry["color"], wave)
         elif kind == "Glow":
@@ -254,7 +259,11 @@ class Motion:
             return
         last = self.current.get(uid, value)
         if link["smooth"]:
-            value = last + (value - last) * (1 - math.exp(-dt / link["smooth"]))
+            target, value = value, last + (value - last) * (1 - math.exp(-dt / link["smooth"]))
+            if abs(target - value) > abs(link["out_high"] - link["out_low"]) / 200:
+                self.moving = True
+            else:
+                value = target
         self.current[uid] = value
         if prop.startswith("spin"):
             self.angles[uid] = (self.angles.get(uid, 0) + value * 6 * dt) % 360

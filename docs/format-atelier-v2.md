@@ -136,7 +136,7 @@ Tableau de 64 entrées au maximum. Les identifiants sont uniques dans `animation
 | `duration` | 0.1 à 600 secondes |
 | `repeat` | Entier de 0 à 1000. 0 répète sans fin. |
 | `color` | Couleur `#rrggbb` |
-| `cx`, `cy`, `cz` | Centre de l’orbite par rapport à l’objet, −2000 à 2000 |
+| `cx`, `cy`, `cz` | Centre de l’orbite par rapport à l’objet, −2000 à 2000. Si l’objet se trouve déjà sur le cercle, l’orbite part de sa place (1.4.0). Sinon, elle part du premier axe |
 
 | `kind` | Champs utilisés | Objets |
 |---|---|---|
