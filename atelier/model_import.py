@@ -28,6 +28,7 @@ class Model:
     triangles: int
     animations: tuple
     warnings: tuple
+    unsupported: tuple = ()
 
 
 def require(condition):
@@ -240,7 +241,17 @@ def describe(doc, resources):
     optional = set(doc.get("extensionsUsed", [])) - SUPPORTED
     if optional:
         notes.append(tr("Some effects may differ.") + " " + ", ".join(sorted(optional)))
-    return Model(resources.size, triangles, names, tuple(notes))
+    return Model(resources.size, triangles, names, tuple(notes), tuple(sorted(optional)))
+
+
+def pack(doc, blob):
+    encoded = json.dumps(doc, allow_nan=False, separators=(",", ":")).encode()
+    encoded += b" " * (-len(encoded) % 4)
+    blob = bytes(blob) + b"\0" * (-len(blob) % 4)
+    total = 28 + len(encoded) + len(blob)
+    require(total <= MAX_BYTES and len(encoded) <= 16 * 1024 * 1024)
+    return b"".join((struct.pack("<4sIII4s", b"glTF", 2, total, len(encoded), b"JSON"), encoded,
+                     struct.pack("<I4s", len(blob), b"BIN\0"), blob))
 
 
 def prepare(source, target, replacements=None, standalone=False):
@@ -259,19 +270,12 @@ def prepare(source, target, replacements=None, standalone=False):
         validate_scene(doc)
         blob = consolidate(doc, payload, resources)
         model = describe(doc, resources)
-        encoded = json.dumps(doc, allow_nan=False, separators=(",", ":")).encode()
-        encoded += b" " * (-len(encoded) % 4)
-        blob.extend(b"\0" * (-len(blob) % 4))
-        total = 28 + len(encoded) + len(blob)
-        require(total <= MAX_BYTES and len(encoded) <= 16 * 1024 * 1024)
+        data = pack(doc, blob)
     except (KeyError, IndexError, TypeError, AttributeError, RecursionError, OverflowError,
             json.JSONDecodeError, UnicodeError, binascii.Error, struct.error) as exc:
         raise ValueError(tr("Invalid or incomplete glTF 2.0 model.")) from exc
     with target.open("xb") as out:
-        out.write(struct.pack("<4sIII4s", b"glTF", 2, total, len(encoded), b"JSON"))
-        out.write(encoded)
-        out.write(struct.pack("<I4s", len(blob), b"BIN\0"))
-        out.write(blob)
+        out.write(data)
     return model
 
 

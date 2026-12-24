@@ -1,5 +1,7 @@
 # Conky Atelier 1.2.8 · Studio 3D
 
+À partir de la 1.2.9, voir aussi [Animations et données système](animations-1.2.9.md), qui décrit aussi l’activation permanente d’une scène sur le bureau.
+
 Ouvrez **Studio 3D** dans la fenêtre principale. La scène **Orbite** sert de point de départ. Vous pouvez la retrouver avec **Fichier → Exemple Orbite** ou commencer avec **Fichier → Nouvelle scène**.
 
 ## Construire un tableau de bord

@@ -16,6 +16,7 @@ from PyQt6.QtQuickWidgets import QQuickWidget
 from PyQt6.QtWidgets import QApplication
 
 import studio
+from performance import FullscreenWatch, frame_rate
 
 HERE = Path(__file__).resolve().parent
 
@@ -73,6 +74,37 @@ def position(area, width, height, anchor, dx, dy):
     return area.x() + x[horizontal], area.y() + y[vertical]
 
 
+def desktop_window(view):
+    """A borderless layer below the applications that lets clicks through."""
+    view.setAttribute(Qt.WidgetAttribute.WA_X11NetWmWindowTypeDesktop)
+    flags = Qt.WindowType
+    view.setWindowFlags(flags.Tool | flags.FramelessWindowHint | flags.WindowStaysOnBottomHint |
+                        flags.WindowTransparentForInput | flags.WindowDoesNotAcceptFocus)
+
+
+def place(view, app):
+    anchor, dx, dy = json.loads(os.getenv("CONKY_ATELIER_PLACEMENT", '["top_right", 32, 32]'))
+    view.move(*position(app.primaryScreen().availableGeometry(), view.width(), view.height(), anchor, dx, dy))
+
+
+def rendered(view):
+    """Return the first frame, or fail before the previous desktop is given up."""
+    image = view.grabFramebuffer()
+    api = view.quickWindow().rendererInterface().graphicsApi()
+    if image.isNull() or api in (QSGRendererInterface.GraphicsApi.Software,
+                                 QSGRendererInterface.GraphicsApi.NullRhi):
+        raise RuntimeError("Qt Quick 3D could not render a frame")
+    return image
+
+
+def notify_ready(view, name, status=""):
+    print(f"{name} created window ({int(view.winId()):#x})", flush=True)
+    address = os.getenv("NOTIFY_SOCKET")
+    if address:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as sock:
+            sock.sendto(f"READY=1\nSTATUS={status}".encode(), "\0"+address[1:] if address.startswith("@") else address)
+
+
 def cpu_sample(path=Path("/proc/stat")):
     with path.open() as stream:
         values = [int(x) for x in stream.readline().split()[1:9]]
@@ -109,10 +141,7 @@ class Reactor(QQuickWidget):
         self.setResizeMode(QQuickWidget.ResizeMode.SizeRootObjectToView)
         self.setWindowTitle("Conky Atelier · Reactor 3D")
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
-        self.setAttribute(Qt.WidgetAttribute.WA_X11NetWmWindowTypeDesktop)
-        flags = Qt.WindowType
-        self.setWindowFlags(flags.Tool | flags.FramelessWindowHint | flags.WindowStaysOnBottomHint |
-                            flags.WindowTransparentForInput | flags.WindowDoesNotAcceptFocus)
+        desktop_window(self)
         self.meshes = {
             "chassis": Band(132, 13, 14, 12, .94),
             "ridges": Band(139, 3.5, 15, 48, .72),
@@ -136,6 +165,7 @@ class Reactor(QQuickWidget):
         for key, value in settings.items():
             if not self.panel.setProperty(key, value):
                 raise ValueError(key)
+        self.suspended = False
         self.angle = 0.0
         self.last = time.monotonic()
         self.tick = QTimer(self)
@@ -150,6 +180,8 @@ class Reactor(QQuickWidget):
             QTimer.singleShot(400, self.update_stats)
 
     def update_stats(self):
+        if self.suspended:
+            return
         now = cpu_sample()
         cpu = cpu_percent(self.previous, now)
         self.previous = now
@@ -159,21 +191,23 @@ class Reactor(QQuickWidget):
             self.panel.setProperty(key, value)
         unplugged = studio.power_source() == "battery"
         self.sample.start(1000 * self.settings["batteryInterval" if unplugged else "acInterval"])
-        fps = self.settings["fps"]
-        if unplugged:
-            fps = min(fps, 10)
+        fps = frame_rate(self.settings["fps"], unplugged)
         if not fps:
             self.tick.stop()
         elif self.tick.interval() != round(1000/fps) or not self.tick.isActive():
             self.tick.start(round(1000/fps))
 
+    def suspend(self, hidden):
+        self.suspended = hidden
+        if hidden:
+            self.tick.stop()
+            self.sample.stop()
+        else:
+            self.last = time.monotonic()
+            self.update_stats()
+
     def first_frame(self):
-        image = self.grabFramebuffer()
-        api = self.quickWindow().rendererInterface().graphicsApi()
-        if image.isNull() or api in (QSGRendererInterface.GraphicsApi.Software,
-                                     QSGRendererInterface.GraphicsApi.NullRhi):
-            raise RuntimeError("Qt Quick 3D could not render a frame")
-        return image
+        return rendered(self)
 
     def animate(self):
         now = time.monotonic()
@@ -196,15 +230,11 @@ def main():
         return 0 if view.first_frame().save(preview) else 1
     scale = int(os.getenv("CONKY_ATELIER_SCALE", 100))
     view.resize(math.ceil(382*scale/100), math.ceil(566*scale/100))
-    anchor, dx, dy = json.loads(os.getenv("CONKY_ATELIER_PLACEMENT", '["top_right", 32, 32]'))
-    view.move(*position(app.primaryScreen().availableGeometry(), view.width(), view.height(), anchor, dx, dy))
+    place(view, app)
     view.show()
     view.first_frame()
-    print(f"Reactor created window ({int(view.winId()):#x})", flush=True)
-    address = os.getenv("NOTIFY_SOCKET")
-    if address:
-        with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as sock:
-            sock.sendto(b"READY=1", "\0"+address[1:] if address.startswith("@") else address)
+    notify_ready(view, "Reactor")
+    FullscreenWatch(view).changed.connect(view.suspend)
     return app.exec()
 
 

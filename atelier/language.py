@@ -2,6 +2,42 @@
 import os
 
 FRENCH = {
+    "Activate on desktop": "Activer sur le bureau",
+    "Add an object before activating the scene.": "Ajoute un objet avant d’activer la scène.",
+    "Scene sent to the desktop. It replaces the current theme once it is ready.": "Scène envoyée sur le bureau. Elle remplace le thème actuel dès qu’elle est prête.",
+    "▶ Play": "▶ Lire", "❚❚ Pause": "❚❚ Pause", "■ Stop": "■ Arrêter", "Simulate": "Simuler",
+    "Replace every system reading with this share of its input range.": "Remplace chaque mesure par cette part de sa plage d’entrée.",
+    "A scene supports up to 64 animations and 64 system links.": "Limite par scène · 64 animations et 64 liaisons système.",
+    "Animations": "Animations", "+ Animation": "+ Animation", "Remove": "Retirer",
+    "System data": "Données système", "+ System link": "+ Liaison système",
+    "Spin": "Rotation", "Pulse": "Pulsation", "Float": "Flottement", "Orbit": "Orbite",
+    "Color change": "Changement de couleur", "Glow": "Respiration lumineuse",
+    "Resize": "Redimensionnement", "Fade in": "Apparition",
+    "Speed": "Vitesse", "Height": "Hauteur", "Radius": "Rayon", "Amplitude %": "Amplitude %",
+    "Cycles per minute. A negative value reverses the direction.": "Cycles par minute. Une valeur négative inverse le sens.",
+    "Minimum %": "Minimum %", "Maximum %": "Maximum %", "Second color": "2e couleur",
+    "Starting opacity %": "Départ %", "Final opacity %": "Arrivée %",
+    "Duration": "Durée", "Repetitions": "Répétitions", "Endless": "Sans fin",
+    "Center X": "Centre X", "Center Y": "Centre Y", "Center Z": "Centre Z",
+    "Source": "Source", "Property": "Propriété", "Now": "Mesure", "Unavailable": "Indisponible",
+    "Input min.": "Entrée min.", "Input max.": "Entrée max.",
+    "Output min.": "Sortie min.", "Output max.": "Sortie max.", "Smoothing": "Lissage",
+    "Fallback if unavailable": "Valeur de repli si indisponible", "Fallback": "Repli", "rpm": "tr/min",
+    "Rotation speed X": "Vitesse de rotation X", "Rotation speed Y": "Vitesse de rotation Y",
+    "Rotation speed Z": "Vitesse de rotation Z", "Rotation angle X": "Angle X",
+    "Rotation angle Y": "Angle Y", "Rotation angle Z": "Angle Z",
+    "Offset X": "Décalage X", "Offset Y": "Décalage Y", "Offset Z": "Décalage Z",
+    "Opacity": "Opacité", "Emission": "Émission",
+    "Processor load": "Charge du processeur", "Processor temperature": "Température du processeur",
+    "Processor frequency": "Fréquence du processeur", "Memory used": "Mémoire utilisée",
+    "Memory available": "Mémoire disponible", "Battery charge": "Charge de la batterie",
+    "Battery time left": "Autonomie de la batterie", "Battery charging (0 or 1)": "Batterie en charge (0 ou 1)",
+    "Graphics load": "Charge du GPU", "Graphics temperature": "Température du GPU",
+    "Graphics memory used": "Mémoire du GPU utilisée", "System disk used": "Disque système utilisé",
+    "System disk available": "Disque système libre", "Network download": "Réception réseau",
+    "Network upload": "Envoi réseau", "Wi-Fi signal": "Signal Wi-Fi",
+    "Hour (12 h dial)": "Heure (cadran 12 h)", "Minute": "Minute", "Second": "Seconde",
+    "Day of the month": "Jour du mois", "Uptime": "Durée de fonctionnement",
     "Image / icon…": "Image / icône…",
     "Choose a different file to keep the original.": "Choisis un autre fichier pour conserver l’original.",
     "A scene supports up to 64 objects, 24 assets and 6 point lights.": "Limite par scène · 64 objets, 24 ressources et 6 lumières ponctuelles.",
@@ -89,6 +125,25 @@ FRENCH = {
     "Choose a .glb or .gltf file.": "Choisis un fichier .glb ou .gltf.",
     "Unsupported required extensions.": "Extensions obligatoires incompatibles.",
     "Still": "Image fixe",
+    "Economy": "Économique",
+    "Balanced": "Équilibré",
+    "Smooth": "Fluide",
+    "Ultra": "Ultra",
+    "Quality": "Qualité",
+    "Desktop quality": "Qualité sur le bureau",
+    "For the desktop test and the activation. This choice stays on this computer.": "Pour le test et l’activation sur le bureau. Ce choix reste sur cet ordinateur.",
+    "Quality hint Still": "Aucune animation. Les valeurs et les couleurs reliées au système restent à jour.",
+    "Quality hint Economy": "Sans ombres, particules et textures réduites.",
+    "Quality hint Balanced": "Ombres et textures standard. Convient à la plupart des scènes.",
+    "Quality hint Smooth": "Davantage de particules et textures plus fines.",
+    "Quality hint Ultra": "Toutes les textures et toutes les particules. Consomme davantage.",
+    "Measured on this computer: {n} ms per frame.": "Mesure sur cet ordinateur : {n} ms par image.",
+    "This scene is too heavy for this quality.": "Cette scène est trop lourde pour cette qualité.",
+    "“{name}” takes {n} ms per frame, too long for {fps} FPS on this computer.": "« {name} » demande {n} ms par image, trop pour {fps} images/s sur cet ordinateur.",
+    "Classic theme": "Thème classique",
+    "Keep": "Garder",
+    "{n} triangles. Up to {limit} are recommended at this quality.": "{n} triangles. Maximum conseillé pour cette qualité : {limit}.",
+    "Animations stored in a model stay on their first frame.": "Les animations intégrées à un modèle restent sur leur première image.",
     "Animation": "Animation",
     "Orbital particles": "Particules en orbite",
     "On battery, animation is limited to 10 FPS.": "Sur batterie, l’animation est limitée à 10 images/s.",
@@ -203,5 +258,15 @@ def select(preference):
     return current
 
 
+# Identifiers that are not themselves an English sentence.
+ENGLISH = {
+    "Quality hint Still": "No animation. Values and colors linked to the system stay up to date.",
+    "Quality hint Economy": "No shadows, fewer particles and smaller textures.",
+    "Quality hint Balanced": "Standard shadows and textures. Suits most scenes.",
+    "Quality hint Smooth": "More particles and finer textures.",
+    "Quality hint Ultra": "Every texture and particle. Uses more power.",
+}
+
+
 def tr(message):
-    return FRENCH.get(message, message) if current == "fr" else message
+    return FRENCH.get(message, message) if current == "fr" else ENGLISH.get(message, message)

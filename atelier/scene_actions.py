@@ -41,6 +41,9 @@ class Document:
     def commit(self, before):
         if self.data == before[0]:
             return
+        ids = {obj["id"] for obj in self.items}
+        for key in ("animations", "bindings"):
+            self.data[key] = [entry for entry in self.data[key] if entry["target"] in ids]
         try:
             self.assets.verify(self.data)
         except (ValueError, KeyError, TypeError):
@@ -76,6 +79,12 @@ class Document:
             for i in self.selected:
                 obj = deepcopy(self.items[i])
                 obj["id"] = uuid.uuid4().hex
+                for key in ("animations", "bindings"):
+                    self.data[key].extend(
+                        {**deepcopy(entry), "id": uuid.uuid4().hex, "target": obj["id"]}
+                        for entry in self.data[key].copy()
+                        if entry["target"] == self.items[i]["id"]
+                    )
                 if obj["group"]:
                     obj["group"] = groups.setdefault(obj["group"], uuid.uuid4().hex)
                 obj["name"] = obj["name"][:115] + " 2"

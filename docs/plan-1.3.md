@@ -1,6 +1,6 @@
 # Conky Atelier 1.3.0 — Plan d’action pour le Studio 3D
 
-**Statut** — Jalon 1.2.8 en développement. Les cases cochées correspondent aux vérifications du harness sous Debian 13.
+**Statut** — Jalon 1.2.10 en développement. Les cases cochées correspondent aux vérifications du harness sous Debian 13.
 
 **Point de départ** — [Conky Atelier 1.2.5](https://github.com/MaarekXL/conky-dashboard/releases/tag/v1.2.5), Debian 13 sous X11, PyQt6 et Qt Quick 3D.
 
@@ -30,6 +30,7 @@ Les numéros intermédiaires servent de repères de développement. Ils n’impl
 | 1.2.7 | Format `.atelier` | Un thème exporté se rouvre sur une autre installation. | Moyenne |
 | 1.2.8 | Éditeur visuel et matériaux | L’utilisateur compose, modifie et sauvegarde sa scène à la souris. | Élevée |
 | 1.2.9 | Animations et données système | Une mesure réelle pilote une propriété de l’objet. | Élevée |
+| 1.2.10 | Qualité et consommation | La scène respecte la qualité choisie et s’arrête en plein écran. | Moyenne |
 | 1.3.0 RC | Compatibilité, sécurité et performances | Les essais sur Debian 13 et la migration depuis la 1.2.5 sont validés. | Moyenne |
 | 1.3.0 | Livraison | Le paquet Debian, les exemples et la documentation sont disponibles sur GitHub. | À confirmer après la RC |
 
@@ -44,9 +45,9 @@ Les numéros intermédiaires servent de repères de développement. Ils n’impl
 - [x] Centrer le modèle et adapter le cadrage sans écraser ses proportions.
 - [x] Permettre la rotation de la vue, le zoom et le déplacement de la caméra.
 - [x] Afficher le poids du modèle, le nombre de triangles et les animations intégrées reconnues.
-- [ ] Signaler les fonctions incompatibles et les modèles trop complexes pour le profil de rendu choisi.
+- [x] Signaler les fonctions incompatibles et les modèles trop complexes pour le profil de rendu choisi.
 
-**État du jalon 1.2.6** — Les plafonds de poids, de géométrie et de textures sont communs à tous les modèles. Les seuils par profil de rendu restent à définir au jalon des performances. L’import enregistre un GLB autonome dans la bibliothèque des modèles. Aucun modèle ne remplace le thème actif.
+**État du jalon 1.2.6** — Les plafonds de poids, de géométrie et de textures sont communs à tous les modèles. Les seuils par profil de rendu sont définis dans le [guide 1.2.10](performances-1.2.10.md). L’import enregistre un GLB autonome dans la bibliothèque des modèles. Aucun modèle ne remplace le thème actif.
 
 **Validation** — Tester un GLB autonome, un glTF avec textures externes et un glTF dont une texture manque. Après un import réussi, déplacer le dossier source puis rouvrir le projet.
 
@@ -119,6 +120,10 @@ Le [guide du Studio 1.2.8](studio-1.2.8.md) décrit les commandes disponibles. L
 
 ## 6. Animer les objets et les relier aux données système
 
+Le [guide 1.2.9](animations-1.2.9.md) décrit les réglages et les mesures disponibles. Les mesures GPU se limitent au pilote amdgpu.
+
+L’étape 4 du parcours, activer la scène sur le bureau sans superposition, est vérifiée sur le bureau virtuel et sur une session réelle Debian 13 (Cinnamon, X11, Intel Iris Xe), panne volontaire et restauration comprises. Sur batterie, la scène du ventilateur utilise 4,8 % d’un cœur et 1,3 % du GPU. La consommation électrique reste à mesurer.
+
 ### Animations prédéfinies pour la 1.3.0
 
 | Animation | Réglages proposés |
@@ -132,8 +137,8 @@ Le [guide du Studio 1.2.8](studio-1.2.8.md) décrit les commandes disponibles. L
 | Redimensionnement | Taille minimale et maximale. |
 | Apparition | Durée, opacité de départ et d’arrivée. |
 
-- [ ] Ajouter lecture, pause, durée et répétition.
-- [ ] Permettre de tester une animation avec une valeur simulée avant de la relier aux mesures réelles.
+- [x] Ajouter lecture, pause, durée et répétition.
+- [x] Permettre de tester une animation avec une valeur simulée avant de la relier aux mesures réelles.
 - [ ] Pour la 1.3.1, prévoir les images clés, la lecture inversée, les courbes d’accélération et la synchronisation de plusieurs objets.
 
 ### Sources de données à raccorder
@@ -150,9 +155,9 @@ Commencer par la charge CPU, la mémoire et la batterie, déjà utilisées par R
 | Réseau | Réception, envoi, signal Wi-Fi | Vitesse d’une planète ou densité de particules. |
 | Système | Heure, date, durée de fonctionnement | Position des aiguilles d’une horloge. |
 
-- [ ] Proposer des menus pour choisir la source, la mesure, la propriété cible et les plages de valeurs.
-- [ ] Gérer les unités, les valeurs extrêmes, le lissage des transitions et les capteurs absents.
-- [ ] Afficher un état indisponible lorsque la mesure manque et permettre de choisir une valeur de repli.
+- [x] Proposer des menus pour choisir la source, la mesure, la propriété cible et les plages de valeurs.
+- [x] Gérer les unités, les valeurs extrêmes, le lissage des transitions et les capteurs absents.
+- [x] Afficher un état indisponible lorsque la mesure manque et permettre de choisir une valeur de repli.
 
 ### Exemple de référence — Ventilateur piloté par le CPU
 
@@ -178,12 +183,14 @@ Les cadences suivantes sont des cibles à mesurer sur l’Intel Iris Xe du porta
 | Fluide | 30 images/s | Améliorés |
 | Ultra | 60 images/s | Complets, selon le matériel |
 
-- [ ] Conserver le mode image fixe et permettre le réglage des ombres, de la qualité des textures et du nombre de particules.
-- [ ] Réduire la cadence sur batterie et suspendre les animations lorsqu’une application plein écran masque le bureau.
+- [x] Conserver le mode image fixe et permettre le réglage des ombres, de la qualité des textures et du nombre de particules.
+- [x] Réduire la cadence sur batterie et suspendre les animations lorsqu’une application plein écran masque le bureau.
 - [ ] Mesurer la cadence réelle, les charges CPU et GPU, la mémoire, la consommation électrique et le délai de démarrage.
 - [ ] Comparer un thème classique, Reactor 1.2.5 et la même scène dans le Studio 1.3.0, à réglages et conditions identiques.
-- [ ] Prévenir l’utilisateur si une scène dépasse les capacités mesurées. Proposer une qualité réduite ou un thème classique.
-- [ ] Vérifier le retour au bureau précédent si le moteur ne parvient pas à produire la première image.
+- [x] Prévenir l’utilisateur si une scène dépasse les capacités mesurées. Proposer une qualité réduite ou un thème classique.
+- [x] Vérifier le retour au bureau précédent si le moteur ne parvient pas à produire la première image.
+
+**État du jalon 1.2.10** — Le [guide](performances-1.2.10.md) décrit les profils et donne les mesures sur l’Intel Iris Xe. Le mode Ultra a tenu 59,8 images/s sur la scène du ventilateur. Restent la consommation électrique et la comparaison avec Reactor 1.2.5 à scène identique.
 
 ## 8. Préparer les thèmes d’exemple et la navigation
 
