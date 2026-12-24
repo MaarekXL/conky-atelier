@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 import model_import
 from language import decimal, tr
-from PyQt6.QtCore import QBuffer, QObject, Qt, QTimer, pyqtSignal
+from PyQt6.QtCore import QBuffer, QObject, Qt, QTimer, QUrl, pyqtSignal
 from PyQt6.QtGui import QImage
 
 BATTERY_RATE = 10
@@ -73,6 +73,13 @@ def fitting(cost, name):
         fps = QUALITIES[candidate].fps
         if not fps or cost <= 800 / fps:
             return candidate
+
+
+def unload(view):
+    """Release the scene of a view. Qt Quick 3D 6.10 crashes if the window goes away before the next frame."""
+    if view.rootObject():
+        view.setSource(QUrl())
+        view.grabFramebuffer()
 
 
 def frame_cost(view, seconds=0.5):

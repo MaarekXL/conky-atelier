@@ -1,8 +1,9 @@
 # Conky Atelier guide
 
-This guide covers version 1.3.2. Features marked **1.3** are missing from 1.2.8 and earlier. [Français](guide.fr.md)
+This guide covers version 1.4.0. Features marked **1.3** are missing from 1.2.8 and earlier. [Français](guide.fr.md)
 
 - [Choose and adjust a theme](#choose-and-adjust-a-theme)
+- [Start from a gallery model](#start-from-a-gallery-model)
 - [Create a dashboard](#create-a-dashboard)
 - [Create a scene in Studio 3D](#create-a-scene-in-studio-3d)
 - [Animate the scene](#animate-the-scene--13)
@@ -28,9 +29,33 @@ For a first try, start with the [fan tutorial](fan-tutorial.md).
 
 **Import** accepts a Conky theme folder, a ZIP or tar archive, a ConkyForge export, a public GitHub repository, a 3D model or an `.atelier` project. A Conky theme can run commands with your account permissions. Import only from sources you trust.
 
+## Start from a gallery model
+
+**Gallery…**, in the main window or the **File** menu of Studio, offers twelve models (1.4.0). The preview is animated and uses the readings of your computer.
+
+1. Search for a model, or filter with **2D** and **3D**.
+2. Click **Activate on desktop**, or **Edit in Studio** to adapt it.
+
+| Model | Type | Content |
+|---|---|---|
+| **Minimal** | 2D | Time, date and three values |
+| **Needles** | 2D | Car dials |
+| **Terminal** | 2D | Green text, bars and busy programs |
+| **Sidebar** | 2D | The whole computer in a column |
+| **Streams** | 2D | Graphs of the network and the disks |
+| **Glass** | 2D | Translucent cards |
+| **Fusion** | 3D | Glowing core and rings for the processor |
+| **Planets** | 3D | One planet for each reading |
+| **City** | 3D | One building for each processor, up to 16 |
+| **Turbine** | 3D | Your fans, up to three, or the processor |
+| **Crystal** | 3D | Memory used and memory shortage |
+| **Clockwork** | 3D | Gears and time |
+
+Each model adapts: a reading missing from your computer is removed or replaced. The time per frame is measured on your computer, in the preview. You may use, modify and share these models freely.
+
 ## Create a dashboard
 
-This is the shortest way to a personal desktop (1.3.2).
+The assistant builds a dashboard with the readings you choose (1.3.2).
 
 1. Click **New dashboard…** in the main window, or in the **File** menu of Studio.
 2. Choose a layout: **Tiles**, **Column**, **Banner** or **Minimal**.

@@ -235,8 +235,7 @@ class VisualEditorTests(unittest.TestCase):
 
     def test_palette_widgets_and_layer_visibility(self):
         v = self.editor
-        menus = [b.menu() for b in v.findChildren(QPushButton) if b.menu()]
-        menu = next(m for m in menus if len(m.actions()) == len(store.WIDGETS))
+        menu = next(b.menu() for b in v.findChildren(QPushButton) if b.text() == "+ Widget")
         for action in menu.actions()[:-1]:
             action.trigger()
         self.assertEqual([o["kind"] for o in v.doc.items], list(store.WIDGETS[:-1]))

@@ -18,7 +18,7 @@ from PyQt6.QtGui import QImage
 from language import tr
 import model_import
 
-VERSION = "1.3.2"
+VERSION = "1.4.0"
 MODEL = "models/object.glb"
 LIMITS = {"theme.json": 16384, "scene.json": 16384, "animations.json": 4096,
           "bindings.json": 4096, "LICENSE": 65536, "preview.png": 2 << 20,
