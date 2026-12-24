@@ -1,6 +1,6 @@
 # Conky Atelier 1.3.0 — Plan d’action pour le Studio 3D
 
-**Statut** — Jalon 1.2.11 en développement. Les cases cochées correspondent aux vérifications du harness sous Debian 13.
+**Statut** — Jalon 1.2.12 en développement. Les cases cochées correspondent aux vérifications du harness sous Debian 13.
 
 **Point de départ** — [Conky Atelier 1.2.5](https://github.com/MaarekXL/conky-dashboard/releases/tag/v1.2.5), Debian 13 sous X11, PyQt6 et Qt Quick 3D.
 
@@ -32,6 +32,7 @@ Les numéros intermédiaires servent de repères de développement. Ils n’impl
 | 1.2.9 | Animations et données système | Une mesure réelle pilote une propriété de l’objet. | Élevée |
 | 1.2.10 | Qualité et consommation | La scène respecte la qualité choisie et s’arrête en plein écran. | Moyenne |
 | 1.2.11 | Coût processeur du Studio | Une scène animée demande moins de processeur, avec le même rendu. | Moyenne |
+| 1.2.12 | Exemple et tutoriel | Un débutant refait à la souris le ventilateur piloté par le processeur. | Faible |
 | 1.3.0 RC | Compatibilité, sécurité et performances | Les essais sur Debian 13 et la migration depuis la 1.2.5 sont validés. | Moyenne |
 | 1.3.0 | Livraison | Le paquet Debian, les exemples et la documentation sont disponibles sur GitHub. | À confirmer après la RC |
 
@@ -207,6 +208,10 @@ Les cinq créations suivantes sont des candidates pour accompagner le Studio. Pr
 | Mechanica | Engrenages et ventilateurs à vitesse variable. |
 | Energy | Batterie holographique animée. |
 
+**État du jalon 1.2.12** — **Fichier → Exemple Ventilateur** ouvre une scène modifiable et exportable, dérivée de Mechanica. Le [tutoriel](tutoriel-ventilateur.md) la refait à la souris. Un test suit ses étapes et obtient la même scène. Les cinq thèmes du tableau restent à créer.
+
+La préparation de cet exemple a révélé un défaut présent dans la 1.2.10 et la 1.2.11 : supprimer un anneau rendait tous les anneaux invisibles. Chaque anneau possède maintenant son propre maillage, et un test couvre la suppression, l’annulation et la nouvelle scène.
+
 Faire évoluer progressivement la navigation en conservant le style sombre et les accents vert citron d’Atelier.
 
 | Rubrique | Fonction |
@@ -240,7 +245,7 @@ Faire évoluer progressivement la navigation en conservant le style sombre et le
 ### Livraison
 
 - [ ] Finaliser les traductions française et anglaise, le guide utilisateur et la spécification du format `.atelier`.
-- [ ] Préparer un exemple modifiable et un tutoriel de création sans programmation.
+- [x] Préparer un exemple modifiable et un tutoriel de création sans programmation.
 - [ ] Étendre GitHub Actions aux tests d’import, de rendu, de sauvegarde et de compatibilité.
 - [ ] Construire le paquet Debian, l’installer dans un environnement propre et vérifier sa reproductibilité.
 - [ ] Rédiger les notes dans `releases/v1.3.0.md` et vérifier la version du paquet.
