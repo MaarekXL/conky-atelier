@@ -30,7 +30,7 @@ Les fichiers JSON sont en UTF-8, sans clé répétée. Tous les champs décrits 
 | Clé | Règle |
 |---|---|
 | `formatVersion` | Entier `2` |
-| `minAtelier` | Version minimale de l’application. Atelier écrit `1.2.8` pour une scène fixe et `1.2.9` dès qu’il y a une animation ou une liaison. |
+| `minAtelier` | Version minimale de l’application. Atelier écrit `1.2.8` pour une scène fixe et `1.2.9` dès qu’il y a une animation ou une liaison, et `1.3.1` dès qu’une source ajoutée dans cette version est utilisée. |
 | `id` | Identifiant du projet, 32 caractères hexadécimaux minuscules |
 | `name` | 1 à 100 caractères |
 | `author` | 1 à 100 caractères |
@@ -175,6 +175,7 @@ La conversion est linéaire. Une mesure hors de l’entrée reste à l’extrém
 | `power` | 0 à 100 % de l’intensité réglée | `Light` |
 | `color` | 0 à 100 %, de la couleur de l’objet à la seconde | Tous sauf `Image` |
 | `value` | −1000000 à 1000000 | `Counter`, `Bar`, `Gauge`, `Chart` |
+| `text` | 0 à 100, sans effet | `Text` |
 
 Les plages d’entrée ci-dessous sont celles proposées par le Studio.
 
@@ -188,9 +189,9 @@ Les plages d’entrée ci-dessous sont celles proposées par le Studio.
 | `battery.charge` | % | 0 à 100 |
 | `battery.time` | heures, absente pendant la charge | 0 à 10 |
 | `battery.charging` | booléen | 0 à 1 |
-| `gpu.load` | % (amdgpu) | 0 à 100 |
-| `gpu.temp` | °C (amdgpu) | 30 à 95 |
-| `gpu.memory` | % (amdgpu) | 0 à 100 |
+| `gpu.load` | % (AMD, NVIDIA) | 0 à 100 |
+| `gpu.temp` | °C | 30 à 95 |
+| `gpu.memory` | % (AMD, NVIDIA) | 0 à 100 |
 | `disk.used` | % | 0 à 100 |
 | `disk.free` | Gio | 0 à 500 |
 | `net.down` | Kio/s | 0 à 2048 |
@@ -200,7 +201,43 @@ Les plages d’entrée ci-dessous sont celles proposées par le Studio.
 | `time.minute` | minutes | 0 à 60 |
 | `time.second` | secondes | 0 à 60 |
 | `time.day` | jour du mois | 1 à 31 |
-| `uptime` | heures | 0 à 24 |
+| `uptime` | heures | 0 à 720 |
+| `cpu.average` | programmes actifs ou en attente | 0 à 8 |
+| `cpu.pressure` | % du temps, sur dix secondes | 0 à 100 |
+| `memory.cache` | Gio | 0 à 16 |
+| `memory.swap` | % | 0 à 100 |
+| `memory.pressure` | % du temps, sur dix secondes | 0 à 100 |
+| `battery.power` | W | 0 à 60 |
+| `gpu.active` | % (Intel) | 0 à 100 |
+| `gpu.freq` | MHz | 0 à 2500 |
+| `gpu.power` | W | 0 à 200 |
+| `disk.read` | Mio/s | 0 à 200 |
+| `disk.write` | Mio/s | 0 à 200 |
+| `disk.busy` | % | 0 à 100 |
+| `disk.pressure` | % du temps, sur dix secondes | 0 à 100 |
+| `net.received` | Gio | 0 à 50 |
+| `net.sent` | Gio | 0 à 50 |
+| `sensor.temp` | °C | 20 à 100 |
+| `sensor.fan` | tours par minute | 0 à 5000 |
+| `sensor.volt` | V | 0 à 20 |
+| `process.count` | processus | 0 à 500 |
+| `system.failed` | services | 0 à 5 |
+
+Depuis la 1.3.1, une source peut suivre un élément de l’ordinateur. Son nom s’ajoute après deux-points, en 120 caractères imprimables au maximum.
+
+| Sources | Élément | Exemple |
+|---|---|---|
+| `cpu.load`, `cpu.freq` | Numéro du processeur logique | `cpu.load:3` |
+| `disk.used`, `disk.free` | Dossier d’un disque local monté | `disk.used:/home` |
+| `disk.read`, `disk.write`, `disk.busy` | Disque physique | `disk.read:nvme0n1` |
+| `net.down`, `net.up`, `net.received`, `net.sent`, `net.address` | Interface réseau | `net.down:eth0` |
+| `gpu.load`, `gpu.active`, `gpu.temp`, `gpu.memory`, `gpu.freq`, `gpu.power` | Carte, par le nom de son pilote | `gpu.load:amdgpu` |
+| `sensor.temp`, `sensor.fan`, `sensor.volt` | Pilote et nom de la sonde | `sensor.temp:nvme/Composite` |
+| `process.cpu`, `process.memory` | Rang, de `1` à `5` | `process.cpu:2` |
+
+Un lecteur cherche l’élément dans la liste de l’ordinateur et ne s’en sert jamais comme chemin de fichier. Un élément absent rend la mesure indisponible.
+
+Six sources donnent un texte : `process.cpu`, `process.memory`, `net.address`, `system.host`, `system.name` et `system.kernel`. Elles vont uniquement avec la propriété `text`, sans repli. Le projet contient le nom de la source, jamais la valeur lue.
 
 ## Exemple
 

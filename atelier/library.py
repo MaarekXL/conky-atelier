@@ -285,7 +285,7 @@ def start_part(uid, theme, index):
     args_env = [f"--setenv={key}={os.environ[key]}" for key in ("DISPLAY", "XAUTHORITY", "XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE") if key in os.environ]
     if theme.get("design"):
         args_env.extend(f"--setenv={key}={value}" for key, value in studio.environment(theme).items())
-    elif theme.get("bundled"):
+    elif theme.get("bundled") or theme.get("scene"):
         args_env.append("--setenv=CONKY_ATELIER_LANGUAGE=" + language.current)
     try:
         run("systemd-run", "--user", "--collect", "--quiet", "--expand-environment=no", "--property=ExitType=cgroup",

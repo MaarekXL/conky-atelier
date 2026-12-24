@@ -9,6 +9,7 @@ import zipfile
 import zlib
 from pathlib import Path
 
+import metrics
 import model_import
 import motion
 import portable
@@ -319,6 +320,13 @@ def summary(path):
     return info["id"], info["name"], preview
 
 
+def minimum(scene):
+    """Oldest Atelier that reads this scene."""
+    if any(link["source"] not in metrics.FIRST for link in scene["bindings"]):
+        return "1.3.1"
+    return "1.2.9" if any(scene[key] for key in MOTION) else "1.2.8"
+
+
 def write(path, scene, assets, project, overwrite=False):
     names = assets.verify(scene)
     project.validate()
@@ -337,7 +345,7 @@ def write(path, scene, assets, project, overwrite=False):
             id=project.uid,
             formatVersion=2,
             # Still scenes stay readable by the first Studio.
-            minAtelier="1.2.9" if any(scene[key] for key in MOTION) else "1.2.8",
+            minAtelier=minimum(scene),
             resolution=project.resolution,
             parameters={},
             license="LICENSE",

@@ -298,7 +298,8 @@ Rectangle {
                 fontSizeMode: Text.Fit
                 minimumPixelSize: 1
                 text: tag.kind==="Clock" ? root.stamp : tag.kind==="Date" ? root.dateText :
-                      (tag.kind==="Counter" || tag.kind==="Gauge") ? (tag.missing ? "—" : tag.amount + (tag.obj.text||"")) : (tag.obj.text||"")
+                      (tag.kind==="Counter" || tag.kind==="Gauge") ? (tag.missing ? "—" : tag.amount + (tag.obj.text||"")) :
+                      tag.missing ? "—" : (tag.columns || tag.obj.text || "")
             }
             Rectangle {
                 visible: tag.kind==="Bar"

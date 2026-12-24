@@ -60,7 +60,7 @@ Une liaison convertit une plage d’entrée en plage de sortie de façon linéai
 
 Les propriétés pilotables sont la vitesse de rotation, l’angle, le décalage, la taille, l’opacité, l’émission, l’intensité d’une lumière, la couleur et la valeur d’un widget. Pour des seuils de couleur, réglez l’entrée minimale et maximale. L’objet garde sa couleur en dessous du premier seuil et prend la seconde couleur au-dessus du second. Un graphique relié à une valeur affiche les 24 dernières secondes. Les jauges et les barres se remplissent de 0 à 100. Adaptez la sortie pour une mesure qui dépasse cette plage.
 
-**Indisponible** s’affiche quand un capteur manque. Un compteur ou une jauge montre alors un tiret et les autres propriétés gardent leur valeur d’édition. Cochez **Valeur de repli si indisponible** pour choisir une autre valeur. L’autonomie est indisponible pendant la charge. Les GPU Intel et NVIDIA ne sont pas pris en charge.
+**Indisponible** s’affiche quand un capteur manque. Un compteur ou une jauge montre alors un tiret et les autres propriétés gardent leur valeur d’édition. Cochez **Valeur de repli si indisponible** pour choisir une autre valeur. L’autonomie est indisponible pendant la charge. Dans la 1.2.9, les GPU Intel et NVIDIA ne sont pas pris en charge. La 1.3.1 [ajoute d’autres mesures](guide.fr.md#relier-la-scène-à-lordinateur--13).
 
 ## Format
 

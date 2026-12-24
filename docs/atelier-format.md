@@ -31,7 +31,7 @@ JSON files use UTF-8 and unique keys. Every field described here is required and
 | Key | Rule |
 |---|---|
 | `formatVersion` | Integer `2` |
-| `minAtelier` | Minimum application version. Atelier writes `1.2.8` for a still scene and `1.2.9` once there is an animation or link. |
+| `minAtelier` | Minimum application version. Atelier writes `1.2.8` for a still scene and `1.2.9` once there is an animation or link, and `1.3.1` once a source added in that version is used. |
 | `id` | Project identifier, 32 lowercase hexadecimal characters |
 | `name` | 1 to 100 characters |
 | `author` | 1 to 100 characters |
@@ -176,6 +176,7 @@ The conversion is linear. A reading outside the input range stays at the nearest
 | `power` | 0 to 100% of the chosen intensity | `Light` |
 | `color` | 0 to 100%, from the object’s color to the second one | All except `Image` |
 | `value` | −1000000 to 1000000 | `Counter`, `Bar`, `Gauge`, `Chart` |
+| `text` | 0 to 100, unused | `Text` |
 
 The input ranges below are the ones Studio suggests.
 
@@ -189,9 +190,9 @@ The input ranges below are the ones Studio suggests.
 | `battery.charge` | % | 0 to 100 |
 | `battery.time` | hours, missing while charging | 0 to 10 |
 | `battery.charging` | boolean | 0 to 1 |
-| `gpu.load` | % (amdgpu) | 0 to 100 |
-| `gpu.temp` | °C (amdgpu) | 30 to 95 |
-| `gpu.memory` | % (amdgpu) | 0 to 100 |
+| `gpu.load` | % (AMD, NVIDIA) | 0 to 100 |
+| `gpu.temp` | °C | 30 to 95 |
+| `gpu.memory` | % (AMD, NVIDIA) | 0 to 100 |
 | `disk.used` | % | 0 to 100 |
 | `disk.free` | GiB | 0 to 500 |
 | `net.down` | KiB/s | 0 to 2048 |
@@ -201,7 +202,43 @@ The input ranges below are the ones Studio suggests.
 | `time.minute` | minutes | 0 to 60 |
 | `time.second` | seconds | 0 to 60 |
 | `time.day` | day of the month | 1 to 31 |
-| `uptime` | hours | 0 to 24 |
+| `uptime` | hours | 0 to 720 |
+| `cpu.average` | programs running or waiting | 0 to 8 |
+| `cpu.pressure` | % of the time, over ten seconds | 0 to 100 |
+| `memory.cache` | GiB | 0 to 16 |
+| `memory.swap` | % | 0 to 100 |
+| `memory.pressure` | % of the time, over ten seconds | 0 to 100 |
+| `battery.power` | W | 0 to 60 |
+| `gpu.active` | % (Intel) | 0 to 100 |
+| `gpu.freq` | MHz | 0 to 2500 |
+| `gpu.power` | W | 0 to 200 |
+| `disk.read` | MiB/s | 0 to 200 |
+| `disk.write` | MiB/s | 0 to 200 |
+| `disk.busy` | % | 0 to 100 |
+| `disk.pressure` | % of the time, over ten seconds | 0 to 100 |
+| `net.received` | GiB | 0 to 50 |
+| `net.sent` | GiB | 0 to 50 |
+| `sensor.temp` | °C | 20 to 100 |
+| `sensor.fan` | revolutions per minute | 0 to 5000 |
+| `sensor.volt` | V | 0 to 20 |
+| `process.count` | processes | 0 to 500 |
+| `system.failed` | services | 0 to 5 |
+
+Since 1.3.1, a source can follow one element of the computer. Its name comes after a colon, with at most 120 printable characters.
+
+| Sources | Element | Example |
+|---|---|---|
+| `cpu.load`, `cpu.freq` | Number of the logical processor | `cpu.load:3` |
+| `disk.used`, `disk.free` | Folder of a mounted local disk | `disk.used:/home` |
+| `disk.read`, `disk.write`, `disk.busy` | Physical disk | `disk.read:nvme0n1` |
+| `net.down`, `net.up`, `net.received`, `net.sent`, `net.address` | Network interface | `net.down:eth0` |
+| `gpu.load`, `gpu.active`, `gpu.temp`, `gpu.memory`, `gpu.freq`, `gpu.power` | Card, by the name of its driver | `gpu.load:amdgpu` |
+| `sensor.temp`, `sensor.fan`, `sensor.volt` | Driver and name of the sensor | `sensor.temp:nvme/Composite` |
+| `process.cpu`, `process.memory` | Rank, from `1` to `5` | `process.cpu:2` |
+
+A reader looks the element up in the list of the computer and never uses it as a file path. A missing element makes the reading unavailable.
+
+Six sources give a text: `process.cpu`, `process.memory`, `net.address`, `system.host`, `system.name` and `system.kernel`. They only go with the `text` property, without a fallback. The project holds the name of the source, never the value.
 
 ## Example
 

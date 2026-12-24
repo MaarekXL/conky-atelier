@@ -1,0 +1,81 @@
+# Conky Atelier 1.4 · Galerie, studio rapide et mesures complètes
+
+**Statut** — Étape 1 prête dans la 1.3.1, publication à faire. Cocher uniquement les tâches dont le résultat a été vérifié.
+
+## Objectif
+
+Un nouvel utilisateur choisit un beau tableau de bord, l’adapte et l’affiche en moins de deux minutes, sans lire de guide. Un utilisateur avancé y affiche n’importe quelle mesure de son système.
+
+## Point de départ · 1.3.0
+
+| Domaine | Aujourd’hui | Manque |
+|---|---|---|
+| Modèles | Six thèmes, dont cinq classiques et Reactor 3D, une planète de démonstration et un exemple modifiable | Une galerie de modèles modifiables |
+| Mesures | 21, pour l’ordinateur entier | Détail par cœur, disque, interface, processus et capteur |
+| Studio | Objets ajoutés et reliés un par un | Blocs déjà reliés, assistant, édition 2D |
+| Bureaux | Debian 13 avec X11 | Wayland et autres distributions |
+
+## Étape 1 · Toutes les mesures
+
+Cette étape passe en premier : les modèles de la galerie en dépendent.
+
+- [x] Choisir l’élément mesuré : cœur, disque, point de montage, interface réseau, ventilateur ou sonde.
+- [x] Processeur : charge et fréquence par processeur, charge moyenne, temps d’attente. Le noyau réserve la puissance à l’administrateur.
+- [x] Mémoire : swap, cache, pression mémoire.
+- [x] Disques : lecture, écriture, activité, espace par point de montage. La température est dans les sondes, quand le disque la fournit.
+- [x] Réseau : total échangé, adresse locale, débit par interface.
+- [x] Capteurs : toutes les températures, tous les ventilateurs et toutes les tensions de `/sys/class/hwmon`.
+- [ ] Vérifier un ventilateur sur un ordinateur qui en déclare un.
+- [x] Cartes graphiques : fréquence et temps d’éveil Intel, plus de mesures AMD, lecture par la bibliothèque NVIDIA.
+- [ ] Vérifier AMD et NVIDIA sur de vraies cartes.
+- [x] Système : programmes les plus actifs, nombre de processus, services en échec, nom et version.
+- [ ] Mises à jour disponibles.
+- [x] Afficher la valeur en direct dans une liste avec recherche, et signaler les capteurs absents de cet ordinateur.
+- [x] Vérifier qu’une mesure non utilisée ne coûte rien.
+
+## Étape 2 · Studio facile et rapide
+
+- [ ] Blocs prêts à poser, déjà reliés et stylés : processeur, mémoire, disque, réseau, batterie, horloge, processus.
+- [ ] Glisser une mesure sur la scène pour créer le widget qui convient.
+- [ ] Changer toutes les couleurs et la police de la scène en un clic, avec des palettes.
+- [ ] Mode 2D : vue de face, grille, alignement automatique, sans profondeur à gérer.
+- [ ] Assistant : modèle, couleurs, mesures, puis **Activer**.
+- [ ] Adapter la taille de la scène à l’écran.
+- [ ] Mesurer le parcours : du premier lancement au bureau personnalisé en moins de deux minutes.
+
+## Étape 3 · Galerie de douze modèles
+
+Chaque modèle est une scène `.atelier` modifiable, créée pour Atelier, avec sa miniature et une licence claire.
+
+| 2D | Idée | 3D | Idée |
+|---|---|---|---|
+| Minimal | Heure, date et trois valeurs | Réacteur | Cœur lumineux et anneaux du processeur |
+| Aiguilles | Compteurs de voiture | Système solaire | Une planète par mesure |
+| Terminal | Texte vert et barres | Ville | Un immeuble par cœur |
+| Colonne | Barre latérale complète | Turbine | Ventilateurs réels du PC |
+| Flux | Graphiques réseau et disque | Cristal | Mémoire et pression |
+| Verre | Cartes translucides | Horloge mécanique | Engrenages et heure |
+
+- [ ] Réaliser les douze modèles.
+- [ ] Ouvrir une galerie avec aperçu animé, recherche et bouton **Activer**.
+- [ ] Tester chaque modèle en trois tailles d’écran, sans batterie, sans carte graphique mesurable et hors réseau.
+- [ ] Mesurer le coût de chaque modèle et l’afficher dans la galerie.
+
+## Étape 4 · Atteindre le public
+
+- [ ] Rendre le dépôt public, avec des captures et une courte vidéo. Décision du propriétaire.
+- [ ] Étudier Wayland avec un prototype : KDE et les bureaux compatibles `layer-shell`, puis GNOME, qui demande une autre solution.
+- [ ] Vérifier Debian, Ubuntu et Linux Mint, puis choisir un format pour les autres distributions.
+- [ ] Accepter les modèles de la communauté, avec contrôle du fichier et licence obligatoire.
+
+## Versions proposées
+
+| Version | Contenu |
+|---|---|
+| 1.3.1 | Étape 1, mesures complètes |
+| 1.3.2 | Étape 2, studio rapide |
+| 1.3.3 | Étape 3, les six premiers modèles |
+| **1.4.0** | Douze modèles, galerie et assistant |
+| 1.5.0 | Wayland et modèles de la communauté |
+
+Les images clés et les effets holographiques, prévus pour la 1.3.1 et la 1.3.2 dans le [plan 1.3](plan-1.3.md), passent après la 1.4.0. Ils apportent moins à un nouvel utilisateur.

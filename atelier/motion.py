@@ -4,7 +4,7 @@ import math
 import re
 import uuid
 
-from metrics import METRICS
+import metrics
 from portable import check, valid_id
 
 SHAPES = ("Cube", "Sphere", "Cylinder", "Ring", "Cone", "Plane", "Model")
@@ -50,6 +50,7 @@ PROPERTIES = {
     "power": ((0, 100), (0, 100)),
     "color": ((0, 100), (0, 100)),
     "value": ((-1_000_000, 1_000_000), (0, 100)),
+    "text": ((0, 100), (0, 100)),
 }
 
 
@@ -72,11 +73,18 @@ def properties_for(kind):
         names = ["spin z", "turn z", "scale", "opacity"] + names  # drawn facing the screen
         if kind in ("Counter", "Bar", "Gauge", "Chart"):
             names.insert(0, "value")
+        if kind == "Text":
+            return names + ["color", "text"]
     else:
         names = [m + " " + a for m in ("spin", "turn") for a in "zxy"] + ["scale", "opacity"] + names
         if kind in SHAPES:
             names.append("emission")
     return names if kind == "Image" else names + ["color"]
+
+
+def choices(kind, source):
+    """A text reading only fills a Text object. A number drives everything else."""
+    return [name for name in properties_for(kind) if (name == "text") == metrics.is_text(source)]
 
 
 def animation(kind, target):
@@ -86,11 +94,14 @@ def animation(kind, target):
 
 
 def binding(source, target, prop):
-    _, _, low, high = METRICS[source]
+    if metrics.is_text(source):
+        low, high = 0, 1
+    else:
+        low, high = metrics.METRICS[metrics.split(source)[0]][2:]
     out = (low, high) if prop == "value" else PROPERTIES[prop][1]
     return dict(id=uuid.uuid4().hex, target=target, source=source, property=prop,
                 in_low=low, in_high=high, out_low=out[0], out_high=out[1],
-                smooth=0 if source.startswith("time.") else 0.8, fallback=None, color="#ff6d5a")
+                smooth=0 if source.startswith("time.") or prop == "text" else 0.8, fallback=None, color="#ff6d5a")
 
 
 def within(value, low, high):
@@ -123,8 +134,8 @@ def validate(animations, bindings, objects):
             within(entry[key], *levels(entry["kind"]))
         check(type(entry["repeat"]) is int and 0 <= entry["repeat"] <= 1000)
     for entry in bindings:
-        check(entry.keys() == links and entry["source"] in METRICS)
-        check(entry["property"] in properties_for(kinds[entry["target"]]))
+        check(entry.keys() == links and metrics.valid(entry["source"]))
+        check(entry["property"] in choices(kinds[entry["target"]], entry["source"]))
         for key in ("in_low", "in_high"):
             within(entry[key], -1_000_000, 1_000_000)
         check(entry["in_low"] < entry["in_high"])
@@ -133,6 +144,7 @@ def validate(animations, bindings, objects):
             within(entry[key], *limits)
         within(entry["smooth"], 0, 10)
         if entry["fallback"] is not None:
+            check(entry["property"] != "text")
             within(entry["fallback"], *limits)
 
 
@@ -228,6 +240,9 @@ class Motion:
 
     def drive(self, link, obj, frame, reading, dt):
         uid, prop = link["id"], link["property"]
+        if prop == "text":
+            frame.update({"missing": True} if reading is None else {"text": reading})
+            return
         value = output(link, reading)
         if value is None:
             self.current.pop(uid, None)

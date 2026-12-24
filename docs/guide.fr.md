@@ -1,6 +1,6 @@
 # Guide de Conky Atelier
 
-Ce guide décrit la version 1.3.0. Les fonctions marquées **1.3** manquent dans la 1.2.8 et les versions plus anciennes. [English](guide.md)
+Ce guide décrit la version 1.3.1. Les fonctions marquées **1.3** manquent dans la 1.2.8 et les versions plus anciennes. [English](guide.md)
 
 - [Choisir et régler un thème](#choisir-et-régler-un-thème)
 - [Créer une scène dans le Studio 3D](#créer-une-scène-dans-le-studio-3d)
@@ -84,18 +84,23 @@ Sélectionnez un objet, puis **+ Animation**.
 
 ## Relier la scène à l’ordinateur · 1.3
 
-Sélectionnez un objet, choisissez **+ Liaison système**, puis une mesure.
+Sélectionnez un objet, choisissez **+ Liaison système**, puis une mesure. La liste affiche les valeurs de votre ordinateur en direct. Tapez un mot, comme « disque », pour la réduire.
 
 | Domaine | Mesures |
 |---|---|
-| Processeur | Charge, température, fréquence |
-| Mémoire et disque système | Part utilisée, espace disponible |
-| Batterie | Charge, autonomie, en charge ou non |
-| Carte graphique | Charge, température, mémoire. AMD uniquement |
-| Réseau | Réception, envoi, signal Wi-Fi |
+| Processeur | Charge et fréquence, au total ou par processeur, température, charge moyenne |
+| Mémoire | Part utilisée, espace disponible, cache, mémoire d’échange |
+| Disques | Espace par dossier monté, lecture, écriture et activité par disque |
+| Réseau | Réception et envoi par interface, total depuis le démarrage, signal Wi-Fi, adresse locale |
+| Carte graphique | Charge, température, mémoire, fréquence et puissance, selon le pilote |
+| Batterie | Charge, autonomie, puissance, en charge ou non |
+| Sondes | Chaque température, ventilateur et tension que Linux déclare |
+| Programmes et système | Programmes les plus actifs ou les plus gros en mémoire, services en échec, versions |
 | Temps | Heure, minute, seconde, jour du mois, durée de fonctionnement |
 
-Une mesure peut piloter la rotation, l’angle, la position, la taille, l’opacité, l’émission, l’intensité, la couleur ou la valeur affichée.
+Une ligne qui s’ouvre contient les éléments de votre ordinateur, comme un disque ou une sonde. La ligne elle-même suit tout l’ordinateur ou choisit pour vous : la sonde la plus chaude, le ventilateur le plus rapide, l’interface connectée à Internet.
+
+Une mesure peut piloter la rotation, l’angle, la position, la taille, l’opacité, l’émission, l’intensité, la couleur ou la valeur affichée. Un objet **Texte** peut aussi afficher un nom de programme, l’adresse locale ou la version du système.
 
 - **Entrée min.** et **Entrée max.** délimitent la mesure. **Sortie min.** et **Sortie max.** donnent le résultat à ces deux extrémités. Inversez les sorties pour inverser l’effet.
 - Avec la propriété **Couleur**, l’objet garde sa couleur sous l’entrée minimale et prend la **2e couleur** à partir de l’entrée maximale.
@@ -133,7 +138,9 @@ Pour partager, choisissez **Exporter en .atelier**. Indiquez l’auteur, la vers
 
 Sur l’autre ordinateur, ouvrez le fichier par double-clic, par glisser-déposer ou avec **Importer → Projet Atelier…**. Une scène s’ouvre dans le Studio, prête à modifier ou à activer. Elle utilise les mesures de ce nouvel ordinateur.
 
-Un projet animé ou relié au système demande la 1.2.9 ou une version plus récente. Une scène fixe s’ouvre dès la 1.2.8.
+Un projet animé ou relié au système demande la 1.2.9 ou une version plus récente. Une scène fixe s’ouvre dès la 1.2.8. Les mesures ajoutées dans la 1.3.1 demandent cette version.
+
+Le projet partagé contient le nom des mesures et des éléments choisis, comme un disque ou un dossier, mais pas leurs valeurs. Sur un autre ordinateur, un élément absent est **Indisponible** : choisissez-en un autre.
 
 ### Modèles 3D
 
@@ -158,7 +165,7 @@ Les modèles doivent être au format glTF 2.0, avec des triangles et des texture
 | Extensions obligatoires incompatibles | Exportez de nouveau le modèle, sans compression ni extension propre au logiciel. |
 | Certains effets peuvent différer | Le modèle utilise des effets glTF ignorés par Atelier. Il reste utilisable. |
 | Les animations d’un modèle ne bougent pas dans le Studio | C’est normal. Ajoutez une animation du Studio à la place. |
-| **Indisponible** sur une mesure | Votre ordinateur ne la fournit pas. Choisissez une valeur de repli ou une autre mesure. |
+| **Indisponible** sur une mesure | Votre ordinateur ne la fournit pas, ou son pilote la réserve à l’administrateur. Choisissez une valeur de repli ou une autre mesure. |
 | Le thème 3D n’a pas pu démarrer | Le détail suit le message. Essayez une qualité plus légère et vérifiez votre pilote graphique. |
 | La scène ralentit | Baissez la qualité, puis retirez des ombres, des particules, des lumières ou des modèles détaillés. |
 | Une scène n’apparaît pas après une mise à jour | Quittez le gestionnaire depuis son icône du panneau, puis relancez-le. |
