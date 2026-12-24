@@ -70,7 +70,11 @@ Chaque modèle est une scène modifiable, créée pour Atelier, avec sa miniatur
 - [x] Prendre en charge Wayland dans l’application pour les bureaux `layer-shell`, à titre expérimental.
 - [ ] Vérifier Wayland sur un vrai bureau KDE et sur GNOME.
 - [x] Vérifier Debian, Ubuntu et Linux Mint, puis choisir un format pour les autres distributions. Résultats dans [Compatibilité](compatibilite.md).
-- [ ] Construire le Flatpak.
+- [x] Construire un Flatpak d’essai et vérifier les mesures et les thèmes. Résultats dans [Compatibilité](compatibilite.md#flatpak).
+- [x] Rétablir le thème à l’ouverture de session depuis le Flatpak, essayé avec une session simulée.
+- [ ] Confirmer ce retour après une vraie reconnexion, sur Cinnamon, GNOME et KDE.
+- [x] Essayer le Flatpak sur Ubuntu 24.04 et Linux Mint 22, avec les fichiers ouverts par le portail, dans des conteneurs.
+- [ ] Publier le Flatpak.
 - [x] Accepter les modèles de la communauté, avec contrôle du fichier et licence obligatoire.
 - [ ] Ouvrir un catalogue en ligne de ces modèles. Demande un dépôt public.
 
@@ -82,5 +86,6 @@ Chaque modèle est une scène modifiable, créée pour Atelier, avec sa miniatur
 | 1.3.2 | Étape 2, studio rapide |
 | **1.4.0** | Étape 3, douze modèles et galerie. La 1.3.3 prévue avec six modèles n’est pas nécessaire. |
 | **1.5.0** | Étape 4, modèles de la communauté et Wayland `layer-shell` |
+| **1.5.1** | Étape 4, Flatpak d’essai. Paquet Debian sans nouveauté visible, non publié |
 
 Les images clés et les effets holographiques, prévus pour la 1.3.1 et la 1.3.2 dans le [plan 1.3](plan-1.3.md), passent après la 1.4.0. Ils apportent moins à un nouvel utilisateur.

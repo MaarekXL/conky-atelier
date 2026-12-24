@@ -11,8 +11,10 @@ import time
 from pathlib import Path
 
 import nvidia
+import sandbox
 from language import decimal, tr
 
+HOST_SYSTEM = "run/host/os-release"  # a file of the computer that Flatpak shows, on its system disk
 GIB = 1 << 30
 MIB = 1 << 20
 # Label, unit, default input range.
@@ -157,6 +159,8 @@ class Sampler:
 
     def __init__(self, root=Path("/"), clock=time.monotonic, now=time.localtime):
         self.root = Path(root)
+        # Flatpak shows the sensors of the computer, but not its programs or its folders.
+        self.boxed = sandbox.ACTIVE and self.root == Path("/")
         self.clock, self.now = clock, now
         self.ticks, self.rates, self.usage = {}, {}, None
         self.pass_ = None
@@ -332,6 +336,8 @@ class Sampler:
 
     def mounts(self):
         """Folders of the local disks. A network share could block the measurements."""
+        if self.boxed:
+            return {}
         found = {}
         for row in read(self.root / "proc/self/mounts").splitlines():
             device, folder, kind = row.split()[:3]
@@ -344,7 +350,7 @@ class Sampler:
 
     def mount(self, item):
         if not item:
-            return self.root
+            return self.root / HOST_SYSTEM if self.boxed else self.root
         if item not in self.once("mounts", self.mounts):
             raise KeyError(item)
         return self.root / item.lstrip("/")
@@ -590,6 +596,8 @@ class Sampler:
     # Programs. Processes with the same name count as one program.
 
     def pids(self):
+        if self.boxed:
+            return []  # only the programs of the application are visible
         return [name for name in os.listdir(self.root / "proc") if name.isdigit()]
 
     def process_count(self):
@@ -656,13 +664,13 @@ class Sampler:
         return clean(read(self.root / "proc/sys/kernel/osrelease"))
 
     def system_name(self):
-        for row in read(self.root / "etc/os-release").splitlines():
+        for row in read(self.root / (HOST_SYSTEM if self.boxed else "etc/os-release")).splitlines():
             if row.startswith("PRETTY_NAME="):
                 return clean(row.partition("=")[2].strip("\"'"))
         return None
 
     def system_failed(self):
-        return float(self.failed_units()) if self.root == Path("/") else None
+        return float(self.failed_units()) if self.root == Path("/") and not self.boxed else None
 
     @staticmethod
     def failed_units():

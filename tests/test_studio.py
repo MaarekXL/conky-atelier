@@ -13,6 +13,7 @@ from PyQt6.QtWidgets import QApplication, QDialogButtonBox, QMessageBox
 import app
 import language
 import library as lib
+import sandbox
 import studio
 from editor import Editor
 
@@ -86,7 +87,7 @@ class StudioTests(unittest.TestCase):
         self.assertEqual(work["profiles"]["Work"][self.uid]["placements"]["conky.conf"][2], 50)
 
     def test_no_official_parameters_for_imported_theme(self):
-        with patch.object(lib, "run") as run:
+        with patch.object(sandbox, "ACTIVE", False), patch.object(lib, "run") as run:
             lib.start_part("external", dict(configs=["x.conf"], placements={}), 0)
         self.assertFalse(any("CONKY_ATELIER_" in arg for arg in run.call_args.args))
 
@@ -175,7 +176,7 @@ class StudioTests(unittest.TestCase):
         editor.reject()
         self.assertEqual(self.theme["style"], studio.defaults("Canopée"))
 
-    @unittest.skipUnless(Path("/usr/bin/conky").exists(), "Conky not installed")
+    @unittest.skipUnless(Path(sandbox.CONKY).exists(), "Conky not installed")
     def test_real_cairo_previews(self):
         editor = Editor(self.theme, None)
         self.addCleanup(editor.reject)

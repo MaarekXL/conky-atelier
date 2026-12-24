@@ -16,6 +16,7 @@ from unittest.mock import patch
 
 import library
 import portable
+import sandbox
 import scene_store as store
 import studio
 import templates
@@ -100,7 +101,8 @@ class ChoiceTests(unittest.TestCase):
                 self.assertEqual(wayland.edges(*place, (200, 100)), wanted)
 
     def test_the_session_reaches_the_renderer(self):
-        with patch.dict(os.environ, {"WAYLAND_DISPLAY": "wayland-9"}), patch("library.run") as run:
+        with patch.dict(os.environ, {"WAYLAND_DISPLAY": "wayland-9"}), patch.object(sandbox, "ACTIVE", False), \
+                patch("library.run") as run:
             library.start_part("a" * 32, dict(scene="scene.atelier", configs=["scene.atelier"], placements={}, quality="Standard"), 0)
         self.assertIn("--setenv=WAYLAND_DISPLAY=wayland-9", run.call_args[0])
 

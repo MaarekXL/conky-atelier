@@ -9,6 +9,7 @@ from PyQt6.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QDialog, QDialo
                              QSpinBox, QVBoxLayout, QWidget)
 
 import performance
+import sandbox
 import studio
 from language import decimal, tr
 
@@ -59,7 +60,7 @@ class Preview(QWidget):
         if "CONKY_ATELIER_REACTOR" in self.running:
             self.process.start("/usr/bin/python3", [str(studio.RENDERER)])
         else:
-            self.process.start("/usr/bin/conky", ["-c", str(studio.DASHBOARD / "conky.conf")])
+            self.process.start(sandbox.CONKY, ["-c", str(studio.DASHBOARD / "conky.conf")])
 
     def failed(self, error):
         if error == QProcess.ProcessError.FailedToStart:

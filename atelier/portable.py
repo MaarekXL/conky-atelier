@@ -1,4 +1,5 @@
 """Conky Atelier v1. One declarative scene, one self-contained GLB, no extracted paths."""
+from contextlib import contextmanager
 from dataclasses import dataclass, replace
 import hashlib
 import json
@@ -18,7 +19,7 @@ from PyQt6.QtGui import QImage
 from language import tr
 import model_import
 
-VERSION = "1.5.0"
+VERSION = "1.5.1"
 MODEL = "models/object.glb"
 LIMITS = {"theme.json": 16384, "scene.json": 16384, "animations.json": 4096,
           "bindings.json": 4096, "LICENSE": 65536, "preview.png": 2 << 20,
@@ -148,8 +149,7 @@ class Project:
         path = Path(path)
         check(path.suffix.lower() == ".atelier")
         files = self.members(glb)
-        with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
-            stage = Path(tmp) / "project.atelier"
+        with staged(path) as stage:
             with zipfile.ZipFile(stage, "x", zipfile.ZIP_STORED) as archive:
                 for key, data in files.items():
                     archive.writestr(key, data)
@@ -168,6 +168,16 @@ class Project:
         target = folder / (project.uid + ".atelier")
         project.write(target, glb, overwrite=action == "update")
         return project, target
+
+
+@contextmanager
+def staged(path):
+    """A hidden file next to its destination: the Flatpak file portal refuses a folder there."""
+    stage = path.with_name(f".{uuid.uuid4().hex}.tmp")
+    try:
+        yield stage
+    finally:
+        stage.unlink(missing_ok=True)
 
 
 def check_entries(archive, limits=LIMITS):
