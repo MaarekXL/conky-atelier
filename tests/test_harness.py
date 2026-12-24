@@ -81,6 +81,13 @@ class HarnessTests(unittest.TestCase):
             with self.assertRaises(subprocess.TimeoutExpired):
                 harness.execute(["/bin/sleep", "10"], {}, Path(folder) / "log", 0.1)
 
+    def test_shipped_fan_matches_its_generator(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(subprocess.check_output([str(ROOT / "harness"), "fixtures", "--out", folder],
+                                                text=True, timeout=10).strip())
+            self.assertEqual((root / "Turbine.glb").read_bytes(),
+                             (ROOT / "atelier/examples/Ventilateur.glb").read_bytes())
+
     def test_model_fixtures_embed_or_resolve_the_same_assets(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(subprocess.check_output([str(ROOT / "harness"), "fixtures", "--out", folder],

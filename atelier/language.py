@@ -45,6 +45,7 @@ FRENCH = {
     "Scene, layers, assets and camera settings.": "Scène, calques, ressources et réglages de la caméra.",
     "File": "Fichier", "Open…": "Ouvrir…", "Save": "Enregistrer", "Save as…": "Enregistrer sous…",
     "New scene": "Nouvelle scène", "My scene": "Ma scène", "Orbit example": "Exemple Orbite",
+    "Fan example": "Exemple Ventilateur", "Fan": "Ventilateur",
     "Undo": "Annuler", "Redo": "Rétablir", "Duplicate project…": "Dupliquer le projet…",
     "Desktop test": "Tester sur le bureau", "Close preview · Esc": "Fermer l’aperçu · Échap",
     "Add objects": "Ajouter un objet", "Sphere": "Sphère", "Cylinder": "Cylindre",

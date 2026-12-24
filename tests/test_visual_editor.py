@@ -210,6 +210,36 @@ class VisualEditorTests(unittest.TestCase):
         self.assertFalse(v.canvas.picture().isNull())
         self.assertFalse(self.errors)
 
+    def test_rings_stay_visible_after_one_is_removed(self):
+        v = self.editor
+
+        def drawn(count):
+            """Pixels inside the band, away from the handles of the centre."""
+            QTest.qWait(150)
+            frame = v.canvas.picture()
+            found = sum(
+                frame.pixelColor(x, y).green() > 120
+                for x in range(0, frame.width(), 4)
+                for y in range(0, frame.height(), 4)
+            )
+            self.assertEqual(found > 500, count > 0, found)
+
+        v.add("Ring", sx=2, sy=2)
+        drawn(1)
+        v.add("Ring", sx=1.5, sy=1.5)
+        v.action("delete")
+        drawn(1)
+        v.action("delete")
+        drawn(0)
+        v.history(False)
+        drawn(1)
+        v.saved = deepcopy(v.doc.data)
+        v.new(False)
+        drawn(0)
+        v.add("Ring", sx=2, sy=2)
+        drawn(1)
+        self.assertFalse(self.errors)
+
     def test_change_imported_material_and_restore(self):
         v = self.editor
         v.import_model(self.inputs / "Turbine.glb")

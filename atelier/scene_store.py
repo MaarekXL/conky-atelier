@@ -43,6 +43,7 @@ BASE["scene.json"] = 256 << 10
 BASE["animations.json"] = BASE["bindings.json"] = 64 << 10
 MOTION = ("animations", "bindings")
 ASSET = re.compile(r"assets/[a-f0-9]{64}\.(glb|png)")
+EXAMPLES = Path(__file__).with_name("examples")
 DEFAULT_CAMERA = {"yaw": 0, "pitch": 0, "zoom": 1, "panX": 0, "panY": 0}
 
 
@@ -130,6 +131,29 @@ def starter():
         item("Text", text="O R B I T   /   0 1", color="#87e9d8", y=88, z=0, sx=0.75, sy=0.75),
         item("Clock", y=-67, z=0, sx=1.28, sy=1.28),
         load,
+    ]
+    return scene
+
+
+def fan(assets):
+    """The fan of docs/tutoriel-ventilateur.md. It follows the processor load."""
+    scene = empty()
+    model = assets.import_model(EXAMPLES / "Ventilateur.glb", standalone=True)
+    blades = item("Model", name=tr("Fan"), model=model, sx=0.8, sy=0.8, sz=0.8)
+    load = item("Gauge", text="%", sx=0.6, sy=0.6, color="#ffc666")
+    halo = item("Ring", sx=1.45, sy=1.45, sz=0.3)
+    finish(halo, "Neon")
+    scene["animations"] = [motion.animation("Glow", halo["id"])]
+    scene["bindings"] = [
+        motion.binding("cpu.load", blades["id"], "spin z"),
+        motion.binding("cpu.load", load["id"], "value"),
+    ]
+    scene["objects"] = [
+        blades,
+        load,
+        halo,
+        item("Text", text=tr("Processor"), y=80),
+        item("Clock", y=-80),
     ]
     return scene
 
