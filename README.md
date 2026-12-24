@@ -4,10 +4,10 @@ Qt 6 theme manager and system dashboard for Conky on Debian 13 with X11. [Franç
 
 ## Install
 
-Download the [Debian package](packages/conky-atelier_1.3.2-1_all.deb) and run this command from the download directory.
+Download the [Debian package](packages/conky-atelier_1.4.0-1_all.deb) and run this command from the download directory.
 
 ```sh
-sudo apt install ./conky-atelier_1.3.2-1_all.deb
+sudo apt install ./conky-atelier_1.4.0-1_all.deb
 ```
 
 Open **Conky Atelier** from the applications menu. The manager also starts at sign-in and is available from the system tray. On first use, it adds six official themes to the library. Choose **Settings → Language** for English, French or the desktop language.
@@ -19,6 +19,10 @@ After upgrading, quit the manager from the system tray and reopen it. The upgrad
 Open **Studio 3D** to edit the sample planet or choose **File → New scene** to start from scratch. Add shapes, GLB or glTF models, lights and widgets. Place them with the mouse and change their materials. **Desktop test** opens a temporary preview. Press **Esc** to return to Studio.
 
 The [guide](docs/guide.md) covers Studio step by step, lists the shortcuts and helps with common problems.
+
+### New in 1.4
+
+- Start from one of twelve 2D and 3D models in the **Gallery…**, with a live preview. Each one adapts to your computer.
 
 ### New in 1.3
 

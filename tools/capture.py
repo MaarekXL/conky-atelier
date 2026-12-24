@@ -18,6 +18,7 @@ import studio
 import motion
 import scene_store
 from assistant import Assistant
+from gallery import Gallery
 from metric_picker import MetricPicker
 from model_viewer import Models
 from visual_editor import STYLE, Canvas, Studio
@@ -177,6 +178,16 @@ def capture_fan(editor, model, out, ready):
         QTest.qWait(1200)
         save(guide.grab(), out / f"Assistant {name}.png")
     guide.reject()
+    choice = Gallery(editor, Canvas())
+    choice.setStyleSheet(STYLE)
+    choice.show()
+    for row in range(choice.list.count()):
+        choice.list.setCurrentRow(row)
+        QTest.qWait(500)
+    choice.list.setCurrentRow(7)
+    QTest.qWait(1500)
+    save(choice.grab(), out / "Galerie.png")
+    choice.reject()
     editor.quality.setCurrentIndex(editor.quality.findData("Ultra"))
     QApplication.processEvents()
     editor.scroll.ensureWidgetVisible(editor.advice)

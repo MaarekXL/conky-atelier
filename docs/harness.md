@@ -59,9 +59,11 @@ Utiliser `./harness test -k test_portable` pour contrôler le [format .atelier v
 
 `tools/earlier_project.py` enregistre un modèle avec la 1.2.7 et une scène avec la 1.2.8. La version actuelle les ouvre sans différence. En sens inverse, la 1.2.8 ouvre une scène fixe récente et refuse une scène animée avec un message clair. La 1.3.1 ouvre les scènes habituelles et refuse un tableau de bord. Commande : `./harness test -k ProjectTests`.
 
+`tools/gallery_pictures.py` dessine les vignettes de la galerie dans les deux langues, avec les mêmes mesures d’exemple. Le relancer après un changement de modèle : `PYTHONPATH=atelier xvfb-run -a python3 tools/gallery_pictures.py`.
+
 `./harness test -k test_fan_travels` déroule `tools/transfer.py` dans deux dossiers personnels séparés. Seul le dossier d’échange est commun. Les étapes `create`, `receive` et `return` peuvent aussi être lancées sur des machines ou des conteneurs différents.
 
-`./packaging/check-deb.sh` construit le paquet deux fois, dans deux dossiers, avec un fuseau horaire et des droits par défaut différents, puis compare les octets. Après la comparaison du SHA-256 avec le paquet versionné, il installe la 1.2.5, puis la 1.2.8, la 1.3.0 et la 1.3.1, et met chacune à jour avec `apt`. Les versions obtenues sont écrites dans `upgrade.txt`.
+`./packaging/check-deb.sh` construit le paquet deux fois, dans deux dossiers, avec un fuseau horaire et des droits par défaut différents, puis compare les octets. Après la comparaison du SHA-256 avec le paquet versionné, il installe la 1.2.5, puis la 1.2.8, la 1.3.0, la 1.3.1 et la 1.3.2, et met chacune à jour avec `apt`. Les versions obtenues sont écrites dans `upgrade.txt`.
 
 ## Portée de l’isolation
 

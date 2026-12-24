@@ -137,7 +137,7 @@ An array of at most 64 entries. Identifiers are unique across `animations.json` 
 | `duration` | 0.1 to 600 seconds |
 | `repeat` | Integer from 0 to 1000. 0 repeats forever. |
 | `color` | Color `#rrggbb` |
-| `cx`, `cy`, `cz` | Orbit center relative to the object, −2000 to 2000 |
+| `cx`, `cy`, `cz` | Orbit center relative to the object, −2000 to 2000. When the object already stands on the circle, the orbit starts from there (1.4.0). Otherwise it starts on the first axis |
 
 | `kind` | Fields used | Objects |
 |---|---|---|

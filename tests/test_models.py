@@ -212,7 +212,7 @@ class ModelViewTests(unittest.TestCase):
         image = v.canvas.grabFramebuffer()
         pixels = [image.pixelColor(x, y) for x in range(0, image.width(), 4)
                   for y in range(0, image.height(), 4)]
-        self.assertGreater(sum(c.red() > 130 and c.blue() < 60 for c in pixels), 20)
+        self.assertGreater(sum(c.red() > max(130, c.blue() + 60) for c in pixels), 20)  # Qt 6.10 draws lighter
         self.assertGreater(sum(c.green() > 120 and c.red() < 40 for c in pixels), 60)
 
     def test_camera_and_reset(self):

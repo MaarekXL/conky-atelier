@@ -336,3 +336,12 @@ def fit(scene):
         shift(scene["objects"], -(left + right) / 2, -(bottom + top) / 2)
         scene["size"] = sized(right - left, top - bottom)
         scene["camera"].update(panX=0, panY=0)
+
+
+def fitted(scene, wide=False):
+    """The same scene once its window fits. wide keeps the width."""
+    width = scene["size"][0]
+    fit(scene)
+    if wide:
+        scene["size"][0] = width
+    return scene

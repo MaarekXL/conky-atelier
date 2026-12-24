@@ -40,7 +40,7 @@ QListWidget::item { padding: 8px; border-radius: 4px; }
 QListWidget::item:selected { background: #354e43; color: #e6f4d9; }
 QPushButton, QToolButton { background: #30413e; color: #f0f3ea; padding: 7px 11px; border: 1px solid #485b53; border-radius: 5px; }
 QPushButton:hover, QToolButton:hover { background: #40564d; }
-QPushButton:checked, QToolButton#import { background: #c1e797; color: #1b2b21; }
+QPushButton:checked, QPushButton#import, QToolButton#import { background: #c1e797; color: #1b2b21; }
 QPushButton:disabled, QToolButton:disabled { color: #899690; background: #293330; }
 QToolButton::menu-indicator { subcontrol-position: right center; }
 QMenu { background: #25322f; color: #edf2e8; padding: 4px; }
@@ -94,7 +94,7 @@ class Window(QMainWindow):
         self.setAcceptDrops(True)
         self.setWindowTitle("Conky Atelier")
         self.setWindowIcon(QIcon(ICON))
-        self.resize(1070, 650)
+        self.resize(1180, 690)
         outer = QWidget()
         self.setCentralWidget(outer)
         layout = QVBoxLayout(outer)
@@ -106,6 +106,9 @@ class Window(QMainWindow):
         header.addStretch()
         self.profile_menu = QMenu(self)
         self.profile_button = menu_button(tr("Profiles"), self.profile_menu)
+        gallery = button(tr("Gallery…"), lambda: self.models("--gallery"))
+        gallery.setObjectName("import")
+        header.addWidget(gallery)
         create = button(tr("New dashboard…"), lambda: self.models("--assistant"))
         header.addWidget(create)
         header.addWidget(button("Studio 3D", lambda: self.models("--studio")))
@@ -468,7 +471,7 @@ class Window(QMainWindow):
         return done
 
     def models(self, source=None):
-        editor = source in ("--studio", "--assistant")
+        editor = source in ("--studio", "--assistant", "--gallery")
         viewer = Path(__file__).resolve().with_name("visual_editor.py" if editor else "model_viewer.py")
         args = [str(viewer), language.current]
         if source and source != "--studio":

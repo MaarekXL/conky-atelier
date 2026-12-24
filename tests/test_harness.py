@@ -24,7 +24,7 @@ class HarnessTests(unittest.TestCase):
         self.assertEqual(harness.select(["atelier/Studio.qml"]),
                          ["test_dashboard.py", "test_performance.py", "test_visual_editor.py"])
         self.assertEqual(harness.select(["atelier/motion.py"]),
-                         ["test_dashboard.py", "test_desktop_scene.py", "test_language.py", "test_motion.py", "test_performance.py",
+                         ["test_dashboard.py", "test_desktop_scene.py", "test_gallery.py", "test_language.py", "test_motion.py", "test_performance.py",
                           "test_visual_editor.py"])
         self.assertEqual(harness.select(["docs/guide.md"]), ["test_language.py"])
         self.assertEqual(harness.select(["dashboard.lua"]), ["test_studio.py"])

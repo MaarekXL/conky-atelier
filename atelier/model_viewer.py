@@ -18,6 +18,8 @@ import language
 from language import decimal, tr
 import library
 import model_import
+import performance
+import performance
 import portable
 import scene_store
 from project_dialog import ProjectDialog
@@ -182,7 +184,7 @@ class Models(QDialog):
     def reset(self):
         self.deadline.stop()
         self.stack.setCurrentIndex(0)
-        self.canvas.setSource(QUrl())
+        performance.unload(self.canvas)
         self.scene = None
         if self.preview:
             self.preview.unlink(missing_ok=True)

@@ -18,6 +18,7 @@ import portable
 import scene_store as store
 import studio
 from desktop import ROOT, DesktopCase
+from PyQt6.QtGui import QImage
 
 sys.path.insert(0, str(ROOT / "tools"))
 from model_fixtures import fixtures
@@ -119,6 +120,24 @@ class ProjectTests(unittest.TestCase):
         result = run(self.work / "1.3.1/usr/share/conky-atelier", "earlier_project.py", "open", self.path)
         self.assertEqual(result.returncode, 1)
         self.assertIn("Unsupported .atelier version", result.stderr)
+
+    def test_1_3_2_opens_the_models_of_the_gallery(self):
+        import templates
+
+        from test_gallery import COMPUTERS
+
+        image = QImage(64, 48, QImage.Format.Format_RGB32)
+        image.fill(0)
+        meta = dict(name="Modèle", author="Atelier", version="1.0.0", category="3D", description="")
+        code = unpack("1.3.2", self.work)
+        for name in templates.TEMPLATES:
+            with self.subTest(name):
+                scene = templates.build(name, self.assets, COMPUTERS["complete"])
+                path = self.work / f"{name}.atelier"
+                store.write(path, scene, self.assets, portable.Project.create(meta, scene["camera"], templates.LICENSE, image))
+                result = run(code, "earlier_project.py", "open", path)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(json.loads(result.stdout), scene)
 
 
 class UpgradeTests(DesktopCase):

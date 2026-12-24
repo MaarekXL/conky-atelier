@@ -14,6 +14,7 @@ Commencer par `./harness` pour identifier la version, les changements, les véri
 | Projets portables | `atelier/portable.py`, `atelier/project_dialog.py`, `docs/format-atelier-v1.md`, `docs/format-atelier-v2.md` | `test_portable.py`, `test_transfer.py`, `./harness render` |
 | Studio 3D et projets v2 | `atelier/visual_editor.py`, `atelier/Studio.qml`, `atelier/scene_actions.py`, `atelier/scene_store.py`, `atelier/examples/`, `docs/studio-1.2.8.md`, `docs/tutoriel-ventilateur.md` | `test_visual_editor.py`, `./harness render` |
 | Tableaux de bord : assistant, blocs, palettes, vue 2D | `atelier/assistant.py`, `atelier/blocks.py`, `atelier/scene_actions.py`, `atelier/visual_editor.py` | `test_dashboard.py`, `test_language.py`, `./harness render` |
+| Galerie et modèles | `atelier/gallery.py`, `atelier/templates.py`, `atelier/forms.py`, `atelier/examples/gallery/` | `test_gallery.py`, `test_language.py`, `./harness render` |
 | Animations et données système | `atelier/motion.py`, `atelier/motion_panel.py`, `atelier/metrics.py`, `docs/animations-1.2.9.md` | `test_motion.py`, `test_visual_editor.py`, `./harness render` |
 | Scène du Studio sur le bureau | `atelier/scene_player.py`, `atelier/library.py`, `atelier/app.py` | `test_desktop_scene.py`, `test_regressions.py` |
 | Qualité, pause en plein écran, mesures | `atelier/performance.py`, `tools/benchmark.py`, `docs/performances-1.2.10.md` | `test_performance.py`, `./harness bench` |

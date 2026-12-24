@@ -17,7 +17,9 @@ import performance
 import portable
 import scene_store as store
 import studio
+import templates
 from assistant import Assistant, swatches
+from gallery import Gallery
 from language import tr
 from metric_picker import MetricPicker, dragged
 from motion import Motion
@@ -278,11 +280,18 @@ class Canvas(QQuickWidget):
             obj["kind"] == "Particles" and obj["visible"] for obj in self.scene["objects"]
         )
 
-    def continuous(self):
-        """A scene that only shows readings is drawn when they arrive, not between them."""
+    def lively(self):
+        """Whether something moves all the time."""
+        links = self.scene["bindings"]
+        charts = {obj["id"] for obj in self.scene["objects"] if obj["kind"] == "Chart"}
         return bool(self.scene["animations"]) or any(
             obj["kind"] == "Particles" and obj["visible"] for obj in self.scene["objects"]
-        ) or any(link["smooth"] or link["property"].startswith("spin") for link in self.scene["bindings"])
+        ) or any(link["property"].startswith("spin") for link in links) or (
+            any(link["smooth"] for link in links) and any(link["target"] in charts for link in links))
+
+    def continuous(self):
+        """A scene that only shows readings is drawn when they arrive, not between them."""
+        return self.lively() or any(link["smooth"] for link in self.scene["bindings"])
 
     def schedule(self):
         """Run timers only for a scene that needs them."""
@@ -291,6 +300,7 @@ class Canvas(QQuickWidget):
         if not moving:
             self.animation.stop()
         elif not self.animation.isActive() or self.animation.interval() != round(1000 / rate):
+            self.last = time.monotonic()
             self.animation.start(round(1000 / rate))
         links = self.scene["bindings"]
         self.readings = {link["id"]: self.values[link["source"]] for link in links if link["source"] in self.values}
@@ -341,6 +351,8 @@ class Canvas(QQuickWidget):
         if self.isVisible():
             self.panel.setProperty("drift", (self.panel.property("drift") + elapsed * DRIFT) % 360)
             self.advance(elapsed)
+            if not self.motion.moving and not self.lively():
+                self.animation.stop()  # everything has reached its reading, the next one starts it again
 
     def advance(self, elapsed):
         step = self.motion.step if self.quality.fps else self.motion.still
@@ -442,6 +454,7 @@ class Studio(QMainWindow):
         files = menu_button(
             "File",
             [
+                ("Gallery…", self.gallery),
                 ("New dashboard…", self.assistant),
                 ("New scene", lambda: self.new(False)),
                 ("Orbit example", lambda: self.new(True)),
@@ -793,6 +806,7 @@ class Studio(QMainWindow):
         self.exported = None
         self.path = path
         self.legacy_source = None
+        self.origin = None
         self.help.setText(self.instructions)
         self.source = path or Path(project.meta["name"] if project else tr("My scene"))
         self.doc.snapping = self.snap.isChecked()
@@ -822,15 +836,30 @@ class Studio(QMainWindow):
         if not self.confirm():
             return
         window = Assistant(self, Canvas())
+        if self.ask(window):
+            temp = tempfile.TemporaryDirectory()
+            self.receive(window, temp, store.Assets(temp.name), tr("My dashboard"))
+
+    def gallery(self):
+        """Start from a ready-made model."""
+        if not self.confirm():
+            return
+        window = Gallery(self, Canvas())
+        if self.ask(window):
+            self.receive(window, window.temp, window.assets, tr(window.name), templates.TEMPLATES[window.name])
+
+    @staticmethod
+    def ask(window):
         window.setStyleSheet(STYLE)
         done = window.exec()
-        scene, activate = window.scene, window.activate
         window.deleteLater()
-        if not done:
-            return
-        temp = tempfile.TemporaryDirectory()
-        self.switch(scene, temp, store.Assets(temp.name))
-        self.source = Path(tr("My dashboard"))
+        return done
+
+    def receive(self, window, temp, assets, name, origin=None):
+        activate = window.activate
+        self.switch(window.scene, temp, assets)
+        self.origin = origin
+        self.source = Path(name)
         self.saved = store.empty()  # a new dashboard is not saved yet
         self.doc.select([])
         self.refresh()
@@ -1241,12 +1270,13 @@ class Studio(QMainWindow):
                 "name": name,
                 "author": tr("Local"),
                 "version": "1.0.0",
-                "category": "3D",
-                "description": "",
+                "category": self.origin.kind if self.origin else "3D",
+                "description": tr(self.origin.about) if self.origin else "",
             }
         )
         license = (
-            self.project.license if self.project else tr("Private project. Check rights before sharing.")
+            self.project.license if self.project else tr(templates.LICENSE) if self.origin
+            else tr("Private project. Check rights before sharing.")
         )
         if copy:
             meta["name"] = name
@@ -1349,7 +1379,7 @@ class Studio(QMainWindow):
         if self.measures:
             self.measures.reject()
         self.canvas.shutdown()
-        self.canvas.setSource(QUrl())
+        performance.unload(self.canvas)
         self.temp.cleanup()
         event.accept()
 
@@ -1367,11 +1397,11 @@ def main():
     ):
         qt.installTranslator(translator)
     path = sys.argv[2] if len(sys.argv) > 2 else None
-    guided = path == "--assistant"
+    guided = {"--assistant": "assistant", "--gallery": "gallery"}.get(path)
     view = Studio(None if guided else path, demo=not guided)
     view.show()
     if guided:
-        QTimer.singleShot(0, view.assistant)
+        QTimer.singleShot(0, getattr(view, guided))
     return qt.exec()
 
 

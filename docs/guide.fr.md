@@ -1,8 +1,9 @@
 # Guide de Conky Atelier
 
-Ce guide décrit la version 1.3.2. Les fonctions marquées **1.3** manquent dans la 1.2.8 et les versions plus anciennes. [English](guide.md)
+Ce guide décrit la version 1.4.0. Les fonctions marquées **1.3** manquent dans la 1.2.8 et les versions plus anciennes. [English](guide.md)
 
 - [Choisir et régler un thème](#choisir-et-régler-un-thème)
+- [Partir d’un modèle de la galerie](#partir-dun-modèle-de-la-galerie)
 - [Créer un tableau de bord](#créer-un-tableau-de-bord)
 - [Créer une scène dans le Studio 3D](#créer-une-scène-dans-le-studio-3d)
 - [Animer la scène](#animer-la-scène--13)
@@ -28,9 +29,33 @@ Pour un premier essai, suivez plutôt le [tutoriel du ventilateur](tutoriel-vent
 
 **Importer** accepte un dossier de thème Conky, une archive ZIP ou tar, un export ConkyForge, un dépôt GitHub public, un modèle 3D ou un projet `.atelier`. Un thème Conky peut exécuter des commandes avec vos droits. N’importez que des sources de confiance.
 
+## Partir d’un modèle de la galerie
+
+**Galerie…**, dans la fenêtre principale ou le menu **Fichier** du Studio, propose douze modèles (1.4.0). L’aperçu est animé et utilise les mesures de votre ordinateur.
+
+1. Cherchez un modèle, ou filtrez avec **2D** et **3D**.
+2. Cliquez sur **Activer sur le bureau**, ou sur **Modifier dans le Studio** pour l’adapter.
+
+| Modèle | Type | Contenu |
+|---|---|---|
+| **Minimal** | 2D | Heure, date et trois valeurs |
+| **Aiguilles** | 2D | Compteurs de voiture |
+| **Terminal** | 2D | Texte vert, barres et programmes actifs |
+| **Barre latérale** | 2D | Tout l’ordinateur dans une colonne |
+| **Flux** | 2D | Graphiques du réseau et des disques |
+| **Verre** | 2D | Cartes translucides |
+| **Fusion** | 3D | Cœur lumineux et anneaux du processeur |
+| **Planètes** | 3D | Une planète par mesure |
+| **Ville** | 3D | Un immeuble par processeur, 16 au plus |
+| **Turbine** | 3D | Vos ventilateurs, trois au plus, ou le processeur |
+| **Cristal** | 3D | Mémoire utilisée et manque de mémoire |
+| **Horlogerie** | 3D | Engrenages et heure |
+
+Chaque modèle s’adapte : une mesure absente de votre ordinateur est retirée ou remplacée. La durée d’une image est mesurée sur votre ordinateur, dans l’aperçu. Vous pouvez utiliser, modifier et partager ces modèles librement.
+
 ## Créer un tableau de bord
 
-C’est le chemin le plus court vers un bureau personnel (1.3.2).
+L’assistant compose un tableau de bord avec les mesures de votre choix (1.3.2).
 
 1. Cliquez sur **Nouveau tableau de bord…** dans la fenêtre principale, ou dans le menu **Fichier** du Studio.
 2. Choisissez une disposition : **Tuiles**, **Colonne**, **Bandeau** ou **Minimal**.
