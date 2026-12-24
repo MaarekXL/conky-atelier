@@ -14,11 +14,12 @@ from unittest.mock import patch
 import app
 import library as lib
 import motion
+import performance
 import portable
 import scene_store as store
 from PyQt6.QtGui import QImage
 from PyQt6.QtTest import QTest
-from PyQt6.QtWidgets import QApplication, QPushButton
+from PyQt6.QtWidgets import QApplication, QMessageBox, QPushButton
 from visual_editor import Studio
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -60,6 +61,8 @@ class DesktopSceneTests(unittest.TestCase):
         self.state = lib.load()
         window = app.Window(self.state)
         window.error = lambda err: self.errors.append(str(err))
+        # Software rendering is slow. The warning has its own test.
+        window.check_speed = lambda uid: None
         self.addCleanup(window.tray.hide)
         self.addCleanup(window.preview.stop)
         window.restore(session=False)
@@ -85,6 +88,7 @@ class DesktopSceneTests(unittest.TestCase):
             (trigger or editor.activate)()
         program, args = launch.call_args.args
         self.assertEqual((program, Path(args[0]).name, args[1]), ("/usr/bin/python3", "app.py", "--activate"))
+        self.quality = args[3] if len(args) > 3 else None
         return args[2]
 
     def titles(self):
@@ -195,6 +199,77 @@ class DesktopSceneTests(unittest.TestCase):
         self.assertEqual({p.name for p in (lib.SKINS / uid).iterdir()}, {kept["scene"], kept["preview"]})
         self.assertEqual(self.titles(), ["Conky Atelier · Panne"])
 
+    def test_engine_without_3d_restores_the_previous_desktop(self):
+        window = self.manager()
+        classic = self.state["active"][0]
+        uid, path = self.project("Sans 3D")
+        reactor = next(key for key, theme in self.state["themes"].items() if theme.get("design") == "Reactor 3D")
+        with patch.dict(os.environ, QT_QUICK_BACKEND="software"):
+            window.activate_scene(path)
+            window.activate(reactor)
+        self.assertEqual(len(self.errors), 2)
+        self.assertEqual(self.state["active"], [classic])
+        self.assertEqual(lib.active_units(), {lib.unit(classic, 0)})
+        self.assertEqual(self.titles(), ["Tableau de bord Conky"])
+        self.assertNotIn(uid, self.state["themes"])
+
+    def test_quality_reaches_the_renderer_and_survives_updates(self):
+        window = self.manager()
+        editor = self.studio()
+        editor.add("Cube")
+        path = self.send(editor)
+        self.assertIsNone(self.quality)  # nothing chosen, the library decides
+        editor.quality.setCurrentIndex(editor.quality.findData("Economy"))
+        editor.quality.activated.emit(editor.quality.currentIndex())
+        path = self.send(editor)
+        window.activate_scene(path, self.quality)
+        uid = self.state["active"][0]
+        self.assertEqual(performance.selected(self.state["themes"][uid]), "Economy")
+        pid = (self.work / "units" / lib.unit(uid, 0)).with_suffix(".pid").read_text()
+        self.assertIn(b"CONKY_ATELIER_QUALITY=Economy\0", Path(f"/proc/{pid}/environ").read_bytes())
+        self.assertGreater(lib.frame_cost(uid), 0)
+        self.assertIsNone(lib.frame_cost("0" * 32))
+        editor.chosen = None
+        window.activate_scene(self.send(editor))
+        self.assertEqual(performance.selected(self.state["themes"][uid]), "Economy")
+        self.assertIn("Economy", window.meta.text())
+        self.assertFalse(window.customize_button.isHidden())
+        self.assertEqual(self.errors, [])
+
+        class Choose(app.SceneEditor):
+            def exec(self):
+                self.qualities.setCurrentIndex(self.qualities.findData("Still"))
+                return True
+
+        with patch.object(app, "SceneEditor", Choose):
+            window.customize()
+        self.assertEqual(performance.selected(json.loads(lib.STATE.read_text())["themes"][uid]), "Still")
+        self.assertEqual(len(self.titles()), 1)
+
+    def test_heavy_scene_offers_reduced_quality_or_a_classic_theme(self):
+        window = self.manager()
+        del window.check_speed  # use the real one
+        uid, path = self.project("Lourde")
+        with patch.object(lib, "ensure_theme"), patch.object(lib, "stop_theme"), \
+                patch.object(lib, "frame_cost", return_value=60.0) as cost:
+            window.activate_scene(path)
+            box = window.findChild(QMessageBox)
+            self.assertIn("60.0 ms", box.text())
+            self.assertEqual([b.text() for b in box.buttons()][0].split(" ·")[0], "Economy")
+            box.defaultButton().click()
+            QApplication.processEvents()
+            self.assertEqual(performance.selected(self.state["themes"][uid]), "Economy")
+            window.activate(uid)  # fast enough at this quality
+            QTest.qWait(20)
+            self.assertIsNone(window.findChild(QMessageBox))
+            cost.return_value = 200.0
+            window.activate(uid)
+            box = window.findChild(QMessageBox)
+            next(b for b in box.buttons() if b.text() == "Classic theme").click()
+        active = self.state["themes"][self.state["active"][0]]
+        self.assertEqual(active["name"], "Canopée")
+        self.assertEqual(self.errors, [])
+
     def test_unreadable_scene_never_touches_the_desktop(self):
         window = self.manager()
         path = self.work / "bad.atelier"
@@ -246,9 +321,11 @@ class DesktopSceneTests(unittest.TestCase):
 
         try:
             wait(lambda: lib.active_units() and active())
-            self.assertEqual(subprocess.run(command + ["--activate", str(path)], timeout=10).returncode, 0)
+            result = subprocess.run(command + ["--activate", str(path), "Economy"], timeout=10)
+            self.assertEqual(result.returncode, 0)
             wait(lambda: active() == [uid])
             self.assertEqual(lib.active_units(), {lib.unit(uid, 0)})
+            self.assertEqual(json.loads(lib.STATE.read_text())["themes"][uid]["style"], {"quality": "Economy"})
             self.assertIsNone(manager.poll())
         finally:
             manager.terminate()

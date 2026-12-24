@@ -51,14 +51,17 @@ def select(files):
     for path in files or []:
         if path in {"atelier/Reactor.qml", "atelier/plasma.vert", "atelier/plasma.frag",
                     "atelier/reactor.py"}:
-            patterns.add("test_reactor.py")
+            patterns.update(("test_performance.py", "test_reactor.py"))
         elif path == "atelier/Studio.qml":
-            patterns.add("test_visual_editor.py")
+            patterns.update(("test_performance.py", "test_visual_editor.py"))
         elif path == "atelier/scene_player.py":
             patterns.add("test_desktop_scene.py")
+        elif path == "atelier/performance.py":
+            patterns.update(("test_desktop_scene.py", "test_performance.py", "test_reactor.py"))
         elif path in {"atelier/scene_actions.py", "atelier/visual_editor.py", "atelier/scene_store.py",
                       "atelier/motion.py", "atelier/motion_panel.py", "atelier/metrics.py"}:
-            patterns.update(("test_desktop_scene.py", "test_motion.py", "test_visual_editor.py"))
+            patterns.update(("test_desktop_scene.py", "test_motion.py", "test_performance.py",
+                             "test_visual_editor.py"))
         elif path in {"atelier/ModelView.qml", "atelier/model_import.py", "atelier/model_viewer.py"}:
             patterns.update(("test_models.py", "test_portable.py", "test_visual_editor.py"))
         elif path in {"atelier/project_dialog.py", "atelier/portable.py"}:
@@ -82,6 +85,30 @@ def fingerprint():
                 digest.update(bytes([bool(path.stat().st_mode & 0o111)]))
                 digest.update(hashlib.sha256(path.read_bytes()).digest())
     return digest.hexdigest()
+
+
+def bench(args):
+    """Real display and GPU, private folders. Nothing is activated on the desktop."""
+    if not os.environ.get("DISPLAY"):
+        raise ValueError("bench nécessite une session X11.")
+    app = INSTALLED if args.installed else ROOT / "atelier"
+    out = args.out.resolve() / (datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ") + "-bench")
+    out.mkdir(parents=True)
+    with tempfile.TemporaryDirectory(prefix="atelier-") as work:
+        env = environment(Path(work), app)
+        scene = args.scene.resolve() if args.scene else Path(work) / "Ventilateur.atelier"
+        if not args.scene:
+            log = out / "scene.log"
+            code = execute([*XVFB, PYTHON, "tools/capture.py", "--scene", str(scene)], env, log, 60)
+            if code:
+                raise ValueError(f"Scène de mesure en échec · {log}")
+        del env["LIBGL_ALWAYS_SOFTWARE"]
+        env["DISPLAY"] = os.environ["DISPLAY"]
+        env["XAUTHORITY"] = os.environ.get("XAUTHORITY", str(Path.home() / ".Xauthority"))
+        print("Des fenêtres vont s’afficher en haut à gauche. Laissez la session au repos pendant la mesure.", flush=True)
+        subprocess.run([PYTHON, str(ROOT / "tools/benchmark.py"), str(out), str(scene), str(args.seconds)],
+                       env=env, check=True, stderr=None)
+    print("Rapport ·", out / "benchmark.json")
 
 
 def context(args):
@@ -227,7 +254,7 @@ def run(args):
                 required = {"Éditeur.png", "Bibliothèque.png", "Modèles 3D.png",
                             "Export Atelier.png", "Import Atelier.png", "Projet Atelier.png",
                             "Studio 3D.png", "Studio Turbine.png", "Test bureau.png",
-                            "Studio Animation.png"}
+                            "Studio Animation.png", "Studio Qualité.png", "Qualité.png"}
                 projects = {"Turbine.atelier", "Orbite.atelier", "Turbine-Studio.atelier",
                             "Ventilateur.atelier"}
                 if not required.issubset(data["images"]) or not projects.issubset(data["projects"]):
@@ -251,6 +278,11 @@ def main():
     commands.add_parser("doctor", help="vérifier les outils locaux")
     models = commands.add_parser("fixtures", help="générer des exemples GLB et glTF")
     models.add_argument("--out", type=Path, default=ROOT / ".harness")
+    bench_cmd = commands.add_parser("bench", help="mesurer les moteurs sur l'écran et le GPU réels")
+    bench_cmd.add_argument("--out", type=Path, default=ROOT / ".harness")
+    bench_cmd.add_argument("--scene", type=Path, help="projet .atelier à mesurer, le ventilateur par défaut")
+    bench_cmd.add_argument("--seconds", type=float, default=6, help="durée de mesure par moteur")
+    bench_cmd.add_argument("--installed", action="store_true", help="mesurer le paquet installé")
     for name, help_text in (("context", "reprendre le travail"), ("test", "tester les sources"),
                             ("render", "capturer les thèmes et l'éditeur"),
                             ("check", "construire, extraire, tester et capturer le paquet"),
@@ -260,7 +292,7 @@ def main():
         if name in ("context", "test"):
             cmd.add_argument("--base", help="inclure les commits depuis la divergence avec cette ref")
         if name != "context":
-            cmd.add_argument("--timeout", type=int, default=90, help="secondes par étape")
+            cmd.add_argument("--timeout", type=int, default=300, help="secondes par étape")
         if name == "test":
             scope = cmd.add_mutually_exclusive_group()
             scope.add_argument("--changed", action="store_true", help="cibler les modifications")
@@ -274,6 +306,8 @@ def main():
         print(fixtures(args.out.resolve()))
     elif args.command == "doctor":
         doctor()
+    elif args.command == "bench":
+        bench(args)
     else:
         if args.timeout <= 0:
             parser.error("--timeout doit être positif")
@@ -284,6 +318,6 @@ if __name__ == "__main__":
     try:
         main()
     except subprocess.CalledProcessError as err:
-        sys.exit(err.stderr.decode(errors="replace"))
+        sys.exit(err.stderr.decode(errors="replace") if err.stderr else str(err))
     except (OSError, ValueError, subprocess.TimeoutExpired) as err:
         sys.exit(str(err))

@@ -1,6 +1,6 @@
 # Conky Atelier 1.2.9 · Animations et données système
 
-Ce guide complète le [guide du Studio 3D](studio-1.2.8.md). La 1.2.9 est en développement et n’est pas encore publiée.
+Ce guide complète le [guide du Studio 3D](studio-1.2.8.md). La 1.2.9 est un jalon de développement, sans publication.
 
 ## Relier un ventilateur au processeur
 
@@ -14,7 +14,7 @@ Ce guide complète le [guide du Studio 3D](studio-1.2.8.md). La 1.2.9 est en dé
 
 **Lire** et **Pause** pilotent toutes les animations et liaisons de la scène. **Arrêter** rétablit la pose d’édition et remet les animations à zéro. L’enregistrement et la miniature utilisent la pose d’édition. L’ajout d’une animation ou d’une liaison lance la lecture.
 
-La cadence est de 24 images/s, limitée à 10 sur batterie. Les mesures sont relevées chaque seconde sur secteur et toutes les trois secondes sur batterie, dans un fil séparé pour ne pas bloquer le rendu. Une scène fixe n’utilise aucun de ces minuteurs. Les particules suivent la même cadence et tournent pendant la lecture.
+La cadence est de 24 images/s, limitée à 10 sur batterie. La 1.2.10 permet de [la régler](performances-1.2.10.md) pour le bureau. Les mesures sont relevées chaque seconde sur secteur et toutes les trois secondes sur batterie, dans un fil séparé pour ne pas bloquer le rendu. Une scène fixe n’utilise aucun de ces minuteurs. Les particules suivent la même cadence et tournent pendant la lecture.
 
 ## Activer la scène sur le bureau
 

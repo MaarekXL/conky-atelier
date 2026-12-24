@@ -52,7 +52,9 @@ def start(args):
     deadline = time.monotonic() + 12
     while ready:
         try:
-            if ready.recv(64) == b"READY=1":
+            state = dict(line.split("=", 1) for line in ready.recv(256).decode().splitlines())
+            if state.get("READY") == "1":
+                (UNITS / (name + ".status")).write_text(state.get("STATUS", ""))
                 return 0
         except TimeoutError:
             if process.poll() is not None or time.monotonic() > deadline:
@@ -84,6 +86,9 @@ def main(command, args):
             print("\n".join(name + ".service loaded active running" for name in running()))
         elif "stop" in args:
             stop(args[-1])
+        elif "StatusText" in args:
+            status = UNITS / (args[-1].removesuffix(".service") + ".status")
+            print(status.read_text() if status.exists() else "")
         elif "show" in args:
             print(hashlib.md5(args[-1].removesuffix(".service").encode()).hexdigest())
     else:

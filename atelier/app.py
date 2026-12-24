@@ -17,8 +17,9 @@ from PyQt6.QtWidgets import (QApplication, QComboBox, QDialog,
 from language import tr
 import language
 import library as lib
+import performance
 import studio
-from editor import Editor, Preview
+from editor import Editor, Preview, SceneEditor
 from placement import Placement
 
 ICON = str(Path(__file__).resolve().with_name("conky-atelier.png"))
@@ -248,7 +249,7 @@ class Window(QMainWindow):
         self.more.setEnabled(bool(uid))
         self.activate_button.setEnabled(bool(uid) and self.displayed != {uid})
         official = bool(uid and self.state["themes"][uid].get("design"))
-        self.customize_button.setVisible(official)
+        self.customize_button.setVisible(official or bool(uid and self.state["themes"][uid].get("scene")))
         self.more_menu.actions()[-1].setEnabled(not official)
         if not uid:
             self.name.setText(tr("No themes"))
@@ -260,6 +261,9 @@ class Window(QMainWindow):
         self.name.setText(theme["name"])
         self.meta.setText((tr("On the desktop") if uid in self.displayed else tr("In the library"))
                           + f"  ·  {count} configuration" + ("s" if count > 1 else ""))
+        if theme.get("scene"):
+            self.meta.setText(self.meta.text().split("  ·  ")[0] + "  ·  "
+                              + performance.describe(performance.selected(theme)))
         path = lib.SKINS / uid / theme["preview"] if theme["preview"] else None
         pic = QPixmap(str(path)) if path else QPixmap()
         if official:
@@ -376,12 +380,50 @@ class Window(QMainWindow):
 
     def customize(self):
         uid = self.selected()
-        dialog = Editor(self.state["themes"][uid], self)
+        theme = self.state["themes"][uid]
+        if theme.get("scene"):
+            dialog = SceneEditor(theme, self, lib.frame_cost(uid) if uid in self.displayed else None)
+        else:
+            dialog = Editor(theme, self)
         if dialog.exec():
             updated = deepcopy(self.state)
             updated["themes"][uid] = dialog.theme
-            self.change_desktop(updated, retry_missing=False)
+            if self.change_desktop(updated, retry_missing=False):
+                self.check_speed(uid)
         dialog.deleteLater()
+
+    def check_speed(self, uid):
+        """Offer a lighter desktop when this computer cannot follow the chosen quality."""
+        theme = self.state["themes"][uid]
+        if not theme.get("scene") or uid not in self.displayed:
+            return
+        quality = performance.selected(theme)
+        cost = lib.frame_cost(uid)
+        lighter = performance.fitting(cost, quality) if cost is not None else quality
+        if lighter == quality:
+            return
+        box = QMessageBox(QMessageBox.Icon.Warning, "Conky Atelier",
+                          tr("“{name}” takes {n} ms per frame, too long for {fps} FPS on this computer.").format(
+                              name=theme["name"], n=cost, fps=performance.QUALITIES[quality].fps), parent=self)
+        box.setTextFormat(Qt.TextFormat.PlainText)
+        roles = QMessageBox.ButtonRole
+        reduce = box.addButton(performance.describe(lighter), roles.AcceptRole)
+        classic = box.addButton(tr("Classic theme"), roles.ActionRole)
+        box.setDefaultButton(reduce)
+        box.setEscapeButton(box.addButton(tr("Keep"), roles.RejectRole))
+
+        def answer(choice):
+            if choice is reduce:
+                updated = deepcopy(self.state)
+                updated["themes"][uid].setdefault("style", {})["quality"] = lighter
+                self.change_desktop(updated, retry_missing=False)
+            elif choice is classic:
+                self.activate(next(key for key, item in self.state["themes"].items()
+                                   if item.get("design") in studio.DESIGNS))
+
+        box.buttonClicked.connect(answer)
+        box.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        box.open()
 
     def change_desktop(self, updated, retry_missing=True, selected=None):
         """Restart changed themes only, rolling back on launch or persistence failure."""
@@ -472,10 +514,10 @@ class Window(QMainWindow):
         self.refresh(uid)
         self.statusBar().showMessage(tr("Theme added to the library."), 5000)
 
-    def activate_scene(self, path):
+    def activate_scene(self, path, quality=None):
         """Replace the desktop with a Studio scene. A failure keeps the previous one."""
         if QApplication.activeModalWidget() or QApplication.activePopupWidget():
-            QTimer.singleShot(500, lambda: self.activate_scene(path))
+            QTimer.singleShot(500, lambda: self.activate_scene(path, quality))
             return
         path = Path(path)
         try:
@@ -486,6 +528,8 @@ class Window(QMainWindow):
         finally:
             if path.parent == lib.PENDING:
                 path.unlink(missing_ok=True)
+        if quality in performance.QUALITIES:
+            theme["style"]["quality"] = quality
         previous = self.state["themes"].get(uid)
         updated = deepcopy(self.state)
         updated["themes"][uid] = theme
@@ -494,11 +538,13 @@ class Window(QMainWindow):
         lib.discard_scene(uid, *((previous, theme) if done else (theme, previous)))
         if done:
             self.statusBar().showMessage(tr("On the desktop") + " · " + theme["name"], 5000)
+            self.check_speed(uid)
 
     def activate(self, uid):
         """A direct activation replaces the desktop, including pending selections."""
         if uid in self.state["themes"]:
-            self.change_desktop({**self.state, "active": [uid]}, selected=uid)
+            if self.change_desktop({**self.state, "active": [uid]}, selected=uid):
+                self.check_speed(uid)
 
     def deactivate_uid(self, uid):
         lib.stop_theme(uid, self.state["themes"][uid])
@@ -691,7 +737,8 @@ def main():
     app.setQuitOnLastWindowClosed(False)
     app.setWindowIcon(QIcon(ICON))
     session = "--session" in sys.argv
-    scene = sys.argv[2] if len(sys.argv) == 3 and sys.argv[1] == "--activate" else None
+    # --activate scene.atelier [quality]
+    scene = sys.argv[2:4] if len(sys.argv) in (3, 4) and sys.argv[1] == "--activate" else None
     runtime = Path(os.environ["XDG_RUNTIME_DIR"])
     socket = str(runtime / "conky-atelier.sock")
     lock = (runtime / "conky-atelier.lock").open("a")
@@ -704,7 +751,7 @@ def main():
             if not client.waitForConnected(1500):
                 return 1
             if scene:
-                client.write(os.fsencode(os.path.abspath(scene)))
+                client.write(b"\0".join(map(os.fsencode, (os.path.abspath(scene[0]), *scene[1:]))))
                 client.waitForBytesWritten(1500)
             client.disconnectFromServer()
         return 0
@@ -753,10 +800,10 @@ def main():
     window.language_changed.connect(switch_language)
     def answer(client):
         # The Studio sends the path of a scene. Any other launch shows the library.
-        path = os.fsdecode(bytes(client.readAll()))
+        request = [os.fsdecode(part) for part in bytes(client.readAll()).split(b"\0")]
         client.deleteLater()
-        if path:
-            window.activate_scene(path)
+        if request[0]:
+            window.activate_scene(*request[:2])
         else:
             window.present()
     def show_existing():
@@ -776,7 +823,7 @@ def main():
     def start():
         window.restore(session)
         if scene:
-            window.activate_scene(scene)
+            window.activate_scene(*scene)
     QTimer.singleShot(0, start)
     if session or scene:
         QTimer.singleShot(10000, lambda: None if window.tray.isSystemTrayAvailable() else window.present())

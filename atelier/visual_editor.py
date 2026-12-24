@@ -11,6 +11,7 @@ from pathlib import Path
 import language
 import library
 import model_import
+import performance
 import portable
 import scene_store as store
 import studio
@@ -91,7 +92,6 @@ QMenu::item {padding:6px 18px;}
 QToolTip {color:#152329; background:#dbefea;}
 """
 XYZ = ("x", "y", "z", "rx", "ry", "rz", "sx", "sy", "sz")
-FRAME_RATE, BATTERY_RATE = 24, 10
 DRIFT = 360 / 76  # particle rotation in degrees per second
 FILE_FILTER = "Conky Atelier (*.atelier *.ATELIER)"
 
@@ -189,6 +189,8 @@ class Canvas(QQuickWidget):
         self.frames = []
         self.last = time.monotonic()
         self.unplugged = False
+        self.suspended = False
+        self.quality = performance.QUALITIES[performance.DEFAULT]
         self.animation = QTimer(self)
         self.animation.setTimerType(Qt.TimerType.PreciseTimer)
         self.animation.timeout.connect(self.animate)
@@ -208,6 +210,19 @@ class Canvas(QQuickWidget):
         self.advance(0)
         self.state.emit(mode)
 
+    def set_quality(self, name):
+        self.quality = quality = performance.QUALITIES[name]
+        self.panel.setProperty("samples", quality.samples)
+        self.panel.setProperty("shadowsAllowed", quality.shadows)
+        self.panel.setProperty("particleCount", quality.particles)
+        self.schedule()
+
+    def suspend(self, hidden):
+        """Stop drawing and measuring while a fullscreen application hides the scene."""
+        self.suspended = hidden
+        self.last = time.monotonic()
+        self.schedule()
+
     def hold_clips(self):
         """Clips embedded in a GLB start on their own, render at full speed and
         add their movement to the scene. Keep the first frame."""
@@ -226,15 +241,15 @@ class Canvas(QQuickWidget):
 
     def schedule(self):
         """Run timers only for a scene that needs them."""
-        rate = BATTERY_RATE if self.unplugged else FRAME_RATE
-        moving = self.mode == "playing" and self.animated()
+        rate = performance.frame_rate(self.quality.fps, self.unplugged)
+        moving = self.mode == "playing" and self.animated() and rate > 0 and not self.suspended
         if not moving:
             self.animation.stop()
         elif not self.animation.isActive() or self.animation.interval() != round(1000 / rate):
             self.animation.start(round(1000 / rate))
         links = self.scene["bindings"]
         self.readings = {link["id"]: self.values[link["source"]] for link in links if link["source"] in self.values}
-        if not links and not moving:
+        if self.suspended or (not links and not moving):
             self.sampling.stop()
             return
         delay = 3000 if self.unplugged else 1000
@@ -253,6 +268,8 @@ class Canvas(QQuickWidget):
     def measured(self, values, unplugged):
         self.values, self.unplugged = values, unplugged
         self.schedule()
+        if not self.quality.fps:
+            self.advance(self.sampling.interval() / 1000)
         self.sampled.emit(self.readings)
 
     def shutdown(self):
@@ -280,7 +297,8 @@ class Canvas(QQuickWidget):
             self.advance(elapsed)
 
     def advance(self, elapsed):
-        frames = [] if self.mode == "stopped" else self.motion.step(self.scene, elapsed, self.inputs())
+        step = self.motion.step if self.quality.fps else self.motion.still
+        frames = [] if self.mode == "stopped" else step(self.scene, elapsed, self.inputs())
         if frames != self.frames:
             self.frames = frames
             self.panel.setProperty("live", frames)
@@ -328,6 +346,7 @@ class Studio(QMainWindow):
         self.setAcceptDrops(True)
         self.folder = library.BASE / "models"
         self.preview = None
+        self.chosen = None
         self.temp = None
         self.spins = {}
         self.tools = {}
@@ -560,6 +579,19 @@ class Studio(QMainWindow):
         self.shadows = QCheckBox(tr("Scene shadows"))
         self.shadows.toggled.connect(lambda value: self.change("shadows", value, True))
         layout.addWidget(self.shadows)
+        self.quality = QComboBox()
+        for name in performance.QUALITIES:
+            self.quality.addItem(performance.describe(name), name)
+        self.quality.setCurrentIndex(self.quality.findData(performance.DEFAULT))
+        self.quality.setToolTip(tr("For the desktop test and the activation. This choice stays on this computer."))
+        self.quality.currentIndexChanged.connect(self.advise)
+        # Without a choice here, the scene keeps the quality set in the library.
+        self.quality.activated.connect(lambda _: setattr(self, "chosen", self.quality.currentData()))
+        self.advice = label("", "muted")
+        self.advice.setWordWrap(True)
+        layout.addWidget(label("Desktop quality", "muted"))
+        layout.addWidget(self.quality)
+        layout.addWidget(self.advice)
         global_form = QFormLayout()
         for key, text, lo, hi, step in (
             ("light", "Key light", 0, 10, 0.1),
@@ -582,6 +614,11 @@ class Studio(QMainWindow):
         spin.valueChanged.connect(lambda value: self.change(key, value, global_field))
         self.spins[key] = spin
         return spin
+
+    def advise(self):
+        lines = performance.notes(self.doc.items, self.doc.assets.stats, self.quality.currentData())
+        self.advice.setText("\n".join(lines))
+        self.advice.setVisible(bool(lines))
 
     def shortcuts(self):
         for key, fn in (
@@ -679,6 +716,7 @@ class Studio(QMainWindow):
         self.title.setText(title if len(title) <= 24 else title[:19] + "…" + title[-4:])
         self.setWindowTitle(title + " · Conky Atelier Studio")
         self.object_panel.setVisible(doc.current >= 0)
+        self.advise()
         for key in ("yaw", "pitch", "zoom"):
             block(self.spins[key], "setValue", doc.data["camera"][key])
         for key in ("light", "azimuth", "elevation"):
@@ -985,7 +1023,9 @@ class Studio(QMainWindow):
             path.parent.mkdir(parents=True, exist_ok=True)
             store.write(path, self.doc.data, self.doc.assets, project)
             manager = str(Path(__file__).resolve().with_name("app.py"))
-            started, _ = QProcess.startDetached("/usr/bin/python3", [manager, "--activate", str(path)])
+            started, _ = QProcess.startDetached(
+                "/usr/bin/python3", [manager, "--activate", str(path), *([self.chosen] if self.chosen else [])]
+            )
             if not started:
                 path.unlink()
                 raise ValueError(tr("The command failed."))
@@ -1034,6 +1074,7 @@ class Studio(QMainWindow):
         layout.setContentsMargins(0, 0, 0, 0)
         canvas = Canvas()
         canvas.panel.setProperty("clean", True)
+        canvas.set_quality(self.quality.currentData())
         canvas.render_scene(self.doc)
         layout.addWidget(canvas)
         layout.addLayout(

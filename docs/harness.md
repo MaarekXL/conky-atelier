@@ -32,7 +32,7 @@ Par défaut, `--changed` compare le contenu de travail à HEAD et inclut les fic
 
 ## Lire un échec
 
-Dans `.harness/<horodatage UTC>-<commande>/`, ouvrir `report.json`. Il indique le statut, le périmètre, la durée de chaque étape, les problèmes et les fichiers produits. Lire ensuite le journal correspondant, par exemple `tests.log`. Le code de sortie est non nul en cas d’échec, de test ignoré, de sélection sans résultat ou de dépassement du délai de 90 secondes par étape. Pour ajuster ce délai, utiliser par exemple `./harness check --timeout 180`.
+Dans `.harness/<horodatage UTC>-<commande>/`, ouvrir `report.json`. Il indique le statut, le périmètre, la durée de chaque étape, les problèmes et les fichiers produits. Lire ensuite le journal correspondant, par exemple `tests.log`. Le code de sortie est non nul en cas d’échec, de test ignoré, de sélection sans résultat ou de dépassement du délai de 300 secondes par étape. Pour ajuster ce délai, utiliser par exemple `./harness check --timeout 600`.
 
 Le dernier contrôle complet est affiché séparément des tests ciblés. Une empreinte signale si les sources ont changé depuis le contrôle. L’option `--out /chemin` déplace les rapports. Utiliser alors `./harness context --out /chemin` pour les retrouver. Les rapports et les captures restent locaux. Le dossier `.harness/` peut être supprimé après consultation.
 
@@ -69,5 +69,7 @@ Avec `./harness check`, contrôler les 16 captures et les quatre projets produit
 ## Animations et données système · 1.2.9
 
 Exécuter `./harness test -k test_motion` pour le moteur d’animation, les mesures lues dans une arborescence `/proc` et `/sys` factice, le format et l’inspecteur. Le test de référence vérifie 10, 65 et 120 tr/min pour une charge de 0, 50 et 100 %. Dans `Studio Animation.png`, vérifier la jauge à 80 % et les réglages de la liaison. Exécuter `./harness test -k test_desktop_scene` pour l’activation d’une scène. Les moteurs et les fenêtres X11 sont réels. `tools/fake_session.py` remplace `systemd-run`, `systemctl` et `journalctl`. Les tests comptent les fenêtres après un remplacement, une mise à jour, un échec et une restauration de session.
+
+Exécuter `./harness test -k test_performance` pour les profils de qualité, la réduction des textures et la pause en plein écran. `./harness bench` mesure les moteurs sur l’écran et le GPU de la session en cours, sans activer de thème. Voir [Qualité et consommation](performances-1.2.10.md).
 
 Ces tests ne mesurent ni la fluidité ni la consommation sur un GPU réel.

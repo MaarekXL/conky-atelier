@@ -125,6 +125,25 @@ FRENCH = {
     "Choose a .glb or .gltf file.": "Choisis un fichier .glb ou .gltf.",
     "Unsupported required extensions.": "Extensions obligatoires incompatibles.",
     "Still": "Image fixe",
+    "Economy": "Économique",
+    "Balanced": "Équilibré",
+    "Smooth": "Fluide",
+    "Ultra": "Ultra",
+    "Quality": "Qualité",
+    "Desktop quality": "Qualité sur le bureau",
+    "For the desktop test and the activation. This choice stays on this computer.": "Pour le test et l’activation sur le bureau. Ce choix reste sur cet ordinateur.",
+    "Quality hint Still": "Aucune animation. Les valeurs et les couleurs reliées au système restent à jour.",
+    "Quality hint Economy": "Sans ombres, particules et textures réduites.",
+    "Quality hint Balanced": "Ombres et textures standard. Convient à la plupart des scènes.",
+    "Quality hint Smooth": "Davantage de particules et textures plus fines.",
+    "Quality hint Ultra": "Toutes les textures et toutes les particules. Consomme davantage.",
+    "Measured on this computer: {n} ms per frame.": "Mesure sur cet ordinateur : {n} ms par image.",
+    "This scene is too heavy for this quality.": "Cette scène est trop lourde pour cette qualité.",
+    "“{name}” takes {n} ms per frame, too long for {fps} FPS on this computer.": "« {name} » demande {n} ms par image, trop pour {fps} images/s sur cet ordinateur.",
+    "Classic theme": "Thème classique",
+    "Keep": "Garder",
+    "{n} triangles. Up to {limit} are recommended at this quality.": "{n} triangles. Maximum conseillé pour cette qualité : {limit}.",
+    "Animations stored in a model stay on their first frame.": "Les animations intégrées à un modèle restent sur leur première image.",
     "Animation": "Animation",
     "Orbital particles": "Particules en orbite",
     "On battery, animation is limited to 10 FPS.": "Sur batterie, l’animation est limitée à 10 images/s.",
@@ -239,5 +258,15 @@ def select(preference):
     return current
 
 
+# Identifiers that are not themselves an English sentence.
+ENGLISH = {
+    "Quality hint Still": "No animation. Values and colors linked to the system stay up to date.",
+    "Quality hint Economy": "No shadows, fewer particles and smaller textures.",
+    "Quality hint Balanced": "Standard shadows and textures. Suits most scenes.",
+    "Quality hint Smooth": "More particles and finer textures.",
+    "Quality hint Ultra": "Every texture and particle. Uses more power.",
+}
+
+
 def tr(message):
-    return FRENCH.get(message, message) if current == "fr" else message
+    return FRENCH.get(message, message) if current == "fr" else ENGLISH.get(message, message)

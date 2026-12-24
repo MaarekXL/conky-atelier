@@ -179,6 +179,12 @@ class Motion:
                 del memory[uid]
         return [frame for _, frame in rows.values()]
 
+    def still(self, scene, dt, readings):
+        """Current values without movement: no animation, rotation speed or transition."""
+        self.current.clear()
+        links = [link for link in scene["bindings"] if not link["property"].startswith("spin")]
+        return self.step({**scene, "animations": [], "bindings": links}, dt, readings)
+
     @staticmethod
     def animate(entry, obj, frame, elapsed):
         kind = entry["kind"]

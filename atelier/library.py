@@ -1,6 +1,7 @@
 """Bibliothèque locale de thèmes et processus Conky de la session."""
 import hashlib
 import language
+import performance
 import studio
 from language import tr
 import json
@@ -226,7 +227,8 @@ def import_scene(path, themes):
     # A name chosen in the library wins over the project title.
     renamed = previous and previous["name"] != previous["title"]
     return uid, dict(name=previous["name"] if renamed else title, title=title, configs=[SCENE],
-                     placements=dict(previous["placements"]) if previous else {}, **names)
+                     placements=dict(previous["placements"]) if previous else {},
+                     style=dict(previous.get("style", {})) if previous else {}, **names)
 
 
 def discard_scene(uid, theme, kept):
@@ -270,11 +272,12 @@ def start_part(uid, theme, index):
         if theme.get("scene"):
             cfg = SKINS / uid / theme["scene"]
             args = ["/usr/bin/python3", str(PLAYER), str(cfg)]
+            extra.append("--setenv=CONKY_ATELIER_QUALITY=" + performance.selected(theme))
         else:
             cfg = studio.RENDERER
             args = ["/usr/bin/python3", str(cfg)]
         # systemd-run waits for the first frame before the desktop is saved.
-        extra = ["--property=Type=notify", "--property=TimeoutStartSec=12"]
+        extra += ["--property=Type=notify", "--property=TimeoutStartSec=12"]
         if place:
             extra.append("--setenv=CONKY_ATELIER_PLACEMENT=" + json.dumps(place))
     elif place:
@@ -319,6 +322,13 @@ def ensure_theme(uid, theme):
         for name in started:
             stop_unit(name)
         raise
+
+
+def frame_cost(uid):
+    """Milliseconds per frame reported by a running scene, or None."""
+    status = run("systemctl", "--user", "show", "-p", "StatusText", "--value", unit(uid, 0), check=False)
+    match = re.fullmatch(r"(\d+\.\d) ms per frame", status)
+    return float(match[1]) if match else None
 
 
 def stop_theme(uid, theme):

@@ -16,6 +16,7 @@ from PyQt6.QtQuickWidgets import QQuickWidget
 from PyQt6.QtWidgets import QApplication
 
 import studio
+from performance import FullscreenWatch, frame_rate
 
 HERE = Path(__file__).resolve().parent
 
@@ -96,12 +97,12 @@ def rendered(view):
     return image
 
 
-def notify_ready(view, name):
+def notify_ready(view, name, status=""):
     print(f"{name} created window ({int(view.winId()):#x})", flush=True)
     address = os.getenv("NOTIFY_SOCKET")
     if address:
         with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as sock:
-            sock.sendto(b"READY=1", "\0"+address[1:] if address.startswith("@") else address)
+            sock.sendto(f"READY=1\nSTATUS={status}".encode(), "\0"+address[1:] if address.startswith("@") else address)
 
 
 def cpu_sample(path=Path("/proc/stat")):
@@ -164,6 +165,7 @@ class Reactor(QQuickWidget):
         for key, value in settings.items():
             if not self.panel.setProperty(key, value):
                 raise ValueError(key)
+        self.suspended = False
         self.angle = 0.0
         self.last = time.monotonic()
         self.tick = QTimer(self)
@@ -178,6 +180,8 @@ class Reactor(QQuickWidget):
             QTimer.singleShot(400, self.update_stats)
 
     def update_stats(self):
+        if self.suspended:
+            return
         now = cpu_sample()
         cpu = cpu_percent(self.previous, now)
         self.previous = now
@@ -187,13 +191,20 @@ class Reactor(QQuickWidget):
             self.panel.setProperty(key, value)
         unplugged = studio.power_source() == "battery"
         self.sample.start(1000 * self.settings["batteryInterval" if unplugged else "acInterval"])
-        fps = self.settings["fps"]
-        if unplugged:
-            fps = min(fps, 10)
+        fps = frame_rate(self.settings["fps"], unplugged)
         if not fps:
             self.tick.stop()
         elif self.tick.interval() != round(1000/fps) or not self.tick.isActive():
             self.tick.start(round(1000/fps))
+
+    def suspend(self, hidden):
+        self.suspended = hidden
+        if hidden:
+            self.tick.stop()
+            self.sample.stop()
+        else:
+            self.last = time.monotonic()
+            self.update_stats()
 
     def first_frame(self):
         return rendered(self)
@@ -223,6 +234,7 @@ def main():
     view.show()
     view.first_frame()
     notify_ready(view, "Reactor")
+    FullscreenWatch(view).changed.connect(view.suspend)
     return app.exec()
 
 

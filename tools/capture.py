@@ -112,7 +112,7 @@ def capture_models(out):
             viewer.reject()
 
 
-def capture_fan(editor, model, out, ready):
+def build_fan(editor, model):
     """Reference scene of the 1.3 plan. The fan follows the processor load."""
     editor.import_model(model)
     editor.change("name", "Ventilateur")
@@ -125,6 +125,27 @@ def capture_fan(editor, model, out, ready):
     editor.edit_motion(lambda data: data["bindings"].extend((
         motion.binding("cpu.load", fan, "spin z"), motion.binding("cpu.load", gauge, "value"))))
     editor.edit_motion(lambda data: data["animations"].append(motion.animation("Float", fan)))
+
+
+def write_fan(path):
+    """The reference scene alone, for ./harness bench."""
+    from fan_fixture import fan
+    qt = QApplication([])
+    editor = Studio(demo=False)
+    editor.show()
+    model = path.with_name("Turbine.glb")
+    fan(model)
+    build_fan(editor, model)
+    deadline = time.monotonic() + 8
+    while not editor.canvas.panel.modelsReady() and time.monotonic() < deadline:
+        QTest.qWait(20)
+    editor.save_to(path)
+    editor.close()
+    del qt
+
+
+def capture_fan(editor, model, out, ready):
+    build_fan(editor, model)
     editor.doc.select([0])
     editor.refresh()
     ready(editor.canvas)
@@ -138,6 +159,17 @@ def capture_fan(editor, model, out, ready):
     if editor.canvas.frames[1].get("value") != 80:
         raise ValueError("Jauge non reliée au processeur")
     save(editor.grab(), out / "Studio Animation.png")
+    editor.quality.setCurrentIndex(editor.quality.findData("Ultra"))
+    QApplication.processEvents()
+    editor.scroll.ensureWidgetVisible(editor.advice)
+    QApplication.processEvents()
+    save(editor.grab(), out / "Studio Qualité.png")
+    scene = dict(name="Ventilateur", scene="scene", style=dict(quality="Economy"))
+    dialog = app.SceneEditor(scene, None, 12.5)
+    dialog.show()
+    QApplication.processEvents()
+    save(dialog.grab(), out / "Qualité.png")
+    dialog.reject()
     editor.simulate.setChecked(False)
     editor.canvas.play("stopped")
 
@@ -242,4 +274,7 @@ def capture(out):
 
 
 if __name__ == "__main__":
-    capture(Path(sys.argv[1]))
+    if sys.argv[1] == "--scene":
+        write_fan(Path(sys.argv[2]))
+    else:
+        capture(Path(sys.argv[1]))

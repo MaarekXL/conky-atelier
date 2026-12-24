@@ -18,6 +18,11 @@ Rectangle {
     property var live: []
     readonly property var still: ({})
     property real drift: 0  // particle rotation, advanced by the same timer
+    // Rendering quality, set by performance.py.
+    property int samples: 2
+    property bool shadowsAllowed: true
+    property int particleCount: 48
+    property real nudge: 0
     signal modelLoaded()
     readonly property real unit: Math.min(width,height) / 241 * cam.zoom
     signal beginEdit(int row, string mode, string axis, bool extend)
@@ -76,10 +81,10 @@ Rectangle {
         environment: SceneEnvironment {
             backgroundMode: SceneEnvironment.Transparent
             antialiasingMode: SceneEnvironment.MSAA
-            antialiasingQuality: SceneEnvironment.High
+            antialiasingQuality: root.samples > 1 ? SceneEnvironment.High : SceneEnvironment.Medium
         }
         Node {
-            eulerRotation: Qt.vector3d(root.cam.pitch, root.cam.yaw, 0)
+            eulerRotation: Qt.vector3d(root.cam.pitch, root.cam.yaw + root.nudge, 0)
             PerspectiveCamera {
                 id: lens
                 fieldOfView: 38
@@ -93,7 +98,7 @@ Rectangle {
             eulerRotation: Qt.vector3d(root.doc ? root.doc.elevation : -35,root.doc ? root.doc.azimuth : -38,0)
             brightness: root.doc ? root.doc.light : 1
             ambientColor: "#606f7d"
-            castsShadow: root.doc ? root.doc.shadows : false
+            castsShadow: root.shadowsAllowed && !!root.doc && root.doc.shadows
             shadowFactor: 65
         }
         DirectionalLight {
@@ -200,7 +205,7 @@ Rectangle {
                 Node {
                     eulerRotation.z: node.obj.kind==="Particles" ? root.drift : 0
                     Repeater3D {
-                        model: node.obj.kind==="Particles" ? 48 : 0
+                        model: node.obj.kind==="Particles" ? root.particleCount : 0
                         delegate: Model {
                             required property int index
                             property real a: index*2.39996
