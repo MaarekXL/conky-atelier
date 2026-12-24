@@ -154,9 +154,19 @@ Rectangle {
                     pickable: visible
                     source: !node.shape || node.obj.kind==="Ring" ? "" :
                             "#" + (node.obj.kind==="Plane" ? "Rectangle" : node.obj.kind)
-                    geometry: node.obj.kind==="Ring" ? ringMesh : null
                     castsShadows: !!node.obj.shadow
                     materials: [coating]
+                }
+                Repeater3D {
+                    // Each ring owns its mesh. Qt frees a shared one with the first ring removed.
+                    model: node.obj.kind==="Ring" ? 1 : 0
+                    delegate: Model {
+                        id: band
+                        geometry: meshes.ring(band)
+                        pickable: true
+                        castsShadows: !!node.obj.shadow
+                        materials: [coating]
+                    }
                 }
                 Node {
                     // The GLB is normalized inside its editable parent transform.

@@ -15,6 +15,7 @@ import language
 import library
 import studio
 import motion
+import scene_store
 from model_viewer import Models
 from visual_editor import Canvas, Studio
 from project_dialog import ProjectDialog
@@ -216,6 +217,15 @@ def capture_studio(out):
             editor.new(False)
             capture_fan(editor, source / "Turbine.glb", out, ready)
             editor.new(False)
+        editor.new(scene_store.fan)
+        ready(editor.canvas)
+        editor.save_to(out / "Exemple.atelier")
+        editor.simulate.setChecked(True)
+        editor.canvas.play("playing")
+        QTest.qWait(700)
+        QApplication.processEvents()
+        save(editor.grab(), out / "Studio Exemple.png")
+        editor.simulate.setChecked(False)
         editor.open_path(path)
         if expected != editor.doc.data:
             raise ValueError("Scène modifiée après réouverture")

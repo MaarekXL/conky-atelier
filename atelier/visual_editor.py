@@ -33,6 +33,7 @@ from PyQt6.QtCore import (
     QTranslator,
     QUrl,
     pyqtSignal,
+    pyqtSlot,
 )
 from PyQt6.QtGui import QColor, QIcon, QKeySequence, QShortcut
 from PyQt6.QtQuickWidgets import QQuickWidget
@@ -171,6 +172,16 @@ class Measure(QThread):
         self.done.emit(self.sampler.sample(self.names), unplugged)
 
 
+class Meshes(QObject):
+    """Shapes that Qt Quick 3D does not provide."""
+
+    @pyqtSlot(QObject, result=QObject)
+    def ring(self, owner):
+        band = Band(46, 8, 7)
+        band.setParent(owner)  # freed with its object
+        return band
+
+
 class Canvas(QQuickWidget):
     sampled = pyqtSignal(dict)
     state = pyqtSignal(str)
@@ -178,8 +189,8 @@ class Canvas(QQuickWidget):
     def __init__(self):
         super().__init__()
         self.setResizeMode(QQuickWidget.ResizeMode.SizeRootObjectToView)
-        self.ring = Band(46, 8, 7)
-        self.rootContext().setContextProperty("ringMesh", self.ring)
+        self.meshes = Meshes(self)
+        self.rootContext().setContextProperty("meshes", self.meshes)
         self.setSource(QUrl.fromLocalFile(str(Path(__file__).with_name("Studio.qml").resolve())))
         self.panel = self.rootObject()
         if self.panel is None:
@@ -402,6 +413,7 @@ class Studio(QMainWindow):
             [
                 ("New scene", lambda: self.new(False)),
                 ("Orbit example", lambda: self.new(True)),
+                ("Fan example", lambda: self.new(store.fan)),
                 ("Open…", self.open_dialog),
                 ("Save as…", lambda: self.save(True)),
                 ("Duplicate project…", self.copy_project),
@@ -720,7 +732,14 @@ class Studio(QMainWindow):
         if self.temp and not self.confirm():
             return
         temp = tempfile.TemporaryDirectory()
-        self.switch(store.starter() if demo else store.empty(), temp, store.Assets(temp.name))
+        assets = store.Assets(temp.name)
+        try:
+            data = demo(assets) if callable(demo) else store.starter() if demo else store.empty()
+        except (OSError, ValueError) as exc:
+            temp.cleanup()
+            self.message(exc)
+            return
+        self.switch(data, temp, assets)
 
     def refresh(self, rebuild=True):
         self._building = True

@@ -254,9 +254,9 @@ def run(args):
                 required = {"Éditeur.png", "Bibliothèque.png", "Modèles 3D.png",
                             "Export Atelier.png", "Import Atelier.png", "Projet Atelier.png",
                             "Studio 3D.png", "Studio Turbine.png", "Test bureau.png",
-                            "Studio Animation.png", "Studio Qualité.png", "Qualité.png"}
+                            "Studio Animation.png", "Studio Exemple.png", "Studio Qualité.png", "Qualité.png"}
                 projects = {"Turbine.atelier", "Orbite.atelier", "Turbine-Studio.atelier",
-                            "Ventilateur.atelier"}
+                            "Ventilateur.atelier", "Exemple.atelier"}
                 if not required.issubset(data["images"]) or not projects.issubset(data["projects"]):
                     raise ValueError("Captures incomplètes.")
         if data["fingerprint"] != fingerprint():

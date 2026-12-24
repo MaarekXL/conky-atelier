@@ -2,6 +2,7 @@
 
 import json
 import math
+import re
 import sys
 import tempfile
 import time
@@ -11,14 +12,15 @@ from copy import deepcopy
 from pathlib import Path
 from unittest.mock import patch
 
+import language
 import metrics
 import motion
 import portable
 import scene_store as store
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QImage
+from PyQt6.QtGui import QColor, QImage
 from PyQt6.QtTest import QTest
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWidgets import QApplication, QPushButton
 from scene_actions import Document
 from visual_editor import LIVE_NODE, LIVE_WIDGET, Canvas, Studio
 
@@ -392,6 +394,87 @@ class StudioMotionTests(unittest.TestCase):
         self.assertEqual(v.canvas.frames, [])
         QTest.qWait(80)
         self.assertEqual(v.canvas.grabFramebuffer(), rest)
+
+    def test_tutorial_steps_build_the_shipped_example(self):
+        """Follow docs/tutoriel-ventilateur.md with the controls it names."""
+        self.close_editor()
+        self.enterContext(patch.object(language, "current", "fr"))
+        self.editor = v = Studio(demo=False)
+        v.message = self.errors.append
+        v.show()
+
+        def click(text):
+            next(b for b in v.findChildren(QPushButton) if b.text() == text).click()
+
+        def menu(text, entry):
+            button = next(b for b in v.findChildren(QPushButton) if b.text() == text)
+            next(a for a in button.menu().actions() if a.text() == entry).trigger()
+
+        def fill(**values):
+            for key, value in values.items():
+                v.spins[key].setValue(value)
+
+        menu("Fichier", "Nouvelle scène")
+        model = str(store.EXAMPLES / "Ventilateur.glb")
+        with patch("visual_editor.QFileDialog.getOpenFileName", return_value=(model, "")):
+            click("Importer GLB / glTF…")
+        fill(sx=0.8, sy=0.8, sz=0.8)
+        menu("+ Liaison système", "Charge du processeur")
+        self.assertEqual(v.bindings.fields["property"].currentText(), "Vitesse de rotation Z")
+        menu("+ Widget", "Jauge")
+        fill(sx=0.6, sy=0.6)
+        with patch("visual_editor.QColorDialog.getColor", return_value=QColor("#ffc666")):
+            v.color.click()
+        menu("+ Liaison système", "Charge du processeur")
+        self.assertEqual(v.bindings.fields["property"].currentText(), "Valeur")
+        click("Anneau")
+        fill(sx=1.45, sy=1.45, sz=0.3)
+        v.finish.setCurrentIndex(v.finish.findText("Néon"))
+        v.finish.activated.emit(v.finish.currentIndex())
+        menu("+ Animation", "Respiration lumineuse")
+        menu("+ Widget", "Texte")
+        v.text.setText("Processeur")
+        v.text.editingFinished.emit()
+        fill(y=80)
+        menu("+ Widget", "Horloge")
+        fill(y=-80)
+        v.simulate.setChecked(True)
+        v.level.setValue(100)
+        self.wait(lambda: v.canvas.frames[1].get("value") == 100)
+
+        def content(scene):
+            """The scene with positions in place of the random identifiers."""
+            text = json.dumps(scene, sort_keys=True)
+            entries = scene["objects"] + scene["animations"] + scene["bindings"]
+            for i, entry in enumerate(entries):
+                text = text.replace(entry["id"], str(i))
+            return json.loads(text)
+
+        built = content(v.doc.data)
+        v.saved = deepcopy(v.doc.data)
+        menu("Fichier", "Exemple Ventilateur")
+        self.assertEqual(content(v.doc.data), built)
+        self.assertFalse(self.errors)
+        self.wait(v.canvas.panel.modelsReady)
+        path = self.work / "exemple.atelier"
+        v.save_to(path)
+        saved = deepcopy(v.doc.data)
+        v.new(False)
+        v.open_path(path)
+        self.assertEqual(v.doc.data, saved)
+        # An unreadable example leaves the current scene in place.
+        with patch.object(store, "EXAMPLES", self.work):
+            menu("Fichier", "Exemple Ventilateur")
+        self.assertEqual(len(self.errors), 1)
+        self.assertEqual(v.doc.data, saved)
+
+    def test_tutorial_names_existing_controls(self):
+        guide = Path(__file__).resolve().parents[1] / "docs/tutoriel-ventilateur.md"
+        known = {text.rstrip("…") for text in language.FRENCH.values()} | {"Studio 3D", "+ Widget", "Échap"}
+        labels = re.findall(r"\*\*(.+?)\*\*", guide.read_text())
+        names = {name.rstrip("…") for label in labels for name in label.split(" → ")}
+        self.assertGreater(len(names), 20)
+        self.assertEqual(names - known, set())
 
     def still_canvas(self):
         """Three objects at rest. Frames are given by hand, no timer runs."""
