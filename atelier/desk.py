@@ -147,32 +147,17 @@ def shape(*points):
     return QPolygonF([QPointF(*point) for point in points])
 
 
-FLAG = ("#f1592a", "#80bc42", "#2d9fdb", "#fdc413")
-
-
-def flag(p, x, y, size, colors=FLAG, wave=0.1, lean=0.12, gap=0.05, edge=None):
-    """Four panes in the wind, from the top left. Without wave and lean, four flat squares."""
-    def bend(u, v):
-        return QPointF(x + size * (u + lean * (0.5 - v)), y + size * (v + wave * sin(2 * pi * u) * 0.75 - wave * 0.4 * (u - 0.5)))
-
-    half = (1 - gap) / 2
-    for i, color in enumerate(colors):
-        left, top = (i % 2) * (half + gap), (i // 2) * (half + gap)
-        path = QPainterPath(bend(left, top))
-        for k in range(1, 13):
-            path.lineTo(bend(left + half * k / 12, top))
-        for k in range(12, -1, -1):
-            path.lineTo(bend(left + half * k / 12, top + half))
-        path.closeSubpath()
-        p.setPen(QPen(QColor(edge), size * 0.05) if edge else Qt.PenStyle.NoPen)
-        if wave:
-            light = QLinearGradient(bend(left, top), bend(left + half, top + half))
-            light.setColorAt(0, QColor(color).lighter(128))
-            light.setColorAt(1, QColor(color).darker(112))
-            p.setBrush(light)
-        else:
-            p.setBrush(QColor(color))
-        p.drawPath(path)
+def sign(p, x, y, size, line="#2f8f5b", back=None, edge=None):
+    """The sign of the start buttons: the pulse in a frame, as on the icon of Atelier."""
+    side = size * 0.8
+    frame = QRectF(x + size * 0.1, y + size * 0.1, side, side)
+    pulse = QPainterPath(QPointF(x + size * 0.23, y + size * 0.52))
+    for u, v in ((0.37, 0.52), (0.46, 0.31), (0.57, 0.71), (0.65, 0.52), (0.77, 0.52)):
+        pulse.lineTo(x + size * u, y + size * v)
+    p.setPen(QPen(QColor(edge or line), size * 0.09))
+    p.setBrush(back if back is not None else Qt.BrushStyle.NoBrush)
+    p.drawRoundedRect(frame, size * 0.17, size * 0.17)
+    p.strokePath(pulse, QPen(QColor(line), size * 0.09, cap=Qt.PenCapStyle.RoundCap, join=Qt.PenJoinStyle.RoundJoin))
 
 
 def pixels(p, rows, colors, x, y, size):
@@ -324,7 +309,7 @@ def bag(p):
     p.setPen(QPen(QColor("#1b74d8"), 2.2))
     p.setBrush(Qt.BrushStyle.NoBrush)
     p.drawArc(QRectF(11, 4, 10, 12), 0, 180 * 16)
-    flag(p, 11.5, 14.5, 9, ("#ffffff",) * 4, 0, 0, 0.12)
+    sign(p, 9.5, 12.5, 13, "#ffffff")
 
 
 def sheet(p):
@@ -525,21 +510,14 @@ def note(p):
     p.drawPolygon(shape((11.5, 8), (27, 4), (27, 20), (24.5, 20), (24.5, 10), (14, 12.6), (14, 23), (11.5, 23)))
 
 
-def trail(p):
-    """The flag of 1995 and the squares that follow it."""
-    flag(p, 8, 2, 23, ("#ff3a1f", "#25b135", "#2a4bff", "#ffd400"), 0.1, 0.06, 0.12, "#000000")
-    for j in range(5):
-        for i in range(3):
-            p.fillRect(QRectF(1 + i * 2.5, 5 + 5 * j + 0.9 * i, 1.6, 2), QColor(("#ff3a1f", "#2a4bff")[j // 3] if i else "#000000"))
-
-
 ICONS = {
-    "trail": trail,
     "chip": chip, "stick": stick, "thermo": thermo, "watch": watch, "down": lambda p: arrow(p, "#3fa34d"),
     "up": lambda p: arrow(p, "#3f7fd8", False), "cell": cell, "adapter": adapter, "wave": wave, "antenna": antenna, "steps": steps,
     "seed": seed, "power": power, "key": key, "speaker": speaker, "white speaker": lambda p: speaker(p, "#ffffff"), "note": note,
     "person": lambda p: person(p, 1, 1, 30),
-    "flag": lambda p: flag(p, 3, 4, 24), "panes": lambda p: flag(p, 4, 4, 24, ("#0a7be0", "#1191f2", "#0a86ea", "#2aa5ff"), 0, 0, 0.07),
+    "sign": lambda p: sign(p, 0, 0, 32), "white sign": lambda p: sign(p, 0, 0, 32, "#ffffff"),
+    "old sign": lambda p: sign(p, 0, 0, 32, "#00e060", QColor("#003c3c"), "#000000"),
+    "flat sign": lambda p: sign(p, 0, 0, 32, "#ffffff", QColor("#0a7be0"), "#0a7be0"),
     "folder": folder, "documents": lambda p: folder(p, mark=lines), "pictures": lambda p: folder(p, mark=view),
     "music": lambda p: folder(p, mark=tune), "computer": computer, "drive": drive, "globe": globe, "letter": letter,
     "gear": gear, "panel": panel, "lens": lens, "help": question, "run": run, "printer": printer, "film": film, "bin": bin,
@@ -551,7 +529,7 @@ ICONS = {
 
 # What each icon shows, for the elements of the Studio.
 NAMES = {
-    "flag": "Flag in the wind", "trail": "Flag of 1995", "panes": "Four panes", "person": "Account", "computer": "Computer",
+    "sign": "Atelier sign", "white sign": "White sign", "old sign": "Sign of 1995", "flat sign": "Flat sign", "person": "Account", "computer": "Computer",
     "chip": "Processor", "stick": "Memory",
     "drive": "Disk", "adapter": "Graphics", "thermo": "Temperature", "wave": "Frequency", "cell": "Battery", "down": "Download", "up": "Upload",
     "antenna": "Wi-Fi", "globe": "Network", "watch": "Time", "steps": "Processes", "seed": "Kernel", "note": "Song", "speaker": "Sound",
@@ -667,7 +645,7 @@ def meadow(p, wide, high):
 
 
 def ribbons(p, wide, high):
-    """The blue light of 2009, with the flag in the middle."""
+    """The blue light of 2009."""
     light = glow(wide * 0.46, high * 0.56, wide * 0.72, (0, "#59c9f5"), (0.3, "#2191d8"), (0.62, "#1557a8"), (1, "#0a2a66"))
     p.fillRect(QRectF(0, 0, wide, high), light)
     for i in range(5):

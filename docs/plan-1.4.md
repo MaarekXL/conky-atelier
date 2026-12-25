@@ -1,6 +1,6 @@
 # Conky Atelier 1.4 · Galerie, studio rapide et mesures complètes
 
-**Statut** — Étape 1 publiée dans la 1.3.1. Étape 2 publiée dans la 1.3.2. Étape 3 publiée dans la 1.4.0. Étape 4 commencée dans la 1.5.0, publication à faire. Étape 5 publiée dans la 1.6.0, un point reste ouvert. Cocher uniquement les tâches dont le résultat a été vérifié.
+**Statut** — Étape 1 publiée dans la 1.3.1. Étape 2 publiée dans la 1.3.2. Étape 3 publiée dans la 1.4.0. Étape 4 commencée dans la 1.5.0, publication à faire. Étape 5 publiée dans la 1.6.0, un point reste ouvert. Étapes 6 à 13 publiées dans la 1.13.0, avec des essais encore ouverts sur du vrai matériel. Cocher uniquement les tâches dont le résultat a été vérifié.
 
 ## Objectif
 
@@ -131,7 +131,7 @@ Comparaison du 25 décembre 2026 avec la [version 3.0.0 de ConkyForge](https://g
 - [x] Ajouter quatre modèles en pixel art, avec une police et des styles de widgets.
 - [x] Ajouter trois modèles anime, avec des personnages et des paysages originaux.
 - [x] Ajouter neuf fonds calculés par un shader, lisses ou en pixel art, avec leur [coût mesuré](performances-1.2.10.md#modèles-et-shaders-de-la-180).
-- [ ] Avant toute publication, décider si les logos Windows redessinés restent dans le paquet. Ce sont des marques de Microsoft.
+- [x] Avant toute publication, retirer les logos Windows redessinés, qui sont des marques de Microsoft. Le signe d’Atelier les remplace.
 
 ## Étape 8 · Studio 2D et thèmes à composer
 
@@ -194,13 +194,13 @@ Comparaison du 25 décembre 2026 avec la [version 3.0.0 de ConkyForge](https://g
 | **1.5.2** | Étape 1, mises à jour disponibles. Publié avec la 1.6.0 |
 | **1.5.3** | Étape 2, parcours mesuré et corrigé. Publié avec la 1.6.0 |
 | **1.6.0** | Étape 5, styles, 25 modèles, météo et musique |
-| **1.7.0** | Étape 6, mouvement et effets. Non publié |
-| **1.8.0** | Étape 7, pixel art, anime, shaders et 35 modèles. Non publié |
-| **1.9.0** | Étape 8, Studio 2D, éléments et fenêtre principale. Non publié |
-| **1.10.0** | Étape 9, boutons sur le bureau. Non publié |
-| **1.11.0** | Étape 10, plans, estompe et 36 modèles. Non publié |
-| **1.12.0** | Étape 11, consolidation : MATE, KDE, règles et panneau du Studio. Non publié |
-| **1.12.1** | Étape 12, polices de Google Fonts, capteurs AMD, Intel et NVIDIA, adresses IP. Non publié |
-| **1.13.0** | Étape 13, accord avec le bureau. Non publié |
+| **1.7.0** | Étape 6, mouvement et effets. Publié avec la 1.13.0 |
+| **1.8.0** | Étape 7, pixel art, anime, shaders et 35 modèles. Publié avec la 1.13.0 |
+| **1.9.0** | Étape 8, Studio 2D, éléments et fenêtre principale. Publié avec la 1.13.0 |
+| **1.10.0** | Étape 9, boutons sur le bureau. Publié avec la 1.13.0 |
+| **1.11.0** | Étape 10, plans, estompe et 36 modèles. Publié avec la 1.13.0 |
+| **1.12.0** | Étape 11, consolidation : MATE, KDE, règles et panneau du Studio. Publié avec la 1.13.0 |
+| **1.12.1** | Étape 12, polices de Google Fonts, capteurs AMD, Intel et NVIDIA, adresses IP. Publié avec la 1.13.0 |
+| **1.13.0** | Étape 13, accord avec le bureau |
 
 Les images clés et les effets holographiques, prévus pour la 1.3.1 et la 1.3.2 dans le [plan 1.3](plan-1.3.md), passent après la 1.4.0. Ils apportent moins à un nouvel utilisateur.

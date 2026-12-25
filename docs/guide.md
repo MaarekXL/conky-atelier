@@ -79,7 +79,7 @@ At the first launch, the **Welcome** window offers six models (1.13). Click one:
 | **Globe** | 3D | Globe and network traffic |
 | **Floating** | 2D | Time and readings laid on your wallpaper, which fade when all is calm |
 
-In the four Windows styles, the start menu is a drawing: it shows your busiest programs and your readings, but cannot be clicked. The backgrounds, icons and logos are redrawn for Atelier, without any Microsoft file. Windows and its logos are trademarks of Microsoft. Atelier is neither affiliated with nor endorsed by Microsoft.
+In the four Windows styles, the start menu shows your busiest programs and your readings. Its folders and applications [open with a click](#act-with-a-click--110) on the desktop. The backgrounds, the icons and the sign of the start buttons are drawn for Atelier, without any Microsoft file or logo. Windows is a trademark of Microsoft. Atelier is neither affiliated with nor endorsed by Microsoft.
 
 **System card** uses the logo that your distribution installs. When it finds none, it shows a penguin. The characters and landscapes of the anime and pixel art themes are original.
 

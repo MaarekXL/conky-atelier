@@ -175,7 +175,7 @@ class ModelTests(unittest.TestCase):
                 words = [obj for obj in scene["objects"] if obj["kind"] in blocks.LETTERS]
                 self.assertGreater(len(words), 35)  # the texts can be edited, they are not part of a picture
                 free = [obj for obj in scene["objects"] if not obj["group"]]
-                self.assertLessEqual(len(free), 2)  # the wallpaper, and the flag of Windows 7
+                self.assertLessEqual(len(free), 2)  # the wallpaper, and the sign of Windows 7
 
     def test_every_model_has_room_left_for_changes(self):
         for name, scene in self.scenes.items():
