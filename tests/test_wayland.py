@@ -222,6 +222,13 @@ class DesktopTests(unittest.TestCase):
                 process.terminate()
                 self.assertEqual(process.wait(10), 0)
 
+    def test_plasma_keeps_the_scene_when_it_shows_the_desktop(self):
+        """KWin only spares the surfaces that carry this name."""
+        process = self.start([sys.executable, str(Path(wayland.__file__).with_name("scene_player.py")), str(self.scene)],
+                             WAYLAND_DISPLAY=self.sway(), WAYLAND_DEBUG="client")
+        asked = next(line for line in process.stdout if "get_layer_surface" in line)
+        self.assertIn('"desktop"', asked)
+
     def test_a_scene_follows_its_screen(self):
         config = self.folder / "two.conf"
         config.write_text("xwayland disable\n" + "".join(

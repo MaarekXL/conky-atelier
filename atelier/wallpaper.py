@@ -84,6 +84,18 @@ def xfce():
                                      for name in ("xfce-x.svg", "xfce-shapes.svg", "xfce-verticals.png"))), None)
 
 
+def plasma():
+    """The picture of the global theme. Plasma does not write it down until the user chooses another one."""
+    package = config() / "kdedefaults/package"
+    name = package.read_text(encoding="utf-8").strip() if package.exists() else "org.kde.breeze.desktop"
+    for folder in data_folders():
+        settings = configparser.RawConfigParser(strict=False, interpolation=None)
+        settings.optionxform = str
+        if settings.read(folder / "plasma/look-and-feel" / name / "contents/defaults", encoding="utf-8"):
+            return settings.get("Wallpaper", "Image", fallback="Next")
+    return "Next"
+
+
 def kde():
     """Plasma keeps a picture, or the folder of a package that holds several sizes."""
     settings = configparser.RawConfigParser(strict=False, interpolation=None)
@@ -91,7 +103,7 @@ def kde():
     settings.read(config() / "plasma-org.kde.plasma.desktop-appletsrc", encoding="utf-8")
     spaces = [name for name in settings.sections() if re.fullmatch(r"Containments\]\[\d+", name) and "wallpaperplugin" in settings[name]]
     spaces.sort(key=lambda name: settings[name].get("lastScreen") != "0")
-    found = "Next"
+    found = plasma()
     if spaces:
         plugin = settings[spaces[0]]["wallpaperplugin"]
         chosen = f"{spaces[0]}][Wallpaper][{plugin}][General"

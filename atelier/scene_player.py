@@ -14,6 +14,7 @@ import scene_store as store
 import screens
 import wayland
 from PyQt6.QtCore import QEventLoop, QTimer
+from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import QApplication
 from reactor import desktop_window, notify_ready, place, rendered, see_through
 from scene_canvas import Canvas
@@ -34,6 +35,8 @@ class SceneDocument:
 def main():
     wayland.choose()
     app = QApplication(sys.argv[:1])
+    app.setDesktopFileName(os.getenv("FLATPAK_ID", "conky-atelier"))
+    app.setWindowIcon(QIcon(str(Path(__file__).resolve().with_name("conky-atelier.png"))))
     app.setQuitOnLastWindowClosed(False)  # closing a question keeps the theme
     stopping = []
     language.select(os.getenv("CONKY_ATELIER_LANGUAGE", "system"))  # units inside text readings

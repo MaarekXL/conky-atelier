@@ -66,6 +66,32 @@ class StudioTests(unittest.TestCase):
         self.assertIn("Remove from desktop", labels)
         self.assertNotIn("Activate", labels)
 
+    def test_a_desktop_without_notification_area_keeps_the_manager(self):
+        window = self.window()
+        for tray in (False, True):
+            with self.subTest(tray=tray), patch.object(window.tray, "isSystemTrayAvailable", return_value=tray), \
+                    patch.object(app.QApplication, "quit") as leave, patch.object(app.QDialog, "exec", return_value=0):
+                window.show()
+                window.close()
+                self.assertFalse(window.isVisible())
+                leave.assert_not_called()
+                window.settings()
+                found = [b for d in window.findChildren(app.QDialog) for b in d.findChildren(app.QPushButton) if b.text() == "Quit manager"]
+                self.assertEqual(len(found), not tray)
+                for b in found:
+                    b.click()
+                self.assertEqual(leave.called, not tray)
+                for d in window.findChildren(app.QDialog):
+                    d.setParent(None)
+
+    def test_an_error_shows_the_window_without_a_notification_area(self):
+        window = self.window()
+        del window.error
+        with patch.object(window.tray, "isSystemTrayAvailable", return_value=False), patch.object(app.QMessageBox, "warning") as told:
+            window.error("Broken")
+        self.assertTrue(window.isVisible())
+        told.assert_called_once()
+
     def test_each_way_to_create_opens_its_window(self):
         window = self.window()
         with patch.object(window, "models") as opened:

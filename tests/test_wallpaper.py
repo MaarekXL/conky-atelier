@@ -122,8 +122,16 @@ class PlaceTests(WallpaperCase):
         self.paint("#ffffff", name="share/wallpapers/Next/contents/images/1080x1920.png")
         wide = self.paint("#ffffff", name="share/wallpapers/Next/contents/images/5120x2880.png")
         self.assertEqual(self.find("KDE"), wide)
+        # The picture of the distribution, that Plasma does not write in the settings of the user
+        usual = self.paint("#ffffff", name="share/wallpapers/DebianTheme/contents/images/1920x1080.png")
+        theme = self.folder / "share/plasma/look-and-feel/org.debian.desktop/contents/defaults"
+        theme.parent.mkdir(parents=True)
+        theme.write_text("[kdeglobals][General]\nColorScheme=A\n\n[Wallpaper]\nImage=DebianTheme\n")
+        (self.folder / "config/kdedefaults").mkdir(parents=True)
+        for name, picture in (("org.debian.desktop", usual), ("org.unknown", wide)):
+            (self.folder / "config/kdedefaults/package").write_text(name)
+            self.assertEqual(self.find("KDE"), picture)
         chosen = self.paint("#ffffff")
-        (self.folder / "config").mkdir()
         file = self.folder / "config/plasma-org.kde.plasma.desktop-appletsrc"
         for line in (f"Image={chosen}", f"Image={chosen.as_uri()}"):
             file.write_text(PLASMA.format(plugin="org.kde.image", line=line))

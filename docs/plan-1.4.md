@@ -147,7 +147,7 @@ Comparaison du 25 décembre 2026 avec la [version 3.0.0 de ConkyForge](https://g
 - [x] Recevoir le clic sur les boutons seulement, et le laisser au bureau partout ailleurs, sous X11 et sous Wayland `layer-shell`.
 - [x] Ajouter **Au clic** au Studio, des boutons tout prêts aux éléments et un réglage **Réagir aux clics** par thème.
 - [x] Relier les menus Démarrer, les barres des tâches et les commandes de musique des modèles.
-- [ ] Essayer les fenêtres de confirmation sur GNOME, KDE, Xfce et MATE.
+- [x] Essayer les fenêtres de confirmation sur GNOME, KDE, Xfce et MATE, jusqu’à la vraie fermeture et au vrai arrêt.
 
 ## Étape 10 · Plans et estompe
 
@@ -164,7 +164,7 @@ Comparaison du 25 décembre 2026 avec la [version 3.0.0 de ConkyForge](https://g
 - [x] Essayer le Studio sur le vrai écran : glisser un objet, changer de plan, estomper, annuler.
 - [x] Essayer les boutons de **Flottant** avec un vrai lecteur de musique, et respecter l’attente des règles quand rien ne bouge.
 - [x] Replier les réglages peu utilisés du panneau de droite.
-- [ ] Essayer Atelier dans une session complète de GNOME, KDE, Xfce et MATE.
+- [x] Essayer Atelier dans une session complète de GNOME, KDE, Xfce et MATE. Fait dans des machines virtuelles, sous X11 et sous Wayland. Six défauts corrigés, voir [la compatibilité](compatibilite.md#sessions-complètes).
 - [ ] Faire essayer le Studio 2D dix minutes à quelqu’un d’autre.
 
 ## Étape 12 · Polices et capteurs
@@ -177,7 +177,7 @@ Comparaison du 25 décembre 2026 avec la [version 3.0.0 de ConkyForge](https://g
 
 ## Étape 13 · Accord avec le bureau
 
-- [x] Accorder les couleurs d’une scène au fond d’écran, ou à une image choisie, avec des textes lisibles. Recherche essayée sur les vrais réglages de Cinnamon, Xfce et MATE. GNOME et KDE sont simulés.
+- [x] Accorder les couleurs d’une scène au fond d’écran, ou à une image choisie, avec des textes lisibles. Recherche essayée sur les vrais réglages de Cinnamon, GNOME, KDE, Xfce et MATE.
 - [x] Choisir l’écran d’un thème du Studio ou de Reactor, et le suivre quand l’écran est débranché puis rebranché. Essayé sur deux écrans virtuels avec Muffin, Mutter, KWin, Xfwm4, Marco et Sway.
 - [ ] Essayer le choix de l’écran avec deux vrais moniteurs.
 - [ ] Accueillir au premier lancement.

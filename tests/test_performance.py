@@ -169,6 +169,11 @@ class PerformanceTests(unittest.TestCase):
                 self.assertEqual(view.testAttribute(kinds.WA_X11NetWmWindowTypeDesktop), kind == "Desktop")
                 self.assertEqual(view.testAttribute(kinds.WA_X11NetWmWindowTypeDock), kind == "Dock")
                 self.assertEqual(bool(view.companion), kind == "Normal")
+                if view.companion:  # on Wayland it showed as a white square, with an entry in the taskbar
+                    with patch("reactor.QGuiApplication.platformName", return_value="wayland"):
+                        desktop_window(other := QWidget())
+                    self.addCleanup(other.close)
+                    self.assertIsNone(other.companion)
                 if view.companion:
                     self.addCleanup(view.companion.close)
                     place(view, self.qt, lambda area: (40, 30))

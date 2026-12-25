@@ -17,7 +17,7 @@ Pour un premier essai, suivez plutôt le [tutoriel du ventilateur](tutoriel-vent
 
 ## Choisir et régler un thème
 
-1. Ouvrez Conky Atelier depuis le menu des applications. Fermer la fenêtre laisse le gestionnaire actif dans le panneau, près de l’horloge.
+1. Ouvrez Conky Atelier depuis le menu des applications. Fermer la fenêtre laisse le gestionnaire actif dans le panneau, près de l’horloge. GNOME n’a pas cette zone : rouvrez Atelier depuis le menu, et arrêtez-le avec **Réglages → Quitter le gestionnaire** (1.13).
 2. À gauche, **Créer** propose les quatre façons de commencer, et **Mes thèmes** contient votre bibliothèque. Un point vert signale le thème affiché. Le champ de recherche filtre la liste (1.9.0).
 3. Sélectionnez un thème, puis **Activer**, ou double-cliquez dessus. Un clic droit donne les autres actions. Le nouveau thème remplace celui qui est affiché. En cas d’échec, Atelier tente de rétablir le bureau précédent.
 4. **Personnaliser** règle les couleurs, la police, la taille et les sections des cinq thèmes classiques et de Reactor 3D. Pour une scène du Studio, ce bouton règle la qualité, et **Modifier dans le Studio** rouvre la scène (1.5.3). Cliquez ensuite sur **Activer** dans le Studio pour remplacer celle du bureau.
@@ -366,7 +366,7 @@ Un objet presque invisible ne reçoit plus les clics. Le modèle **Flottant**, d
 | **Fluide** | 30 | Oui | 350 000 triangles |
 | **Ultra** | 60 | Oui | 150 000 triangles |
 
-Ce choix reste sur votre ordinateur et ne modifie pas le projet. Sur batterie, l’animation est limitée à 10 images/s. Elle s’arrête quand une application en plein écran couvre la scène. Si l’ordinateur est trop lent pour la qualité choisie, Atelier propose une qualité plus légère. Voir les [mesures de performance](performances-1.2.10.md).
+Ce choix reste sur votre ordinateur et ne modifie pas le projet. Sur batterie, l’animation est limitée à 10 images/s. Elle s’arrête quand une application en plein écran couvre la scène, sauf dans une session Wayland. Si l’ordinateur est trop lent pour la qualité choisie, Atelier propose une qualité plus légère. Voir les [mesures de performance](performances-1.2.10.md).
 
 ### Choisir l’écran d’un thème · 1.13
 

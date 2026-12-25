@@ -87,7 +87,7 @@ def desktop_window(view, clickable=False):
     flags = kinds.Tool | kinds.FramelessWindowHint | kinds.WindowStaysOnBottomHint | kinds.WindowDoesNotAcceptFocus
     view.setWindowFlags(flags if clickable else flags | kinds.WindowTransparentForInput)
     view.companion = None
-    if kind == "Normal":
+    if kind == "Normal" and QGuiApplication.platformName() == "xcb":
         # KDE keeps a program that also owns a Desktop window on every workspace and with "Show desktop"
         view.companion = QWidget(None, flags | kinds.WindowTransparentForInput)
         view.companion.setAttribute(Qt.WidgetAttribute.WA_X11NetWmWindowTypeDesktop)

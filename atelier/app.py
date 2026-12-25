@@ -247,12 +247,9 @@ class Window(QMainWindow):
         self.activateWindow()
 
     def closeEvent(self, event):
-        if self.tray.isSystemTrayAvailable():
-            self.hide()
-            event.ignore()
-        else:
-            self.quit()
-            event.accept()
+        # Without a notification area, as on GNOME, the applications menu shows the window again.
+        self.hide()
+        event.ignore()
 
     def quit(self):
         if self.worker and self.worker.isRunning():
@@ -263,6 +260,8 @@ class Window(QMainWindow):
 
     def error(self, msg):
         self.statusBar().showMessage(str(msg), 15000)
+        if not self.isVisible() and not self.tray.isSystemTrayAvailable():
+            self.present()
         if self.isVisible():
             QMessageBox.warning(self, "Conky Atelier", str(msg))
         else:
@@ -620,6 +619,8 @@ class Window(QMainWindow):
         updated = deepcopy(self.state)
         updated["themes"][uid] = theme
         updated["active"] = [uid]
+        if uid in self.displayed and lib.unit(uid, 0) not in lib.active_units():
+            self.displayed.discard(uid)  # it stopped by itself: start it again
         done = self.change_desktop(updated, selected=uid)
         lib.discard_scene(uid, *((previous, theme) if done else (theme, previous)))
         if done:
@@ -780,6 +781,9 @@ class Window(QMainWindow):
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
         buttons.accepted.connect(d.accept)
         buttons.rejected.connect(d.reject)
+        if not self.tray.isSystemTrayAvailable():
+            leave = buttons.addButton(tr("Quit manager"), QDialogButtonBox.ButtonRole.ResetRole)
+            leave.clicked.connect(lambda: (d.reject(), self.quit()))
         form.addRow(buttons)
         if d.exec():
             selected = codes[languages.currentIndex()]
@@ -960,8 +964,6 @@ def main():
             window.activate_scene(*scene)
         window.start_at_sign_in()
     QTimer.singleShot(0, start)
-    if session or scene:
-        QTimer.singleShot(10000, lambda: None if window.tray.isSystemTrayAvailable() else window.present())
     return app.exec()
 
 

@@ -17,7 +17,7 @@ For a first try, start with the [fan tutorial](fan-tutorial.md).
 
 ## Choose and adjust a theme
 
-1. Open Conky Atelier from the applications menu. When you close the window, the manager stays in the system tray.
+1. Open Conky Atelier from the applications menu. When you close the window, the manager stays in the system tray. GNOME has no tray: open Atelier again from the menu, and stop it with **Settings → Quit manager** (1.13).
 2. On the left, **Create** offers the four ways to start, and **My themes** holds your library. A green dot marks the theme on display. The search field filters the list (1.9.0).
 3. Select a theme, then **Activate**, or double-click it. A right click gives the other actions. The new theme replaces the one on display. If it fails to start, Atelier tries to restore the previous desktop.
 4. **Customize** changes the colors, font, size and sections of the five classic themes and Reactor 3D. For a Studio scene, it changes the quality, and **Edit in Studio** opens the scene again (1.5.3). Then click **Activate** in Studio to replace the one on the desktop.
@@ -366,7 +366,7 @@ Set the **Desktop quality** in Studio, or later with **Customize**.
 | **Smooth** | 30 | Yes | 350,000 triangles |
 | **Ultra** | 60 | Yes | 150,000 triangles |
 
-This choice stays on your computer and does not change the project. On battery, animation is limited to 10 FPS. It pauses when a fullscreen application covers the scene. If the computer is too slow for the chosen quality, Atelier suggests a lighter one. See the [performance measurements](performances-1.2.10.md) (in French).
+This choice stays on your computer and does not change the project. On battery, animation is limited to 10 FPS. It pauses when a fullscreen application covers the scene, except in a Wayland session. If the computer is too slow for the chosen quality, Atelier suggests a lighter one. See the [performance measurements](performances-1.2.10.md) (in French).
 
 ### Choose the screen of a theme · 1.13
 
