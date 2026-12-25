@@ -418,7 +418,7 @@ class StudioTests(unittest.TestCase):
     def test_sheet_and_letter_styles_have_their_own_drawing(self):
         v = self.editor
         for kind in ("Card", "Text"):
-            found = set()
+            found = {}
             for style in store.STYLES[kind]:
                 v.new(False) if not v.doc.items else None
                 v.doc.data["objects"][:] = [store.item(kind, z=0, sx=1, sy=1, style=style, color="#4fa0e0", text="Atelier")]
@@ -426,8 +426,10 @@ class StudioTests(unittest.TestCase):
                 v.canvas.render_scene(v.doc)
                 QTest.qWait(40)
                 picture = v.canvas.picture()
-                found.add(bytes(picture.constBits().asarray(picture.sizeInBytes())))
-            self.assertEqual(len(found), len(store.STYLES[kind]), kind)
+                found[style] = bytes(picture.constBits().asarray(picture.sizeInBytes()))
+            if kind == "Text":  # a font without thin letters, such as DejaVu, draws the regular ones
+                self.assertNotEqual(found.pop("Thin"), found[""])
+            self.assertEqual(len(set(found.values())), len(found), kind)
         v.doc.data["objects"].clear()
         v.refresh()
 

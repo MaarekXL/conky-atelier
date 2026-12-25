@@ -471,8 +471,10 @@ class StudioTests(unittest.TestCase):
             QTest.qWait(60)
             a, b, c, d = store.boxes([v.doc.items[i] for i in v.doc.selected])[0]
             point = v.canvas.panel.project({"x": (a + c) / 2, "y": (b + d) / 2, "z": 0}, 0, 0, 0)
-            self.assertAlmostEqual(point.x(), x, delta=3)
-            self.assertAlmostEqual(point.y(), y, delta=3)
+            beside = v.canvas.panel.project({"x": (a + c) / 2 + 1, "y": (b + d) / 2, "z": 0}, 0, 0, 0)
+            unit = beside.x() - point.x()  # pixels in one unit of the scene: they depend on the size of the view
+            self.assertAlmostEqual(point.x(), x, delta=1.2 * unit)
+            self.assertAlmostEqual(point.y(), y, delta=1.2 * unit)
 
     def test_the_view_lets_the_window_receive_what_is_dropped(self):
         self.assertFalse(self.editor.canvas.acceptDrops())
