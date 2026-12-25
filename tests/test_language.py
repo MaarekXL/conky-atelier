@@ -7,6 +7,7 @@ import sys
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+from urllib.parse import unquote
 
 import app
 import assistant
@@ -142,7 +143,7 @@ class GuideTests(unittest.TestCase):
                     continue
                 path, _, anchor = link.partition("#")
                 with self.subTest(page=page.name, link=link):
-                    target = page.parent / path if path else page
+                    target = page.parent / unquote(path) if path else page
                     self.assertTrue(target.exists())
                     if anchor:
                         self.assertIn(anchor, anchors(target.read_text()))

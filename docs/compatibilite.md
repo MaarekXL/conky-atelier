@@ -72,7 +72,7 @@ Non essayés dans ces sessions : le verrouillage de GNOME et de KDE sous X11, de
 
 ## Flatpak
 
-Construit avec la 1.13.0 le 25 décembre 2026 sur Debian 13, avec Qt 6.11 et Conky 1.22.1. Rien n’est publié. Le fichier pèse 9,7 Mo, sans l’environnement KDE partagé entre les applications, qui se télécharge depuis Flathub à la première installation. Il est prévu pour les processeurs x86_64.
+Construit avec la 1.13.0 le 25 décembre 2026 sur Debian 13, avec Qt 6.11 et Conky 1.22.1. Il se télécharge depuis la [page de la version](https://github.com/MaarekXL/conky-atelier/releases/tag/v1.13.0). Le fichier pèse 9,7 Mo, sans l’environnement KDE partagé entre les applications, qui se télécharge depuis Flathub à la première installation. Il est prévu pour les processeurs x86_64.
 
 ```sh
 flatpak install --user ./conky-atelier_1.13.0_x86_64.flatpak

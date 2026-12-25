@@ -2,9 +2,9 @@
 
 **Statut** — Version 1.3.0 publiée le 24 décembre 2026. La suite est dans le [plan 1.4](plan-1.4.md). Les cases cochées correspondent aux vérifications du harness sous Debian 13.
 
-**Point de départ** — [Conky Atelier 1.2.5](https://github.com/MaarekXL/conky-dashboard/releases/tag/v1.2.5), Debian 13 sous X11, PyQt6 et Qt Quick 3D.
+**Point de départ** — [Conky Atelier 1.2.5](https://github.com/MaarekXL/conky-atelier/releases/tag/v1.2.5), Debian 13 sous X11, PyQt6 et Qt Quick 3D.
 
-**Dépôt** — [MaarekXL/conky-dashboard](https://github.com/MaarekXL/conky-dashboard)
+**Dépôt** — [MaarekXL/conky-atelier](https://github.com/MaarekXL/conky-atelier)
 
 ## 1. Objectif et critère de réussite
 
@@ -261,7 +261,7 @@ Faire évoluer progressivement la navigation en conservant le style sombre et le
 - [x] Rédiger les notes dans `releases/v1.3.0.md` et vérifier la version du paquet.
 - [x] Après validation, fusionner dans `main`, contrôler le tag `v1.3.0`, la release et les fichiers Debian et `SHA256SUMS`.
 
-**État de la 1.3.0** — Le paquet est construit deux fois dans des conditions différentes, avec le même résultat. Il est installé dans un Debian 13 neuf, testé, puis mis à jour depuis la 1.2.5 et la 1.2.8. Le [harness](harness.md#rapports-github-actions) refuse un contrôle où manque une suite d’import, de rendu, de sauvegarde ou de compatibilité. L’[exécution sur GitHub](https://github.com/MaarekXL/conky-dashboard/actions/runs/51641555349) a réussi avec 136 tests, aucun ignoré.
+**État de la 1.3.0** — Le paquet est construit deux fois dans des conditions différentes, avec le même résultat. Il est installé dans un Debian 13 neuf, testé, puis mis à jour depuis la 1.2.5 et la 1.2.8. Le [harness](harness.md#rapports-github-actions) refuse un contrôle où manque une suite d’import, de rendu, de sauvegarde ou de compatibilité. L’[exécution sur GitHub](https://github.com/MaarekXL/conky-atelier/actions/runs/51641555349) a réussi avec 136 tests, aucun ignoré.
 
 **État du jalon 1.2.14** — Le guide ([français](guide.fr.md), [anglais](guide.md)), le tutoriel ([français](tutoriel-ventilateur.md), [anglais](fan-tutorial.md)) et la description du format ([v1](format-atelier-v1.md), [v2](format-atelier-v2.md), [anglais](atelier-format.md)) décrivent la version actuelle. `test_language.py` ouvre les fenêtres principales dans les deux langues, vérifie que les guides nomment des commandes existantes et compare la description du format au code. Les pages 1.2.8 à 1.2.10 restent en français.
 
