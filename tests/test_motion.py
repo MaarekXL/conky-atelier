@@ -15,6 +15,7 @@ from copy import deepcopy
 from pathlib import Path
 from unittest.mock import patch
 
+import drivers
 import language
 import metrics
 import motion
@@ -200,7 +201,7 @@ class MetricTests(unittest.TestCase):
     def test_empty_machine_reports_every_sensor_unavailable(self):
         values = self.sampler.sample(metrics.METRICS)
         self.assertEqual(values.keys(), metrics.METRICS.keys())
-        always = {"time.hour", "time.minute", "time.second", "time.day", "disk.used", "disk.free"}
+        always = {"time.hour", "time.clock", "time.minute", "time.second", "time.day", "disk.used", "disk.free"}
         self.assertEqual({k for k, v in values.items() if v is not None}, always)
 
     def test_processor_memory_clock(self):
@@ -331,10 +332,10 @@ class MetricTests(unittest.TestCase):
         self.put("sys/class/net/lo/statistics/rx_bytes", 1)
         with patch.object(metrics.Sampler, "address", staticmethod(lambda name: "10.0.0.2 " + name)):
             values = self.sampler.sample(("memory.cache", "memory.swap", "memory.pressure", "cpu.average",
-                                          "battery.power", "system.name", "system.host", "net.address",
+                                          "battery.power", "system.name", "system.host", "net.address", "net.public",
                                           "net.received", "net.address:../eth0", "system.failed"))
         self.assertEqual(list(values.values()), [2, 25, 12.5, 1.25, 22, "Debian GNU/Linux 13 (trixie)", "atelier",
-                                                 "10.0.0.2 eth0", 3, None, None])
+                                                 "10.0.0.2 eth0", None, 3, None, None])
         self.assertEqual(self.sampler.items("net.down"), ["eth0"])
         self.assertEqual(self.sampler.top("memory.free"), 8)
 
@@ -405,6 +406,82 @@ class MetricTests(unittest.TestCase):
         self.assertEqual(list(self.sampler.sample(names).values()), [25, 900, 33, None, 25, None])
         self.assertEqual(self.sampler.items("gpu.load"), ["card0", "card1"])
 
+    def test_recent_intel_card(self):
+        """xe numbers the chip 2, gives no power and counts the use of each program in cycles."""
+        self.put("sys/devices/0000:03:00.0/hwmon/hwmon5/name", "xe")
+        for name, value in (("temp2_input", 54000), ("temp3_input", 60000), ("fan1_input", 1350), ("energy1_input", 5e6)):
+            self.put("sys/devices/0000:03:00.0/hwmon/hwmon5/" + name, value)
+        (self.root / "sys/class/drm/card0").mkdir(parents=True)
+        (self.root / "sys/class/drm/card0/device").symlink_to(self.root / "sys/devices/0000:03:00.0")
+        for program in (10, 11):
+            for name in (3, 4):  # both lead to the same counters
+                (self.root / f"proc/{program}/fd").mkdir(parents=True, exist_ok=True)
+                (self.root / f"proc/{program}/fd/{name}").symlink_to("/dev/dri/renderD128")
+
+        def counters(program, render, copy, total):
+            for name in (3, 4):
+                self.put(f"proc/{program}/fdinfo/{name}",
+                         f"drm-driver:\txe\ndrm-client-id:\t{program}\ndrm-pdev:\t0000:03:00.0\n"
+                         f"drm-cycles-rcs:\t{render}\ndrm-total-cycles-rcs:\t{total}\n"
+                         f"drm-cycles-bcs:\t{copy}\ndrm-total-cycles-bcs:\t{total}\ndrm-engine-capacity-bcs:\t2")
+        counters(10, 100, 0, 1000)
+        counters(11, 500, 0, 1000)
+        names = ("gpu.temp", "gpu.fan", "gpu.power", "gpu.load")
+        self.assertTrue(self.sampler.available("gpu.load") and self.sampler.available("gpu.power"))
+        self.now = 2
+        counters(10, 350, 800, 2000)
+        counters(11, 600, 0, 2000)
+        self.put("sys/devices/0000:03:00.0/hwmon/hwmon5/energy1_input", 65e6)
+        self.assertEqual(list(self.sampler.sample(names).values()), [54, 1350, 30, 40])
+        self.put("sys/devices/0000:03:00.0/power/runtime_status", "suspended")
+        self.assertEqual(set(self.sampler.sample(names).values()), {None})
+
+    def test_integrated_intel_card(self):
+        """i915 gives the time of each engine. A program that starts between two readings does not count at once."""
+        (self.root / "sys/devices/0000:00:02.0").mkdir(parents=True)
+        (self.root / "sys/class/drm/card0").mkdir(parents=True)
+        (self.root / "sys/class/drm/card0/device").symlink_to(self.root / "sys/devices/0000:00:02.0")
+        for program in (10, 11):
+            (self.root / f"proc/{program}/fd").mkdir(parents=True)
+            (self.root / f"proc/{program}/fd/3").symlink_to("/dev/dri/card0")
+        text = "drm-client-id: {0}\ndrm-pdev: 0000:00:02.0\ndrm-engine-render: {1} ns\ndrm-engine-capacity-video: 2"
+        self.put("proc/10/fdinfo/3", text.format(10, 10 ** 12))
+        self.assertIsNone(self.sampler.sample(["gpu.load"])["gpu.load"])
+        self.now = 2
+        self.put("proc/10/fdinfo/3", text.format(10, 10 ** 12 + 5 * 10 ** 8))
+        self.put("proc/11/fdinfo/3", text.format(11, 10 ** 12))
+        self.assertEqual(self.sampler.sample(["gpu.load"])["gpu.load"], 25)
+        self.assertFalse(self.sampler.available("gpu.power") or self.sampler.available("gpu.temp"))
+        for program in (10, 11):  # a driver without counters, such as the one of a virtual machine
+            self.put(f"proc/{program}/fdinfo/3", "pos: 0\nflags: 02100002")
+        self.assertFalse(metrics.Sampler(self.root).available("gpu.load"))
+
+    def test_processor_power(self):
+        folder = "sys/class/powercap/intel-rapl:"
+        self.assertFalse(self.sampler.available("cpu.power"))
+        for zone, name, energy in (("0", "package-0", 90e6), ("0:0", "core", 5e6), ("1", "psys", 7e6)):
+            self.put(folder + zone + "/name", name)
+            self.put(folder + zone + "/energy_uj", energy)
+            self.put(folder + zone + "/max_energy_range_uj", 100e6)
+        self.assertTrue(self.sampler.available("cpu.power"))
+        self.now = 2
+        self.put(folder + "0/energy_uj", 14e6)  # the counter has started again
+        self.assertEqual(self.sampler.sample(["cpu.power"])["cpu.power"], 12)
+
+    def test_sensors_have_plain_names(self):
+        for item, title in (("k10temp/Tdie", "AMD processor · chip"), ("coretemp/Package id 0", "Intel processor · whole processor"),
+                            ("coretemp/Core 4", "Intel processor · core 4"), ("amdgpu/junction", "AMD graphics · hottest point"),
+                            ("nvme #2/Composite", "SSD #2 · whole disk"), ("iwlwifi_1/temp1", "Wi-Fi · sensor 1"),
+                            ("nct6798/fan2", "nct6798 · fan 2"), ("coretemp/Package id 1", "Intel processor · whole processor 1")):
+            self.assertEqual(metrics.item_label("sensor.temp:" + item), title)
+        for item, title in (("i915", "Intel · i915"), ("amdgpu #2", "AMD · amdgpu #2"), ("card0", "card0")):
+            self.assertEqual(metrics.item_label("gpu.load:" + item), title)
+
+    def test_every_reason_belongs_to_a_measurement(self):
+        self.assertLessEqual(drivers.REASONS.keys(), {*metrics.METRICS, *metrics.TEXTS})
+        self.assertIn("own", drivers.reason("gpu.temp:i915"))
+        self.assertIn("This computer", drivers.reason("disk.used:/nowhere"))
+
     def test_nvidia_library(self):
         """A small library with the functions of NVIDIA. No card is needed."""
         code = """
@@ -415,6 +492,8 @@ class MetricTests(unittest.TestCase):
         int nvmlDeviceGetMemoryInfo(void *h, unsigned long long *m) { m[0] = 8; m[1] = 6; m[2] = 2; return ok(h); }
         int nvmlDeviceGetPowerUsage(void *h, unsigned *v) { *v = 45500; return ok(h); }
         int nvmlDeviceGetTemperature(void *h, unsigned s, unsigned *v) { *v = 61; return ok(h) + s; }
+        int nvmlDeviceGetTemperatureV(void *h, unsigned *v) { v[2] = 63; return v[0] == (12 | 1 << 24) ? ok(h) : 25; }
+        int nvmlDeviceGetFanSpeedRPM(void *h, unsigned *v) { v[2] = 1500; return v[0] == (12 | 1 << 24) ? ok(h) : 25; }
         int nvmlDeviceGetClockInfo(void *h, unsigned s, unsigned *v) { return 3; }
         """
         if not shutil.which("gcc"):
@@ -426,15 +505,32 @@ class MetricTests(unittest.TestCase):
             library = ctypes.CDLL(str(target))
         state = self.root / "gpus/0000:01:00.0/power/runtime_status"
         self.put("gpus/0000:01:00.0/power/runtime_status", "active")
-        with patch.multiple(nvidia, _library=None, _handle=None, DEVICES=self.root / "gpus"), \
+        with patch.multiple(nvidia, _library=None, _handles={}, DEVICES=self.root / "gpus", CARDS=self.root / "cards"), \
                 patch("ctypes.CDLL", return_value=library) as opened:
             self.assertEqual([nvidia.read(key) for key in ("load", "memory", "power", "temp", "")],
                              [37, 25, 45.5, 61, None])
+            self.assertEqual(nvidia.read("fan"), 1500)
+            with patch.object(nvidia, "ask", side_effect=self.newer(nvidia.ask)):
+                self.assertEqual(nvidia.read("temp"), 63)
             with self.assertRaises(ValueError):
                 nvidia.read("freq")
             opened.assert_called_once()
             state.write_text("suspended\n")
             self.assertIsNone(nvidia.read("load"))
+            self.assertEqual(nvidia.count(), 1)
+            self.put("cards/0000:01:00.0/information", "")
+            self.put("cards/0000:02:00.0/information", "")
+            self.assertEqual(nvidia.count(), 2)
+            self.assertRaises(ValueError, nvidia.read, "temp", 1)  # this library only has one card
+
+    @staticmethod
+    def newer(ask):
+        """A driver without the former function for the temperature."""
+        def call(function, *args):
+            if function == "nvmlDeviceGetTemperature":
+                raise ValueError(function)
+            return ask(function, *args)
+        return call
 
     def test_only_requested_files_are_read_and_only_once(self):
         self.put("proc/stat", "cpu 1 0 0 1 0 0 0 0\ncpu0 1 0 0 1 0 0 0 0\ncpu1 1 0 0 1 0 0 0 0")
@@ -465,6 +561,12 @@ class FakeNvml:
                 target.gpu = 37
             elif name == "nvmlDeviceGetMemoryInfo":
                 target.total, target.used = 8, 2
+            elif name == "nvmlDeviceGetTemperatureV":
+                target.degrees = 63
+            elif name == "nvmlDeviceGetFanSpeedRPM":
+                target.speed = 1500
+            elif name == "nvmlDeviceGetHandleByIndex_v2" and args[0].value:
+                return 2
             elif target is not None:
                 target.value = {"nvmlDeviceGetPowerUsage": 45500, "nvmlDeviceGetTemperature": 61}.get(name, 1)
             return 0
@@ -763,13 +865,13 @@ class StudioMotionTests(unittest.TestCase):
         with patch("visual_editor.QFileDialog.getOpenFileName", return_value=(model, "")):
             click("Importer GLB / glTF…")
         fill(sx=0.8, sy=0.8, sz=0.8)
-        click("+ Liaison système", choice="Charge du processeur")
+        click("+ Liaison", choice="Charge du processeur")
         self.assertEqual(v.bindings.fields["property"].currentText(), "Vitesse de rotation Z")
         menu("+ Widget", "Jauge")
         fill(sx=0.6, sy=0.6)
         with patch("visual_editor.QColorDialog.getColor", return_value=QColor("#ffc666")):
             v.color.click()
-        click("+ Liaison système", choice="Charge du processeur")
+        click("+ Liaison", choice="Charge du processeur")
         self.assertEqual(v.bindings.fields["property"].currentText(), "Valeur")
         click("Anneau")
         fill(sx=1.45, sy=1.45, sz=0.3)

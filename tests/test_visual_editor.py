@@ -248,7 +248,7 @@ class VisualEditorTests(unittest.TestCase):
         ):
             v.add("Image")
         self.assertEqual(v.doc.items[-1]["kind"], "Image")
-        v.layers.item(1).setCheckState(Qt.CheckState.Unchecked)
+        v.layers.rows[1].setCheckState(0, Qt.CheckState.Unchecked)
         self.assertFalse(v.doc.items[1]["visible"])
         v.history(False)
         self.assertTrue(v.doc.items[1]["visible"])
@@ -273,7 +273,7 @@ class VisualEditorTests(unittest.TestCase):
         v.add("Ring", sx=2, sy=2)
         drawn(1)
         for state, count in ((Qt.CheckState.Unchecked, 0), (Qt.CheckState.Checked, 1)):
-            v.layers.item(0).setCheckState(state)
+            v.layers.rows[0].setCheckState(0, state)
             drawn(count)
         v.add("Ring", sx=1.5, sy=1.5)
         v.action("delete")
@@ -391,7 +391,7 @@ class VisualEditorTests(unittest.TestCase):
         self.wait(v.canvas.panel.modelsReady)
         v.action("duplicate")
         v.change("x", 43)
-        v.action("up")
+        v.action("backward")
         self.assertEqual(v.doc.items[0]["x"], 43)
         self.wait(v.canvas.panel.modelsReady)
         path = self.work / "source.atelier"

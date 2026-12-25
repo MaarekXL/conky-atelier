@@ -3,6 +3,7 @@ import hashlib
 import language
 import performance
 import sandbox
+import screens
 import studio
 from language import tr
 import json
@@ -35,6 +36,8 @@ def load():
     if state.get("version", 1) < 3:
         language.select(state.get("language", "system"))
         studio.migrate(state, SKINS, fresh)
+        if fresh:
+            state["welcome"] = True  # until the window of the first launch is closed
         save(state)
     return state
 
@@ -278,12 +281,17 @@ def start_part(uid, theme, index):
             cfg = SKINS / uid / theme["scene"]
             args = ["/usr/bin/python3", str(PLAYER), str(cfg)]
             env["CONKY_ATELIER_QUALITY"] = performance.selected(theme)
+            if not theme.get("style", {}).get("clicks", True):
+                env["CONKY_ATELIER_CLICKS"] = "0"
+            env["CONKY_ATELIER_OPACITY"] = str(performance.opacity(theme))
         else:
             cfg = studio.RENDERER
             args = ["/usr/bin/python3", str(cfg)]
         notify = True  # wait for the first frame before the desktop is saved
         if place:
             env["CONKY_ATELIER_PLACEMENT"] = json.dumps(place)
+        if screens.chosen(theme):
+            env[screens.VARIABLE] = json.dumps(screens.chosen(theme))
     elif place:
         args += ["-a", place[0], "-x", str(place[1]), "-y", str(place[2])]
     session = ("DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE")
@@ -292,6 +300,7 @@ def start_part(uid, theme, index):
         env.update(studio.environment(theme))
     elif theme.get("bundled") or theme.get("scene"):
         env["CONKY_ATELIER_LANGUAGE"] = language.current
+    performance.wake_x11()
     try:
         if sandbox.ACTIVE:
             sandbox.start(unit(uid, index), cfg.parent, env, args, notify)

@@ -7,7 +7,7 @@ Cette page présente le jalon 1.2.9, non publié, et précise l’origine de cha
 Le [tutoriel du ventilateur](tutoriel-ventilateur.md) détaille un thème complet, du modèle au bureau.
 
 1. Ouvrez **Studio 3D**, choisissez **Fichier → Nouvelle scène** et importez un ventilateur GLB ou glTF. Pour un essai, `./harness fixtures` génère `Turbine.glb`.
-2. Sélectionnez le ventilateur. Dans le panneau de droite, choisissez **+ Liaison système → Charge du processeur**. La propriété proposée est **Vitesse de rotation Z**, de 10 à 120 tr/min pour une charge de 0 à 100 %. La lecture démarre.
+2. Sélectionnez le ventilateur. Dans le panneau de droite, choisissez **+ Liaison → Charge du processeur**. La propriété proposée est **Vitesse de rotation Z**, de 10 à 120 tr/min pour une charge de 0 à 100 %. La lecture démarre.
 3. Cochez **Simuler** sous la vue et déplacez le curseur. À 0, 50 et 100 %, la vitesse se stabilise à 10, 65 et 120 tr/min. Décochez pour revenir aux mesures réelles.
 4. Choisissez **Tester sur le bureau**. L’aperçu utilise toujours les mesures réelles. **Échap** ramène au Studio.
 5. Enregistrez. La liaison suit l’identifiant de l’objet. Vous pouvez le renommer sans la perdre.

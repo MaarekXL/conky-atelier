@@ -1,0 +1,4 @@
+#!/bin/sh
+set -e
+# Written by Python when an administrator runs Atelier.
+rm -rf /usr/share/conky-atelier/__pycache__

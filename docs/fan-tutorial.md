@@ -14,7 +14,7 @@ To see the result right away, open **Studio 3D** and choose **File → Fan examp
 
 ## 2. Link it to the processor
 
-1. With the fan selected, choose **+ System link → Processor load**. The blades start turning.
+1. With the fan selected, choose **+ Link → Processor load**. The blades start turning.
 2. Check that the property is **Rotation speed Z**. The speed goes from 10 rpm at 0% load to 120 rpm at 100%.
 3. Under the view, check **Simulate** and move the slider. At 50%, the fan settles at 65 rpm. Uncheck it to return to the readings of your computer.
 
@@ -22,7 +22,7 @@ To see the result right away, open **Studio 3D** and choose **File → Fan examp
 
 1. Choose **+ Widget → Gauge**. Set the scale to `0.6` for X and Y.
 2. Select **Color** and choose `#ffc666`.
-3. Choose **+ System link → Processor load**. The suggested property is **Value**.
+3. Choose **+ Link → Processor load**. The suggested property is **Value**.
 
 ## 4. Add an animated halo
 

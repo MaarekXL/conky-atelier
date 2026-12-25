@@ -287,6 +287,10 @@ def capture(out):
     state = library.load()
     language.select("fr")
     window = app.Window(state)
+    window.present()  # the first launch
+    qt.processEvents()
+    save(window.welcome.grab(), out / "Bienvenue.png")
+    window.welcome.close()
     window.show()
     try:
         by_design = {theme["design"]: uid for uid, theme in state["themes"].items()}

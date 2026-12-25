@@ -8,7 +8,7 @@ from unittest.mock import patch
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6.QtTest import QTest
-from PyQt6.QtWidgets import QApplication, QDialogButtonBox, QMessageBox
+from PyQt6.QtWidgets import QApplication, QDialogButtonBox, QMessageBox, QPushButton
 
 import app
 import language
@@ -43,6 +43,67 @@ class StudioTests(unittest.TestCase):
         window.displayed = set(self.state["active"])
         window.error = self.fail
         return window
+
+    def test_the_library_finds_a_theme_and_offers_what_applies_to_it(self):
+        window = self.window()
+        window.refresh()
+        shown = lambda: [item.text().splitlines()[0] for item in map(window.list.item, range(window.list.count()))
+                         if not item.isHidden()]
+        self.assertEqual(len(shown()), 6)
+        window.search.setText("REAC")
+        self.assertEqual(shown(), ["Reactor 3D"])
+        self.assertEqual(window.selected(), next(uid for uid, t in self.state["themes"].items() if t["name"] == "Reactor 3D"))
+        labels = [action.text() for action in window.context_menu().actions()]
+        self.assertIn("Activate", labels)
+        self.assertNotIn("Remove from desktop", labels)
+        window.search.setText("nothing like that")
+        self.assertEqual(shown(), [])
+        window.search.clear()
+        self.assertEqual(len(shown()), 6)
+        window.list.setCurrentRow(next(i for i in range(6) if window.list.item(i).text().startswith(self.theme["name"])))
+        self.assertIn("On the desktop", window.list.currentItem().text())
+        labels = [action.text() for action in window.context_menu().actions()]
+        self.assertIn("Remove from desktop", labels)
+        self.assertNotIn("Activate", labels)
+
+    def test_a_desktop_without_notification_area_keeps_the_manager(self):
+        window = self.window()
+        for tray in (False, True):
+            with self.subTest(tray=tray), patch.object(window.tray, "isSystemTrayAvailable", return_value=tray), \
+                    patch.object(app.QApplication, "quit") as leave, patch.object(app.QDialog, "exec", return_value=0):
+                window.show()
+                window.close()
+                self.assertFalse(window.isVisible())
+                leave.assert_not_called()
+                window.settings()
+                found = [b for d in window.findChildren(app.QDialog) for b in d.findChildren(app.QPushButton) if b.text() == "Quit manager"]
+                self.assertEqual(len(found), not tray)
+                for b in found:
+                    b.click()
+                self.assertEqual(leave.called, not tray)
+                for d in window.findChildren(app.QDialog):
+                    d.setParent(None)
+
+    def test_an_error_shows_the_window_without_a_notification_area(self):
+        window = self.window()
+        del window.error
+        with patch.object(window.tray, "isSystemTrayAvailable", return_value=False), patch.object(app.QMessageBox, "warning") as told:
+            window.error("Broken")
+            self.assertTrue(window.welcome.isVisible())  # the first launch
+            self.assertIs(told.call_args[0][0], window.welcome)
+            window.welcome.close()
+            window.error("Broken")
+            self.assertTrue(window.isVisible())
+            self.assertIs(told.call_args[0][0], window)
+        self.assertEqual(told.call_count, 2)
+
+    def test_each_way_to_create_opens_its_window(self):
+        window = self.window()
+        with patch.object(window, "models") as opened:
+            for text, source in (("Choose a model…", "--gallery"), ("Studio 2D", "--flat"), ("Studio 3D", "--studio"),
+                                 ("New dashboard…", "--assistant")):
+                next(b for b in window.findChildren(QPushButton) if b.text() == text).click()
+                opened.assert_called_with(source)
 
     def test_register_once_and_reopen(self):
         self.assertEqual(len(self.state["themes"]), 6)

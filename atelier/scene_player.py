@@ -7,13 +7,16 @@ import tempfile
 import time
 from pathlib import Path
 
+import clicks
 import language
 import performance
 import scene_store as store
+import screens
 import wayland
 from PyQt6.QtCore import QEventLoop, QTimer
+from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import QApplication
-from reactor import desktop_window, notify_ready, place, rendered
+from reactor import desktop_window, notify_ready, place, rendered, see_through
 from scene_canvas import Canvas
 
 LOAD_SECONDS = 9  # below the start timeout of the service
@@ -32,6 +35,9 @@ class SceneDocument:
 def main():
     wayland.choose()
     app = QApplication(sys.argv[:1])
+    app.setDesktopFileName(os.getenv("FLATPAK_ID", "conky-atelier"))
+    app.setWindowIcon(QIcon(str(Path(__file__).resolve().with_name("conky-atelier.png"))))
+    app.setQuitOnLastWindowClosed(False)  # closing a question keeps the theme
     stopping = []
     language.select(os.getenv("CONKY_ATELIER_LANGUAGE", "system"))  # units inside text readings
     quality = os.getenv("CONKY_ATELIER_QUALITY", performance.DEFAULT)
@@ -44,17 +50,23 @@ def main():
     signal.signal(signal.SIGTERM, stop)
     with tempfile.TemporaryDirectory(prefix="atelier-scene-") as folder:
         document = SceneDocument(Path(sys.argv[1]), folder)
-        for asset in document.assets.paths.values():
-            performance.shrink(asset, performance.QUALITIES[quality].texture)
+        sheets = {obj["texture"] for obj in document.data["objects"] if obj["frames"] > 1}  # already reduced
+        for key, asset in document.assets.paths.items():
+            if key not in sheets:
+                performance.shrink(asset, performance.QUALITIES[quality].texture)
         view = Canvas()
         view.set_quality(quality)
         view.setWindowTitle("Conky Atelier · " + document.project.meta["name"])
-        desktop_window(view)
-        area = app.primaryScreen().availableGeometry()
-        view.resize(*store.window(document.data["size"], area.width(), area.height()))
+        clickable = clicks.wanted(document.data)
+        desktop_window(view, clickable)
         view.panel.setProperty("clean", True)
+        strength = float(os.getenv("CONKY_ATELIER_OPACITY", "100")) / 100
+        view.panel.setProperty("strength", strength)
+        if strength < 1 or store.sheer(document.data):
+            see_through(view)
+        place(view, app, lambda area: store.window(document.data["size"], area.width(), area.height()))
         view.render_scene(document)
-        place(view, app)
+        mouse = clicks.Clicks(view, document.data) if clickable else None
         view.show()
         deadline = time.monotonic() + LOAD_SECONDS
         while not view.panel.modelsReady() and time.monotonic() < deadline and not stopping:
@@ -65,19 +77,23 @@ def main():
         if not view.panel.modelsReady():
             raise RuntimeError("The 3D models did not load in time")
         rendered(view)
+        if mouse:
+            mouse.start()
         cost = performance.frame_cost(view)
         view.play("playing")
         notify_ready(view, "Scene", f"{cost:.1f} ms per frame")
         performance.FullscreenWatch(view).changed.connect(view.suspend)
-        if not stopping:
-            app.exec()
+        code = 0 if stopping else app.exec()
         view.shutdown()
         view.hide()
         view.deleteLater()
         QTimer.singleShot(0, app.quit)
         app.exec()
-    return 0
+    return 0 if stopping else code
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    result = main()
+    if result == screens.AGAIN:
+        screens.restart()  # after the unpacked models are removed
+    sys.exit(result)

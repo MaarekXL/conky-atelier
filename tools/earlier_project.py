@@ -39,7 +39,7 @@ def main(action, path, glb=None, png=None):
         scene.update(camera=CAMERA, background="#102030", shadows=True)
         model = store.item("Model", model=assets.import_model(Path(glb)), x=-36, sx=0.74, sy=0.74, sz=0.74)
         picture = store.item("Image", texture=assets.add(store.png(Path(png)), ".png"), y=70, z=0)
-        scene["objects"] = [model, picture] + [store.item(kind) for kind in store.KINDS if kind not in ("Model", "Image", "Card", "Dial")]
+        scene["objects"] = [model, picture] + [store.item(kind) for kind in store.KINDS if kind not in ("Model", "Image", "Card", "Dial", "Shader")]
         store.finish(scene["objects"][2], "Chrome")
         store.write(path, scene, assets, project)
         return scene

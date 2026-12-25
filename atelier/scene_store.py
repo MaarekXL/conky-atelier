@@ -11,15 +11,18 @@ from copy import deepcopy
 from math import cos, radians, sin
 from pathlib import Path
 
+import actions
+import google_fonts
 import metrics
 import model_import
 import motion
 import portable
+import rules
 from language import tr
 from motion import within
 from portable import check
-from PyQt6.QtCore import QBuffer, QIODevice
-from PyQt6.QtGui import QImage
+from PyQt6.QtCore import QBuffer, QByteArray, QIODevice, QUrl
+from PyQt6.QtGui import QImage, QRawFont
 
 SHAPES = ("Cube", "Sphere", "Cylinder", "Ring", "Cone", "Plane")
 WIDGETS = motion.WIDGETS
@@ -31,45 +34,95 @@ FINISHES = {
     "Plastic": ("#32ccb2", 5, 32, 45, 0),
     "Carbon": ("#263c4b", 48, 65, 27, 0),
     "Neon": ("#44f5d1", 10, 25, 30, 75),
+    # Drawn by a shader, since 1.7.0.
+    "Glass": ("#cfeeff", 0, 0, 80, 0),
+    "Crystal": ("#b7a4ff", 0, 0, 90, 10),
+    "Hologram": ("#46d9ff", 0, 0, 0, 60),
+    "Energy": ("#7d5cff", 0, 0, 0, 70),
+    "Lava": ("#ff5a14", 0, 0, 0, 70),
 }
+# Material settings that each effect uses.
+EFFECTS = {
+    "Glass": ("rough", "reflection", "emission"),
+    "Crystal": ("rough", "reflection", "emission"),
+    "Hologram": ("emission",),
+    "Energy": ("emission",),
+    "Lava": ("emission",),
+}
+FLOWING = ("Hologram", "Energy", "Lava")  # these move on their own
 RANGES = {
     **{k: (-2000, 2000) for k in ("x", "y", "z")},
     **{k: (-360, 360) for k in ("rx", "ry", "rz")},
     **{k: (0.01, 20) for k in ("sx", "sy", "sz")},
-    **{k: (0, 100) for k in ("value", "rough", "metal", "reflection", "emission", "opacity")},
+    **{k: (0, 100) for k in ("value", "rough", "metal", "reflection", "emission", "opacity", "blur", "feather")},
     "power": (0, 20),
+    "scroll": (0, 200),  # scene units per second, for a text wider than its frame
+    "rate": (0.1, 60),  # frames per second of an animated picture
+    "pixels": (0, 400),  # height of a shader drawn as pixel art, or 0
 }
 # Space taken on screen at scale 1, in scene units. Same values in Studio.qml.
-EXTENTS = {"Image": (50, 50), "Gauge": (50, 50), "Dial": (50, 50), "Chart": (86, 24), "Bar": (86, 6), "Card": (86, 48)}
-FONTS = ("Sans", "Thin", "Serif", "Monospace")
+EXTENTS = {"Image": (50, 50), "Gauge": (50, 50), "Dial": (50, 50), "Chart": (86, 24), "Bar": (86, 6), "Card": (86, 48), "Shader": (86, 48)}
+FONTS = ("Sans", "Thin", "Serif", "Monospace", "Pixel")
 ALIGNS = ("left", "center", "right")
 # Drawings of Widgets.js, after the usual one. Any of them needs Atelier 1.6.0.
 STYLES = {
     "Bar": ("", "Flat", "Segments", "Meter", "Blocks", "Gloss", "Gel", "Gradient", "Dots", "Stairs", "Slanted", "Outline",
-            "Marker", "Glow"),
+            "Marker", "Glow", "Pixel", "Hearts"),
     "Gauge": ("", "Ring", "Thin", "Thick", "Segments", "Dots", "Ticks", "Rays", "Pie", "Half", "Needle", "Spiral", "Liquid",
-              "Double", "Glow"),
-    "Chart": ("", "Line", "Area", "Grid", "Glow", "Steps", "Dots", "Mirror", "Meter"),
-    "Dial": ("", "Numbers", "Station", "Glass", "Minimal"),
+              "Double", "Glow", "Pixel"),
+    "Chart": ("", "Line", "Area", "Grid", "Glow", "Steps", "Dots", "Mirror", "Meter", "Pixel"),
+    "Dial": ("", "Numbers", "Station", "Glass", "Minimal", "Pixel"),
+    # Order of the pictures of shader.frag.
+    "Shader": ("", "Clouds", "Stars", "Rain", "Snow", "Petals", "Waves", "Fire", "Plasma"),
+    # The drawings below need Atelier 1.9.0.
+    "Card": ("", "Square", "Round", "Outline", "Glass", "Raised", "Sunken"),
+    "Image": ("", "Stretch"),
+    **dict.fromkeys(("Text", "Counter", "Clock", "Date"), ("", "Thin", "Regular", "Bold", "Italic", "Shadow")),
 }
-USUAL = {"Bar": "Rounded", "Gauge": "Arc", "Chart": "Columns", "Dial": "Ticks"}  # name of the first style
+LATEST = ("Pixel", "Hearts")  # since 1.8.0, like the shaders
+SHEETS = ("Card", "Image", "Text", "Counter", "Clock", "Date")  # kinds with styles since 1.9.0
+# Name of the first style.
+USUAL = {"Bar": "Rounded", "Gauge": "Arc", "Chart": "Columns", "Dial": "Ticks", "Shader": "Aurora", "Card": "Soft corners",
+         "Image": "Keep proportions", **dict.fromkeys(SHEETS[2:], "Semi-bold")}
 # Window on the desktop, in pixels. The first size is fixed, the others follow the height of the screen.
 SIZE = (460, 524)
 SIZES = {"Standard": SIZE, "Column": (320, 900), "Banner": (1400, 220), "Square": (520, 520), "Large": (900, 640)}
 SIDES = (120, 3840)
 PIXELS = SIZE[0] / 241  # pixels of a scene unit
-MAX_ITEMS = 64
-MAX_ASSETS = 24
+MAX_ITEMS = 200
+FORMER_ITEMS, FORMER_ASSETS = 64, 24  # limits before 1.9.0
+MAX_SHADERS = 4
+MAX_FRAMES = 240  # of an animated picture, see pictures.py
+MAX_ASSETS = 96
 MAX_SIZE = 128 << 20
 BASE = {k: v for k, v in portable.LIMITS.items() if k != portable.MODEL}
 BASE["scene.json"] = 256 << 10
 BASE["animations.json"] = BASE["bindings.json"] = 64 << 10
 MOTION = ("animations", "bindings")
-ASSET = re.compile(r"assets/[a-f0-9]{64}\.(glb|png)")
+# From the back to the front. An object is drawn after those of the planes behind it.
+PLANES = ("Background", "Middle", "Foreground")
+PLANE_LABELS = {"Background": "Back plane", "Middle": "Middle plane", "Foreground": "Front plane"}
+SCENE = "Scene"  # the whole theme, where a group or a plane is expected
+OPEN = {"visible": True, "locked": False}
+VEIL = {"opacity": 100, "blur": 0, "feather": 0, "sides": "All"}
+EDGES = ("All", "Left", "Right", "Top", "Bottom", "Left and right", "Top and bottom")
+ASSET = re.compile(r"assets/[a-f0-9]{64}\.(glb|png|ttf)")
 EXAMPLES = Path(__file__).with_name("examples")
 # Written only when they differ, so that earlier versions still read the other scenes.
-EXTRAS = {"font": "Sans", "size": list(SIZE)}
-OBJECT_EXTRAS = {"align": "center", "style": "", "number": True}
+EXTRAS = {
+    "font": "Sans",
+    "typeface": {},  # a font that comes with the scene, in place of the previous one (since 1.12.1)
+    "size": list(SIZE),
+    "groups": {},  # names of the groups, by identifier
+    # Since 1.11.0. The last three only hold what differs from the usual.
+    "backdrop": 100,  # opacity of the background
+    "planes": {},  # hidden and locked planes
+    "veils": {},  # fading of a group, a plane or the whole theme
+    "rules": [],
+}
+FADING = {"plane": "Middle", "blur": 0, "feather": 0, "sides": "All"}  # since 1.11.0
+MOVING = {"scroll": 0, "frames": 1, "rate": 12}  # since 1.7.0
+OBJECT_EXTRAS = {"align": "center", "style": "", "number": True, "pixels": 0, "locked": False, "action": "", **MOVING, **FADING}
 DEFAULT_CAMERA = {"yaw": 0, "pitch": 0, "zoom": 1, "panX": 0, "panY": 0}
 
 
@@ -115,6 +168,8 @@ def item(kind, **values):
     finish(obj, "Plastic")
     if kind in WIDGETS:
         obj.update(color="#e4f9fa", z=65)
+    if kind == "Shader":
+        obj.update(color="#3ddc97", value=50)
     if kind == "Light":
         obj.update(x=-85, y=70, z=100, color="#fff4dd", power=5)
     if kind == "Model":
@@ -159,6 +214,36 @@ def boxes(objects):
             found.setdefault(obj["group"] or obj["id"], []).append(box(obj))
     return [(min(b[0] for b in group), min(b[1] for b in group), max(b[2] for b in group), max(b[3] for b in group))
             for group in found.values()]
+
+
+def seen(scene, obj):
+    """Whether an object and its plane are shown."""
+    return obj["visible"] and scene["planes"].get(obj["plane"], OPEN)["visible"]
+
+
+def held(scene, obj):
+    return obj["locked"] or scene["planes"].get(obj["plane"], OPEN)["locked"]
+
+
+def targets(scene):
+    """What a rule can fade, besides the objects."""
+    return {obj["group"] for obj in scene["objects"]} - {""} | {*PLANES, SCENE}
+
+
+def sheer(scene):
+    """Whether the desktop is seen through the window."""
+    veil = scene["veils"].get(SCENE, VEIL)
+    return scene["backdrop"] < 100 or veil["opacity"] < 100 or veil["feather"] > 0 or any(
+        entry["target"] == SCENE for entry in scene["rules"])
+
+
+def tidy(scene):
+    """Forget what the usual settings say already, and what has lost its target."""
+    found = targets(scene)
+    scene["planes"] = {key: value for key, value in scene["planes"].items() if value != OPEN}
+    scene["veils"] = {key: value for key, value in scene["veils"].items() if key in found and value != VEIL}
+    found |= {obj["id"] for obj in scene["objects"]}
+    scene["rules"] = [entry for entry in scene["rules"] if entry["target"] in found]
 
 
 def view(scene):
@@ -236,12 +321,13 @@ def validate(scene):
     within(scene["elevation"], -90, 90)
     check(type(scene["shadows"]) is bool)
     check(scene["font"] in FONTS)
+    assets_of_font = validate_typeface(scene["typeface"])
     check(isinstance(scene["size"], list) and len(scene["size"]) == 2)
     check(all(type(side) is int and SIDES[0] <= side <= SIDES[1] for side in scene["size"]))
     objects = scene["objects"]
     check(isinstance(objects, list) and len(objects) <= MAX_ITEMS)
     fields = item("Cube").keys()
-    ids, assets = set(), set()
+    ids, assets = set(), assets_of_font
     for obj in objects:
         check(isinstance(obj, dict) and obj.keys() == fields and obj["kind"] in KINDS)
         portable.valid_id(obj["id"])
@@ -253,11 +339,18 @@ def validate(scene):
             check(isinstance(obj[k], str) and len(obj[k]) <= 120 and "\0" not in obj[k])
             obj[k].encode()
         check(obj["name"].strip() and obj["finish"] in FINISHES and obj["align"] in ALIGNS)
+        check(obj["finish"] not in EFFECTS or obj["kind"] in motion.SHAPES)
         check(obj["style"] in STYLES.get(obj["kind"], ("",)))
-        for k in ("visible", "shadow", "original", "number"):
+        check(actions.valid(obj["action"]))
+        check(obj["plane"] in PLANES and obj["sides"] in EDGES)
+        check(obj["kind"] in WIDGETS or not (obj["blur"] or obj["feather"]))
+        for k in ("visible", "shadow", "original", "number", "locked"):
             check(type(obj[k]) is bool)
         for k, limits in RANGES.items():
             within(obj[k], *limits)
+        check(type(obj["frames"]) is int and 1 <= obj["frames"] <= (MAX_FRAMES if obj["kind"] == "Image" else 1))
+        check(obj["kind"] == "Text" or not obj["scroll"])
+        check(type(obj["pixels"]) is int and (obj["kind"] == "Shader" or not obj["pixels"]))
         color(obj["color"])
         for key, suffix in (("model", ".glb"), ("texture", ".png")):
             path = obj[key]
@@ -266,10 +359,49 @@ def validate(scene):
                 assets.add(path)
         check(bool(obj["model"]) == (obj["kind"] == "Model"))
         check(obj["kind"] != "Image" or obj["texture"])
+    ranks = [PLANES.index(obj["plane"]) for obj in objects]
+    check(ranks == sorted(ranks) and len({(obj["group"], obj["plane"]) for obj in objects if obj["group"]}) == len(
+        {obj["group"] for obj in objects} - {""}))
+    validate_fading(scene, ids)
+    groups = scene["groups"]
+    check(isinstance(groups, dict) and groups.keys() <= {obj["group"] for obj in objects} - {""})
+    for name in groups.values():
+        check(isinstance(name, str) and name.strip() and len(name) <= 120 and "\0" not in name)
+        name.encode()
     check(len(assets) <= MAX_ASSETS)
     check(sum(o["kind"] == "Light" for o in objects) <= 6)
+    check(sum(o["kind"] == "Shader" for o in objects) <= MAX_SHADERS)
     motion.validate(scene["animations"], scene["bindings"], objects)
     return assets
+
+
+def validate_typeface(face):
+    """Return the files of the font."""
+    check(isinstance(face, dict))
+    if not face:
+        return set()
+    check(face.keys() == {"family", "license", "author", "files"} and face["license"] in google_fonts.LICENSES)
+    for key in ("family", "author"):
+        check(isinstance(face[key], str) and len(face[key]) <= 120 and face[key].isprintable())
+    check(face["family"].strip() and isinstance(face["files"], list) and 1 <= len(face["files"]) <= 2)
+    check(all(isinstance(path, str) and ASSET.fullmatch(path) and path.endswith(".ttf") for path in face["files"]))
+    check(len(set(face["files"])) == len(face["files"]))
+    return set(face["files"])
+
+
+def validate_fading(scene, ids):
+    """The planes, what they and the groups fade to, and the rules."""
+    within(scene["backdrop"], 0, 100)
+    check(isinstance(scene["planes"], dict) and scene["planes"].keys() <= set(PLANES))
+    for entry in scene["planes"].values():
+        check(isinstance(entry, dict) and entry.keys() == OPEN.keys() and all(type(value) is bool for value in entry.values()))
+    found = targets(scene)
+    check(isinstance(scene["veils"], dict) and scene["veils"].keys() <= found)
+    for entry in scene["veils"].values():
+        check(isinstance(entry, dict) and entry.keys() == VEIL.keys() and entry["sides"] in EDGES)
+        for key in ("opacity", "blur", "feather"):
+            within(entry[key], *RANGES[key])
+    rules.validate(scene["rules"], ids | found)
 
 
 def digest(data):
@@ -310,12 +442,25 @@ class Assets:
                 image = QImage.fromData(data, b"PNG")
                 check(not image.isNull() and image.width() * image.height() <= 16_000_000)
                 self.pixels[key] = image.width() * image.height()
+            elif ext == ".ttf":
+                check(len(data) <= google_fonts.MAX_FONT and data.startswith((b"\0\1\0\0", b"OTTO", b"true")))
+                font = QRawFont(QByteArray(data), 20)
+                check(font.isValid() and font.supportsCharacter("0"))
             dest = self.base / Path(key).name
             dest.write_bytes(data)
             self.paths[key] = dest
             if stats:
                 self.stats[key] = stats
         return key
+
+    def address(self, key):
+        """Where Qt Quick reads an asset."""
+        return QUrl.fromLocalFile(str(self.paths[key].absolute())).toString()
+
+    def add_font(self, font):
+        """The value of typeface for a downloaded font."""
+        files = list(dict.fromkeys(self.add(data, ".ttf") for data in font.files))
+        return {"family": font.family, "license": font.license, "author": font.author, "files": files}
 
     def import_model(self, path, replacements=None, standalone=False):
         with tempfile.TemporaryDirectory(dir=self.base) as tmp:
@@ -327,13 +472,19 @@ class Assets:
 
     def verify(self, scene):
         items = scene["objects"]
-        names = {o[k] for o in items for k in ("texture", "model") if o[k]}
+        names = {o[k] for o in items for k in ("texture", "model") if o[k]} | {*scene["typeface"].get("files", ())}
         if len(items) > MAX_ITEMS or len(names) > MAX_ASSETS or sum(o["kind"] == "Light" for o in items) > 6:
-            raise ValueError(tr("A scene supports up to 64 objects, 24 assets and 6 point lights."))
+            raise ValueError(tr("A scene supports up to 200 objects, 96 assets and 6 point lights."))
+        if sum(o["kind"] == "Shader" for o in items) > MAX_SHADERS:
+            raise ValueError(tr("A scene supports up to 4 shaders."))
         if max(len(scene[key]) for key in MOTION) > motion.MAX_ENTRIES:
             raise ValueError(tr("A scene supports up to 64 animations and 64 system links."))
+        if len(scene["rules"]) > rules.MAX_RULES:
+            raise ValueError(tr("A scene supports up to 64 fading rules."))
         names = validate(scene)
         check(names <= self.paths.keys())
+        if len(portable.encode(list(map(motion.pack, scene["animations"])))) > BASE["animations.json"]:
+            raise ValueError(tr("These animations have too many keyframes for one scene."))
         if sum(self.pixels.get(key, 0) for key in names) > model_import.MAX_PIXELS:
             raise ValueError(tr("Textures exceed 32 megapixels in total."))
         total = sum(self.stats[o["model"]].triangles for o in scene["objects"] if o["model"])
@@ -389,8 +540,29 @@ def minimum(scene):
     later = [metrics.LATER[link["source"]] for link in scene["bindings"] if link["source"] in metrics.LATER]
     if any(obj["kind"] == "Dial" or obj["style"] or not obj["number"] for obj in scene["objects"]):
         later.append("1.6.0")
+    if any(obj[key] != value for obj in scene["objects"] for key, value in MOVING.items()):
+        later.append("1.7.0")
+    if any(obj["finish"] in EFFECTS for obj in scene["objects"]):
+        later.append("1.7.0")
+    if any(entry[key] != value for entry in scene["animations"] for key, value in motion.EXTRAS.items()):
+        later.append("1.7.0")
+    if scene["font"] == "Pixel" or any(obj["kind"] == "Shader" or obj["style"] in LATEST for obj in scene["objects"]):
+        later.append("1.8.0")
+    images = {obj[key] for obj in scene["objects"] for key in ("texture", "model") if obj[key]}
+    if len(scene["objects"]) > FORMER_ITEMS or len(images) > FORMER_ASSETS or scene["groups"] or any(
+        obj["locked"] or (obj["style"] and obj["kind"] in SHEETS) for obj in scene["objects"]
+    ):
+        later.append("1.9.0")
+    if any(obj["action"] for obj in scene["objects"]):
+        later.append("1.10.0")
+    if any(scene[key] != EXTRAS[key] for key in ("backdrop", "planes", "veils", "rules")) or any(
+        obj[key] != value for obj in scene["objects"] for key, value in FADING.items()
+    ):
+        later.append("1.11.0")
+    if scene["typeface"]:
+        later.append("1.12.1")
     if later:
-        return max(later)
+        return max(later, key=portable.version)
     if any(scene[key] != value for key, value in EXTRAS.items()) or any(
         obj["kind"] == "Card" or obj["align"] != "center" for obj in scene["objects"]
     ):
@@ -423,7 +595,8 @@ def write(path, scene, assets, project, overwrite=False):
     data = {
         "scene.json": portable.encode(pack(scene)),
         "preview.png": project.preview,
-        **{key + ".json": portable.encode(scene[key]) for key in MOTION},
+        "animations.json": portable.encode(list(map(motion.pack, scene["animations"]))),
+        "bindings.json": portable.encode(scene["bindings"]),
         "LICENSE": project.license.encode(),
     }
     hashes = {k: digest(v) for k, v in data.items()}
@@ -481,7 +654,8 @@ def load(path, assets):
                 return raw
 
             scene = unpack(portable.decode(read("scene.json")))
-            scene.update({key: portable.decode(read(key + ".json")) for key in MOTION})
+            scene["animations"] = motion.unpack(portable.decode(read("animations.json")))
+            scene["bindings"] = portable.decode(read("bindings.json"))
             check(validate(scene) == names)
             project = portable.Project(
                 info["id"],
@@ -504,7 +678,7 @@ def load(path, assets):
                         stats = model_import.prepare(model, Path(tmp) / "checked.glb", standalone=True)
                     assets.add(raw, ".glb", stats)
                 else:
-                    assets.add(raw, ".png")
+                    assets.add(raw, Path(name).suffix)
             assets.verify(scene)
             return scene, project, False
     except (

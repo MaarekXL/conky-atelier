@@ -168,16 +168,38 @@ def fan(assets):
     return assets.import_model(EXAMPLES / "Ventilateur.glb", standalone=True)
 
 
-def picture(assets, width, height, paint):
+def drawing(width, height, paint):
     image = QImage(width, height, QImage.Format.Format_ARGB32)
     image.fill(Qt.GlobalColor.transparent)
     painter = QPainter(image)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     paint(painter)
     painter.end()
+    return image
+
+
+def bounds(image):
+    """The part of a drawing that is not empty: left, top, width and height."""
+    alpha = image.convertToFormat(QImage.Format.Format_Alpha8)
+    data, step, width = bytes(alpha.constBits().asarray(alpha.sizeInBytes())), alpha.bytesPerLine(), image.width()
+    left, right, rows = width, 0, []
+    for y in range(image.height()):
+        line = data[y * step:y * step + width]
+        bare = line.lstrip(b"\0")
+        if bare:
+            left, right = min(left, width - len(bare)), max(right, len(line.rstrip(b"\0")))
+            rows.append(y)
+    return (left, rows[0], right - left, rows[-1] - rows[0] + 1) if rows else (0, 0, width, image.height())
+
+
+def picture(assets, width, height, paint):
+    return keep(assets, drawing(width, height, paint))
+
+
+def keep(assets, image):
     data = QBuffer()
     data.open(QIODevice.OpenModeFlag.WriteOnly)
-    if not image.save(data, "PNG"):
+    if not image.save(data, "PNG", 70):  # quicker to write, hardly larger
         raise ValueError("PNG")
     return assets.add(bytes(data.data()), ".png")
 

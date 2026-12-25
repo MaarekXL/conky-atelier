@@ -66,7 +66,9 @@ class SceneTests(unittest.TestCase):
         self.assertEqual((picture["color"], model["color"]), ("#ffffff", "#010203"))
         core, ring, halo = (o["color"] for o in scene["objects"][:3])
         self.assertEqual(len({core, ring, halo}), 3)  # different colors stay different
-        self.assertEqual({o["color"] for o in scene["objects"] if o["kind"] in ("Clock", "Text")}, {palette.ink})
+        # The main letters stay ahead of the others.
+        self.assertEqual({o["kind"]: o["color"] for o in scene["objects"] if o["kind"] in ("Clock", "Text")},
+                         {"Clock": palette.ink, "Text": palette.muted})
 
     def test_blocks_stay_in_their_card(self):
         for style in blocks.STYLES:
@@ -471,8 +473,10 @@ class StudioTests(unittest.TestCase):
             QTest.qWait(60)
             a, b, c, d = store.boxes([v.doc.items[i] for i in v.doc.selected])[0]
             point = v.canvas.panel.project({"x": (a + c) / 2, "y": (b + d) / 2, "z": 0}, 0, 0, 0)
-            self.assertAlmostEqual(point.x(), x, delta=3)
-            self.assertAlmostEqual(point.y(), y, delta=3)
+            beside = v.canvas.panel.project({"x": (a + c) / 2 + 1, "y": (b + d) / 2, "z": 0}, 0, 0, 0)
+            unit = beside.x() - point.x()  # pixels in one unit of the scene: they depend on the size of the view
+            self.assertAlmostEqual(point.x(), x, delta=1.2 * unit)
+            self.assertAlmostEqual(point.y(), y, delta=1.2 * unit)
 
     def test_the_view_lets_the_window_receive_what_is_dropped(self):
         self.assertFalse(self.editor.canvas.acceptDrops())
@@ -503,12 +507,12 @@ class StudioTests(unittest.TestCase):
         v.spins["yaw"].setValue(30)
         v.flat.setChecked(True)
         self.assertEqual(v.doc.data["camera"]["yaw"], 0)
-        self.assertTrue(all(v.spins[key].isHidden() for key in ("z", "rx", "ry", "sz")))
+        depth = v.space_tools, v.space_place, v.deep_tools, v.lighting
+        self.assertTrue(all(part.isHidden() for part in depth))
         v.add("Text")
         self.assertEqual(v.doc.items[-1]["z"], 0)
         v.flat.setChecked(False)
-        self.assertFalse(any(v.spins[key].isHidden() for key in ("z", "rx", "ry", "sz")))
-        self.assertFalse(v.tools["camera"].isHidden())
+        self.assertFalse(any(part.isHidden() for part in depth))
 
     def test_widgets_keep_their_size_away_from_the_center(self):
         v = self.editor

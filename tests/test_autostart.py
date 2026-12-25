@@ -165,7 +165,8 @@ class AutostartTests(DesktopCase):
         with patch.object(sandbox, "ACTIVE", False):
             window = self.manager()
             window.start_at_sign_in()
-            with patch.object(QDialog, "exec", lambda d: self.assertEqual(d.findChildren(QCheckBox), []) or 0):
+            with patch.object(QDialog, "exec", lambda d: self.assertNotIn(
+                    tr("Start Conky Atelier at sign-in"), [b.text() for b in d.findChildren(QCheckBox)]) or 0):
                 window.settings()
         QTest.qWait(50)
         self.assertEqual(self.portal.requests, [])

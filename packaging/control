@@ -1,5 +1,5 @@
 Package: conky-atelier
-Version: 1.6.0-1
+Version: 1.13.0-1
 Architecture: all
 Section: x11
 Priority: optional
@@ -7,8 +7,9 @@ Maintainer: MaarekXL <205324250+MaarekXL@users.noreply.github.com>
 Depends: python3 (>= 3.11), python3-pyqt6, python3-pyqt6.qtquick, python3-pyqt6.qtquick3d,
  qml6-module-qtquick, qml6-module-qtquick3d, qml6-module-qtqml-workerscript, libgl1-mesa-dri,
  qml6-module-qtquick3d-assetutils, qt6-quick3d-assetimporters-plugin,
- qt6-translations-l10n, conky-all (>= 1.22), systemd (>= 257), dbus-user-session, x11-utils, ca-certificates,
- shared-mime-info, desktop-file-utils, libxcb1
+ qt6-translations-l10n, conky-all (>= 1.22), fonts-cantarell, fonts-dejavu-core, fonts-liberation, systemd (>= 257), dbus-user-session, x11-utils, ca-certificates,
+ shared-mime-info, desktop-file-utils, libx11-6, libxcb1, libxcb-shape0, libglib2.0-bin,
+ qt6-svg-plugins
 Recommends: qml6-module-org-kde-layershell, qt6-wayland
 Homepage: https://github.com/MaarekXL/conky-dashboard
 Description: Qt 6 manager for Conky desktop themes
