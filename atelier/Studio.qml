@@ -52,7 +52,12 @@ Rectangle {
         const t = Math.abs(b.z-a.z) < 1e-6 ? -1 : a.z/(a.z-b.z)
         return t > 0 ? Qt.point(a.x+(b.x-a.x)*t, a.y+(b.y-a.y)*t) : Qt.point(0,0)
     }
+    property var selection: []   // left, bottom, right and top of the chosen objects, in the front view
+    property bool fixed: false   // the chosen objects are locked
     signal beginEdit(int row, string mode, string axis, bool extend)
+    signal enter(int row)        // a double click reaches one object inside its group
+    signal menu(int row)
+    signal sweep(real left, real bottom, real right, real top)  // a rectangle drawn around objects
     signal motion(real dx, real dy)
     signal endEdit()
     color: doc ? doc.background : "#0f1b24"
@@ -80,11 +85,11 @@ Rectangle {
     function hit(x,y) {
         for (let i = labels.count - 1; i >= 0; --i) {
             let item = labels.itemAt(i)
-            if (item && item.visible && item.contains(item.mapFromItem(root,x,y))) return i
+            if (item && item.visible && !item.obj.locked && item.contains(item.mapFromItem(root,x,y))) return i
         }
         let picked = stage.pick(x,y).objectHit
         while (picked) {
-            if (picked.layerIndex !== undefined) return picked.layerIndex
+            if (picked.layerIndex !== undefined) return layers[picked.layerIndex].locked ? -1 : picked.layerIndex
             picked = picked.parent
         }
         return -1
@@ -438,15 +443,47 @@ Rectangle {
                                             kind==="Chart" ? 24 : kind==="Bar" ? 6 : kind==="Card" || kind==="Shader" ? 48 : 16)))
             Rectangle {
                 anchors.fill: parent
-                visible: tag.kind==="Card"
-                radius: Math.min(width/2,height/2,5*tag.factor)
-                color: tag.ink
+                visible: tag.kind==="Card" && !["Raised","Sunken"].includes(tag.obj.style)
+                radius: tag.obj.style==="Square" ? 0 : Math.min(width/2,height/2,tag.obj.style==="Round" ? 1e4 : 5*tag.factor)
+                color: tag.obj.style==="Outline" ? "transparent" : tag.obj.style==="Glass" ? Qt.rgba(tag.ink.r,tag.ink.g,tag.ink.b,.62) : tag.ink
+                border.width: tag.obj.style==="Outline" || tag.obj.style==="Glass" ? Math.max(1,.6*tag.factor) : 0
+                border.color: tag.obj.style==="Glass" ? "#96ffffff" : tag.ink
+                Rectangle {
+                    // The light on the upper part of the glass.
+                    visible: tag.kind==="Card" && tag.obj.style==="Glass"
+                    x: parent.border.width; y: x; width: parent.width-2*x; height: Math.min(parent.height*.45,32*tag.factor)
+                    radius: Math.max(0,parent.radius-x)
+                    gradient: Gradient {
+                        GradientStop { position: 0; color: "#66ffffff" }
+                        GradientStop { position: 1; color: "#0affffff" }
+                    }
+                }
+            }
+            Loader {
+                // The double edge of the windows of 1995.
+                anchors.fill: parent
+                active: tag.kind==="Card" && ["Raised","Sunken"].includes(tag.obj.style)
+                sourceComponent: Rectangle {
+                    id: edge
+                    readonly property bool up: tag.obj.style==="Raised"
+                    readonly property real line: Math.max(1,tag.factor*241/460)
+                    color: up ? "#000000" : "#ffffff"
+                    Rectangle {
+                        width: parent.width-edge.line; height: parent.height-edge.line
+                        color: edge.up ? "#ffffff" : "#808080"
+                        Rectangle {
+                            x: edge.line; y: edge.line; width: parent.width-edge.line; height: parent.height-edge.line
+                            color: edge.up ? "#808080" : "#c0c0c0"
+                            Rectangle { width: parent.width-edge.line; height: parent.height-edge.line; color: tag.ink }
+                        }
+                    }
+                }
             }
             Image {
                 anchors.fill: parent
                 visible: tag.kind==="Image" && tag.frames===1
                 source: visible ? tag.obj.texture : ""
-                fillMode: Image.PreserveAspectFit
+                fillMode: tag.obj.style==="Stretch" ? Image.Stretch : Image.PreserveAspectFit
             }
             Loader {
                 // One cell of the sheet made by pictures.py.
@@ -538,7 +575,10 @@ Rectangle {
                 horizontalAlignment: tag.obj.align==="left" ? Text.AlignLeft : tag.obj.align==="right" ? Text.AlignRight : Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
                 font.pixelSize: Math.min(256,Math.max(1,parent.height * (tag.kind==="Gauge" ? .26 : .88)))
-                font.weight: root.typeface[1]
+                font.weight: tag.kind==="Gauge" ? root.typeface[1] : ({Thin:Font.Light, Regular:Font.Normal, Bold:Font.Bold})[tag.obj.style] || root.typeface[1]
+                font.italic: tag.kind!=="Gauge" && tag.obj.style==="Italic"
+                style: tag.kind!=="Gauge" && tag.obj.style==="Shadow" ? Text.Raised : Text.Normal
+                styleColor: "#a0000000"
                 font.family: root.typeface[0] || Qt.application.font.family
                 fontSizeMode: Text.Fit
                 minimumPixelSize: 1
@@ -587,10 +627,10 @@ Rectangle {
         property var obj: root.layers[root.current]
         property vector3d center: obj ? root.project(obj,0,0,0) : Qt.vector3d(0,0,0)
         x: center.x; y: center.y
-        visible: !root.clean && root.tool!=="camera" && !!obj && !!obj.visible && center.z>0
+        visible: !root.clean && !root.flat && root.tool!=="camera" && !!obj && !!obj.visible && !obj.locked && center.z>0
         Rectangle { x:-6; y:-6; width:12; height:12; radius:6; color:"#162933"; border.width:2; border.color:"white" }
         Repeater {
-            model: !root.flat ? ["X","Y","Z"] : root.tool==="rotate" ? [] : ["X","Y"]
+            model: ["X","Y","Z"]
             delegate: Item {
                 required property int index
                 required property string modelData
@@ -605,28 +645,109 @@ Rectangle {
             }
         }
     }
+    Item {
+        // The frame of the chosen objects in the front view. Its handles change their size.
+        id: outline; objectName: "outline"
+        readonly property var box: root.selection
+        readonly property bool shown: root.flat && !root.clean && !root.locked && box.length===4
+        visible: shown
+        x: shown ? root.width/2+(box[0]-root.cam.panX)*root.unit : 0
+        y: shown ? root.height/2-(box[3]-root.cam.panY)*root.unit : 0
+        width: shown ? (box[2]-box[0])*root.unit : 0
+        height: shown ? (box[3]-box[1])*root.unit : 0
+        function grip(px,py) {
+            // Handle under the pointer: a letter for each side, or turn.
+            if (!shown || root.fixed) return ""
+            for (let i=0; i<grips.count; ++i) {
+                const g = grips.itemAt(i)
+                if (g.visible && Math.abs(px-x-g.x-g.width/2)<8 && Math.abs(py-y-g.y-g.height/2)<8) return g.modelData
+            }
+            return ""
+        }
+        Rectangle { anchors.fill: parent; anchors.margins: -1; color: "transparent"; border.width: 3; border.color: "#90101c22" }
+        Rectangle { anchors.fill: parent; color: "transparent"; border.width: 1; border.color: root.fixed ? "#c3ccd0" : "#7dffd4" }
+        Rectangle { x: parent.width/2; y: -20; width: 1; height: 20; color: "#7dffd4"; visible: !root.fixed }
+        Repeater {
+            id: grips
+            model: ["nw","n","ne","e","se","s","sw","w","turn"]
+            delegate: Rectangle {
+                required property string modelData
+                readonly property bool turn: modelData==="turn"
+                readonly property bool corner: modelData.length===2
+                // A small object keeps its corners only.
+                visible: !root.fixed && (corner || turn || (/[ns]/.test(modelData) ? outline.width : outline.height)>34)
+                width: 9; height: 9; radius: turn ? 5 : 2
+                color: turn ? "#7dffd4" : "#ffffff"; border.width: 1; border.color: "#12302c"
+                x: (turn ? .5 : modelData.includes("w") ? 0 : modelData.includes("e") ? 1 : .5)*outline.width-width/2
+                y: turn ? -20-height/2 : (modelData.includes("n") ? 0 : modelData.includes("s") ? 1 : .5)*outline.height-height/2
+            }
+        }
+    }
+    Rectangle {
+        id: net
+        property bool active: false
+        visible: active
+        color: "#287dffd4"; border.width: 1; border.color: "#7dffd4"
+    }
     MouseArea {
         anchors.fill: parent
         enabled: !root.locked
+        hoverEnabled: root.flat
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
         property point start
+        property bool still: true  // a right click that does not move opens the menu
+        readonly property string grip: root.flat && containsMouse && !pressed ? outline.grip(mouseX,mouseY) : ""
+        property string held: ""
+        cursorShape: ({nw:Qt.SizeFDiagCursor, se:Qt.SizeFDiagCursor, ne:Qt.SizeBDiagCursor, sw:Qt.SizeBDiagCursor, n:Qt.SizeVerCursor,
+                       s:Qt.SizeVerCursor, e:Qt.SizeHorCursor, w:Qt.SizeHorCursor, turn:Qt.PointingHandCursor})[pressed ? held : grip] || Qt.ArrowCursor
         onPressed: mouse => {
             start=Qt.point(mouse.x,mouse.y)
+            still=true
+            held=mouse.button===Qt.LeftButton && root.flat ? outline.grip(mouse.x,mouse.y) : ""
+            if (held) {
+                root.beginEdit(root.current,held==="turn" ? "turn" : "size",held==="turn" ? "" : held,false)
+                return
+            }
             let mode=mouse.button===Qt.RightButton ? (root.flat ? "pan" : "camera") : mouse.button===Qt.MiddleButton ? "pan" : root.tool
             let axis=""
             if (handles.visible && mouse.button===Qt.LeftButton) {
                 const px=mouse.x-handles.x, py=mouse.y-handles.y
-                const turning = root.flat && root.tool==="rotate"
-                if (!turning && Math.hypot(px-60,py)<15) axis="x"
-                else if (!turning && Math.hypot(px,py+60)<15) axis="y"
-                else if (!root.flat && Math.hypot(px+42,py-42)<15) axis="z"
+                if (Math.hypot(px-60,py)<15) axis="x"
+                else if (Math.hypot(px,py+60)<15) axis="y"
+                else if (Math.hypot(px+42,py-42)<15) axis="z"
                 else if (Math.hypot(px,py)<10) axis="center"
             }
             const i = axis || mode==="camera" || mode==="pan" ? root.current : root.hit(mouse.x,mouse.y)
+            net.active = root.flat && i<0 && mouse.button===Qt.LeftButton
             root.beginEdit(i,mode,axis==="center" ? "" : axis,!!(mouse.modifiers & Qt.ControlModifier))
         }
-        onPositionChanged: mouse => root.motion(mouse.x-start.x,mouse.y-start.y)
-        onReleased: root.endEdit()
+        onPositionChanged: mouse => {
+            if (!pressed) return
+            let dx=mouse.x-start.x, dy=mouse.y-start.y
+            if (still && Math.hypot(dx,dy)<4 && (pressedButtons & Qt.RightButton)) return
+            still=false
+            if (net.active) {
+                net.x=Math.min(start.x,mouse.x); net.y=Math.min(start.y,mouse.y)
+                net.width=Math.abs(dx); net.height=Math.abs(dy)
+                return
+            }
+            // Shift keeps one direction in the front view.
+            if (root.flat && !held && (mouse.modifiers & Qt.ShiftModifier)) { if (Math.abs(dx)>Math.abs(dy)) dy=0; else dx=0 }
+            root.motion(dx,dy)
+        }
+        onReleased: mouse => {
+            root.endEdit()
+            if (net.active && net.width+net.height>6) {
+                const u=root.unit, cx=root.width/2-root.cam.panX*u, cy=root.height/2+root.cam.panY*u
+                root.sweep((net.x-cx)/u,(cy-net.y-net.height)/u,(net.x+net.width-cx)/u,(cy-net.y)/u)
+            }
+            net.active=false; net.width=0; net.height=0
+            if (still && mouse.button===Qt.RightButton) root.menu(root.hit(mouse.x,mouse.y))
+        }
+        onDoubleClicked: mouse => {
+            const i = mouse.button===Qt.LeftButton && root.flat ? root.hit(mouse.x,mouse.y) : -1
+            if (i>=0) root.enter(i)
+        }
         onCanceled: root.endEdit()
         onWheel: wheel => {
             root.beginEdit(root.current,"zoom","",false)

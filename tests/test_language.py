@@ -42,7 +42,8 @@ from model_fixtures import fixtures
 
 SOURCES = Path(language.__file__).resolve().parent
 # Written the same way in both languages, or names.
-SHARED = {"Archive…", "Options", "Placement", "Texture…", "Local", "Position", "Rotation °", "Zoom", "Version",
+SHARED = {"Studio 2D", "Studio 3D", "Rotation", "Torii", "Messages", "Branches", "Widgets",
+          "Archive…", "Options", "Placement", "Texture…", "Local", "Position", "Rotation °", "Zoom", "Version",
           "Description", "Date", "Cube", "Chrome", "Image", "°", "%", "°C", "MHz", "W", "V", "h", "min", "s", ""}
 UNITS = re.compile(r"\d\s?(FPS|KiB|MiB|GiB|images/s|Kio|Mio|Gio)\b")
 
@@ -320,6 +321,15 @@ class WindowTests(DesktopCase):
         editor.measures.reject()
         editor.flat.setChecked(True)
         yield "studio 2D", editor
+        editor.doc.selected = []
+        editor.refresh()
+        yield "scene in 2D", editor
+        editor.show_elements()
+        for row in range(editor.library.headings.count()):
+            editor.library.headings.setCurrentRow(row)
+            editor.library.drawing.stop()  # the pictures have their own test
+            yield "elements " + editor.library.headings.item(row).text(), editor.library
+        editor.library.reject()
         guide = Assistant(editor, Canvas())
         guide.show()
         yield "assistant", guide

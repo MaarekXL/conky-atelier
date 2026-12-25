@@ -37,7 +37,7 @@ class HygieneTests(unittest.TestCase):
                 self.none(f"{path}:{node.lineno} {n}" for n in names if words[n] == 1 and not n.endswith("Tests"))
             for node in nodes(tree, ast.ClassDef):
                 self.none(f"{path}:{f.lineno} {f.name}" for f in node.body if isinstance(f, ast.FunctionDef)
-                          and words[f.name] == 1 and not f.name.startswith("test_") and not f.name.endswith(("Event", "__"))
+                          and words[f.name] == 1 and not f.name.startswith("test_") and not f.name.endswith(("Event", "nextCheckState", "__"))
                           and not (path.name == "metrics.py" and methods.fullmatch(f.name)))
 
     def test_programs_and_requests_have_a_time_limit(self):

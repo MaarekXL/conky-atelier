@@ -51,7 +51,8 @@ def gel(assets, sampler=None):
     kit.add("Clock", side, -28, 92, 22, ink)
     kit.add("Date", side, -47, 92, 10.5, muted)
     if kit.has("uptime"):
-        kit.reading("uptime", side, -68, 92, 10.5, color=muted)
+        kit.add("Text", side, -72, 92, 9, muted, text=title("uptime"), name=title("uptime"))
+        kit.reading("uptime", side, -84, 92, 11.5, color=ink)
     left, right = -wide / 2 + 138, wide / 2 - 16
     room, step = right - left, (high - bar - 24) / len(lines)
     for i, source in enumerate(lines):

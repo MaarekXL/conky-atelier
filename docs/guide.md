@@ -1,10 +1,11 @@
 # Conky Atelier guide
 
-This guide covers version 1.8.0. Features marked **1.3** are missing from 1.2.8 and earlier. [Français](guide.fr.md)
+This guide covers version 1.9.0. Features marked **1.3** are missing from 1.2.8 and earlier. [Français](guide.fr.md)
 
 - [Choose and adjust a theme](#choose-and-adjust-a-theme)
 - [Start from a gallery model](#start-from-a-gallery-model)
 - [Create a dashboard](#create-a-dashboard)
+- [Compose in Studio 2D](#compose-in-studio-2d--19)
 - [Create a scene in Studio 3D](#create-a-scene-in-studio-3d)
 - [Animate the scene](#animate-the-scene--13)
 - [Link the scene to your computer](#link-the-scene-to-your-computer--13)
@@ -17,11 +18,12 @@ For a first try, start with the [fan tutorial](fan-tutorial.md).
 ## Choose and adjust a theme
 
 1. Open Conky Atelier from the applications menu. When you close the window, the manager stays in the system tray.
-2. Select a theme, then **Activate**. It replaces the one on display. If it fails to start, Atelier tries to restore the previous desktop.
-3. **Customize** changes the colors, font, size and sections of the five classic themes and Reactor 3D. For a Studio scene, it changes the quality, and **Edit in Studio** opens the scene again (1.5.3). Then click **Activate** in Studio to replace the one on the desktop.
-4. **Options → Position on desktop…** sets a corner and margins, or lets you drag the theme with the mouse.
+2. On the left, **Create** offers the four ways to start, and **My themes** holds your library. A green dot marks the theme on display. The search field filters the list (1.9.0).
+3. Select a theme, then **Activate**, or double-click it. A right click gives the other actions. The new theme replaces the one on display. If it fails to start, Atelier tries to restore the previous desktop.
+4. **Customize** changes the colors, font, size and sections of the five classic themes and Reactor 3D. For a Studio scene, it changes the quality, and **Edit in Studio** opens the scene again (1.5.3). Then click **Activate** in Studio to replace the one on the desktop.
+5. **Options → Position on desktop…** sets a corner and margins, or lets you drag the theme with the mouse.
 
-**Options → Remove from desktop** stops a theme and keeps it in the library.
+**Remove from desktop** stops a theme and keeps it in the library.
 
 **Profiles** store a whole desktop: active themes, positions and settings. **Save desktop as…** creates a profile. An asterisk marks a desktop that differs from its profile. **Update current profile** keeps your changes.
 
@@ -31,7 +33,7 @@ For a first try, start with the [fan tutorial](fan-tutorial.md).
 
 ## Start from a gallery model
 
-**Gallery…**, in the main window or the **File** menu of Studio, offers 35 models: twelve since 1.4.0, thirteen added in 1.6.0 and ten in 1.8.0. The preview is animated and uses the readings of your computer.
+**Choose a model…**, in the main window, or **File → Gallery…**, in Studio, offers 35 models: twelve since 1.4.0, thirteen added in 1.6.0 and ten in 1.8.0. The preview is animated and uses the readings of your computer.
 
 1. Search for a model, or filter with **2D** and **3D**. Try `anime`, `pixel`, `shader` or `windows`.
 2. Click **Activate on desktop**, or **Edit in Studio** to adapt it.
@@ -95,12 +97,55 @@ The assistant builds a dashboard with the readings you choose (1.3.2).
 3. Choose the colors, the font and the **Style of the measurements** (1.6.0), then check the readings. The preview uses those of your computer.
 4. Click **Activate on desktop**, or **Edit in Studio** to go on.
 
-Studio opens in **2D** view, made for dashboards: there is no depth to set, and objects align with each other as you move them.
+The dashboard opens in the **Studio 2D** tab.
 
 - **+ Block** adds a card that is already linked: clock, processor, memory, disk, network, battery, programs, weather or music. **Compact** offers smaller ones.
 - **Measurements…** opens the list of readings. Drag a line onto the scene: the widget that suits it is created and linked.
 - **Colors** and **Font** change the whole scene in one click. Your images and the original materials of models stay the same.
 - **Size on the desktop** sets the window, whose edge is visible in Studio. **Fit to the content** sets it for you. Every size follows the screen, except **Standard**.
+
+## Compose in Studio 2D · 1.9
+
+Studio has two tabs. **Studio 2D** is for dashboards: everything lies flat and is placed in pixels, as on a sheet. **Studio 3D** is for volumes, light and camera. You can switch between them with the same scene. The main window opens either one.
+
+### Start from a ready-made element
+
+**Elements…** holds the parts of every model: windows, start menus, taskbars, icons, gauges, skies and scenery. Double-click an element or drag it onto the scene. It arrives with its texts, its icons and its linked readings.
+
+1. Choose a family, such as **Dials** or **Icons**, or a model, such as **XP style**.
+2. Add a **Wallpaper**, then a **Start menu** and a **Taskbar**. You can mix several models.
+3. Change each text, icon and color in the panel on the right.
+
+To use your own composition again, select it, then choose **Keep as an element…** with a right click. It appears in the same window, under **Added**.
+
+### Place on the sheet
+
+| Action | Control |
+|---|---|
+| Move | Drag. Lines show the alignment with other objects |
+| Resize | White handles. A corner keeps the proportions |
+| Turn | Green handle above the frame |
+| Select several objects | Ctrl + click, or draw a rectangle around them from an empty area |
+| Place to the pixel | Arrow keys, Shift + arrows for 10 pixels, or the **From the left**, **From the top**, **Width** fields |
+| Align, space evenly | Buttons above the scene. A single object aligns with the window |
+| Copy, cut, paste | Ctrl+C, Ctrl+X, Ctrl+V, also from one scene to another |
+| Group, ungroup | Ctrl+G, Ctrl+Shift+G |
+| Bring forward, send backward | Ctrl+Page Up, Ctrl+Page Down |
+| See every action | Right click |
+
+A group moves as one. Double-click one of its objects to change it alone.
+
+In **Layers**, the first line is in front. A group takes one line that you can open. Double-click to rename. The checkbox shows or hides, and the second column locks: a click on the scene then passes through the object, which is handy for a wallpaper.
+
+### Styles of cards, images and texts
+
+A card can be round, square, **Raised** or **Sunken**, like the windows of old systems. An image keeps its proportions, or fills its frame with **Stretch**. A text, clock, date or counter has its own weight: **Regular**, **Bold**, **Italic** or **Shadow**.
+
+### Rebuild a Windows theme
+
+The XP, Windows 7, 95 and 11 styles are made of about a hundred separate, named objects. Open one with **Edit in Studio**: each window, button and line of the start menu can be moved, changed or deleted. Each reading has its icon and its name.
+
+A theme added to the library with an earlier version keeps its drawing. To get the new one, add it again from the gallery.
 
 ## Create a scene in Studio 3D
 
@@ -278,9 +323,9 @@ The shared project holds the names of the chosen readings and elements, such as 
 
 ### Limits of a scene
 
-- 64 objects, including 6 lights.
+- 200 objects, including 6 lights. Beyond 64, the project needs 1.9.0.
 - 64 animations and 64 links.
-- 24 different models and images, 128 MiB in total.
+- 96 different models and images, 128 MiB in total. Beyond 24, the project needs 1.9.0.
 - Two million triangles, counting copies.
 - 16 megapixels per added image and 32 in total.
 
@@ -291,7 +336,7 @@ Models must use glTF 2.0, with triangles and PNG or JPEG textures. Export them w
 | Message or symptom | What to do |
 |---|---|
 | Unsupported .atelier version | The project comes from a later version. Update Conky Atelier. |
-| Invalid or incomplete .atelier archive | The file is damaged. Ask for a new copy. |
+| Invalid or incomplete .atelier archive | The file is damaged. Ask for a new copy. A version before 1.9.0 also shows this message for a project with more than 24 images. |
 | Unsupported required extensions | Export the model again, without compression or application-specific extensions. |
 | Some effects may differ | The model uses glTF effects that Atelier ignores. You can still use it. |
 | A model’s own animations do not move in Studio | This is expected. Add a Studio animation instead. |

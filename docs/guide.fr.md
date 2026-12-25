@@ -1,10 +1,11 @@
 # Guide de Conky Atelier
 
-Ce guide décrit la version 1.8.0. Les fonctions marquées **1.3** manquent dans la 1.2.8 et les versions plus anciennes. [English](guide.md)
+Ce guide décrit la version 1.9.0. Les fonctions marquées **1.3** manquent dans la 1.2.8 et les versions plus anciennes. [English](guide.md)
 
 - [Choisir et régler un thème](#choisir-et-régler-un-thème)
 - [Partir d’un modèle de la galerie](#partir-dun-modèle-de-la-galerie)
 - [Créer un tableau de bord](#créer-un-tableau-de-bord)
+- [Composer dans le Studio 2D](#composer-dans-le-studio-2d--19)
 - [Créer une scène dans le Studio 3D](#créer-une-scène-dans-le-studio-3d)
 - [Animer la scène](#animer-la-scène--13)
 - [Relier la scène à l’ordinateur](#relier-la-scène-à-lordinateur--13)
@@ -17,11 +18,12 @@ Pour un premier essai, suivez plutôt le [tutoriel du ventilateur](tutoriel-vent
 ## Choisir et régler un thème
 
 1. Ouvrez Conky Atelier depuis le menu des applications. Fermer la fenêtre laisse le gestionnaire actif dans le panneau, près de l’horloge.
-2. Sélectionnez un thème, puis **Activer**. Il remplace celui qui est affiché. En cas d’échec, Atelier tente de rétablir le bureau précédent.
-3. **Personnaliser** règle les couleurs, la police, la taille et les sections des cinq thèmes classiques et de Reactor 3D. Pour une scène du Studio, ce bouton règle la qualité, et **Modifier dans le Studio** rouvre la scène (1.5.3). Cliquez ensuite sur **Activer** dans le Studio pour remplacer celle du bureau.
-4. **Options → Placer sur le bureau…** choisit un coin et des marges, ou permet de déplacer le thème à la souris.
+2. À gauche, **Créer** propose les quatre façons de commencer, et **Mes thèmes** contient votre bibliothèque. Un point vert signale le thème affiché. Le champ de recherche filtre la liste (1.9.0).
+3. Sélectionnez un thème, puis **Activer**, ou double-cliquez dessus. Un clic droit donne les autres actions. Le nouveau thème remplace celui qui est affiché. En cas d’échec, Atelier tente de rétablir le bureau précédent.
+4. **Personnaliser** règle les couleurs, la police, la taille et les sections des cinq thèmes classiques et de Reactor 3D. Pour une scène du Studio, ce bouton règle la qualité, et **Modifier dans le Studio** rouvre la scène (1.5.3). Cliquez ensuite sur **Activer** dans le Studio pour remplacer celle du bureau.
+5. **Options → Placer sur le bureau…** choisit un coin et des marges, ou permet de déplacer le thème à la souris.
 
-**Options → Retirer du bureau** arrête un thème et le garde dans la bibliothèque.
+**Retirer du bureau** arrête un thème et le garde dans la bibliothèque.
 
 **Profils** enregistre un bureau complet : thèmes actifs, positions et réglages. **Enregistrer le bureau sous…** crée un profil. Un astérisque signale un bureau différent du profil. **Actualiser le profil actuel** garde vos changements.
 
@@ -31,7 +33,7 @@ Pour un premier essai, suivez plutôt le [tutoriel du ventilateur](tutoriel-vent
 
 ## Partir d’un modèle de la galerie
 
-**Galerie…**, dans la fenêtre principale ou le menu **Fichier** du Studio, propose 35 modèles : douze depuis la 1.4.0, treize ajoutés dans la 1.6.0 et dix dans la 1.8.0. L’aperçu est animé et utilise les mesures de votre ordinateur.
+**Choisir un modèle…**, dans la fenêtre principale, ou **Fichier → Galerie…**, dans le Studio, propose 35 modèles : douze depuis la 1.4.0, treize ajoutés dans la 1.6.0 et dix dans la 1.8.0. L’aperçu est animé et utilise les mesures de votre ordinateur.
 
 1. Cherchez un modèle, ou filtrez avec **2D** et **3D**. Essayez `anime`, `pixel`, `shader` ou `windows`.
 2. Cliquez sur **Activer sur le bureau**, ou sur **Modifier dans le Studio** pour l’adapter.
@@ -95,12 +97,55 @@ L’assistant compose un tableau de bord avec les mesures de votre choix (1.3.2)
 3. Choisissez les couleurs, la police et le **Style des mesures** (1.6.0), puis cochez les mesures. L’aperçu utilise celles de votre ordinateur.
 4. Cliquez sur **Activer sur le bureau**, ou sur **Modifier dans le Studio** pour continuer.
 
-Le Studio s’ouvre en vue **2D**, faite pour les tableaux de bord : pas de profondeur à régler, et les objets s’alignent entre eux quand vous les déplacez.
+Le tableau de bord s’ouvre dans l’onglet **Studio 2D**.
 
 - **+ Bloc** ajoute une carte déjà reliée : horloge, processeur, mémoire, disque, réseau, batterie, programmes, météo ou musique. **Compact** propose les mêmes en plus petit.
 - **Mesures…** ouvre la liste des mesures. Glissez une ligne sur la scène : le widget qui convient est créé et relié.
 - **Couleurs** et **Police** changent toute la scène en un clic. Vos images et les matériaux d’origine des modèles ne changent pas.
 - **Taille sur le bureau** règle la fenêtre, dont le cadre est visible dans le Studio. **Ajuster au contenu** la règle pour vous. Toutes les tailles suivent celle de l’écran, sauf la taille **Standard**.
+
+## Composer dans le Studio 2D · 1.9
+
+Le Studio a deux onglets. **Studio 2D** sert aux tableaux de bord : tout se place à plat, en pixels, comme sur une feuille. **Studio 3D** sert aux volumes, à la lumière et à la caméra. Vous pouvez passer de l’un à l’autre avec la même scène. La fenêtre principale ouvre directement l’un ou l’autre.
+
+### Partir d’un élément tout prêt
+
+**Éléments…** contient les morceaux de tous les modèles : fenêtres, menus Démarrer, barres des tâches, icônes, jauges, ciels et décors. Double-cliquez sur un élément ou glissez-le sur la scène. Il arrive avec ses textes, ses icônes et ses mesures déjà reliées.
+
+1. Choisissez une famille, comme **Cadrans** ou **Icônes**, ou un modèle, comme **Style XP**.
+2. Ajoutez un **Fond d’écran**, puis un **Menu Démarrer** et une **Barre des tâches**. Vous pouvez mélanger plusieurs modèles.
+3. Modifiez chaque texte, chaque icône et chaque couleur dans le panneau de droite.
+
+Pour réutiliser votre propre composition, sélectionnez-la, puis choisissez **Garder comme élément…** avec le clic droit. Elle apparaît dans la même fenêtre, sous **Ajoutés**.
+
+### Placer à plat
+
+| Action | Commande |
+|---|---|
+| Déplacer | Glisser. Des lignes montrent l’alignement avec les autres objets |
+| Redimensionner | Poignées blanches. Un coin garde les proportions |
+| Tourner | Poignée verte au-dessus du cadre |
+| Choisir plusieurs objets | Ctrl + clic, ou tracer un rectangle autour d’eux depuis une zone vide |
+| Placer au pixel près | Flèches du clavier, Maj + flèches pour 10 pixels, ou les champs **Depuis la gauche**, **Depuis le haut**, **Largeur** |
+| Aligner, répartir | Boutons au-dessus de la scène. Un objet seul s’aligne sur la fenêtre |
+| Copier, couper, coller | Ctrl+C, Ctrl+X, Ctrl+V, aussi d’une scène à l’autre |
+| Grouper, dégrouper | Ctrl+G, Ctrl+Maj+G |
+| Avancer, reculer d’un plan | Ctrl+Page préc., Ctrl+Page suiv. |
+| Voir toutes les actions | Clic droit |
+
+Un groupe se déplace d’un bloc. Double-cliquez sur un de ses objets pour le modifier seul.
+
+Dans **Calques**, la première ligne est devant. Un groupe tient sur une ligne qui s’ouvre. Double-cliquez pour renommer. La case affiche ou masque, et la deuxième colonne verrouille : un clic sur la scène passe alors au travers de l’objet, ce qui est pratique pour un fond d’écran.
+
+### Styles des cartes, des images et des textes
+
+Une carte peut être ronde, à angles droits, **En relief** ou **En creux**, comme les fenêtres anciennes. Une image garde ses proportions, ou remplit son cadre avec **Étirer**. Un texte, une horloge, une date et un compteur ont leur propre graisse : **Normal**, **Gras**, **Italique** ou **Ombré**.
+
+### Refaire un thème Windows
+
+Les styles XP, Windows 7, 95 et 11 sont faits d’une centaine d’objets séparés et nommés. Ouvrez-en un avec **Modifier dans le Studio** : chaque fenêtre, chaque bouton et chaque ligne du menu Démarrer se déplace, se modifie ou se supprime. Chaque mesure porte son icône et son nom.
+
+Un thème ajouté à la bibliothèque avec une version plus ancienne garde son dessin. Pour obtenir le nouveau, ajoutez-le de nouveau depuis la galerie.
 
 ## Créer une scène dans le Studio 3D
 
@@ -278,9 +323,9 @@ Le projet partagé contient le nom des mesures et des éléments choisis, comme 
 
 ### Limites d’une scène
 
-- 64 objets, dont 6 lumières.
+- 200 objets, dont 6 lumières. Au-delà de 64, le projet demande la 1.9.0.
 - 64 animations et 64 liaisons.
-- 24 modèles et images différents, 128 Mio au total.
+- 96 modèles et images différents, 128 Mio au total. Au-delà de 24, le projet demande la 1.9.0.
 - Deux millions de triangles, copies comprises.
 - 16 mégapixels par image ajoutée et 32 au total.
 
@@ -291,7 +336,7 @@ Les modèles doivent être au format glTF 2.0, avec des triangles et des texture
 | Message ou symptôme | Que faire |
 |---|---|
 | Version .atelier incompatible | Le projet vient d’une version plus récente. Mettez Conky Atelier à jour. |
-| Archive .atelier invalide ou incomplète | Le fichier est abîmé. Demandez une nouvelle copie. |
+| Archive .atelier invalide ou incomplète | Le fichier est abîmé. Demandez une nouvelle copie. Une version antérieure à la 1.9.0 affiche aussi ce message pour un projet de plus de 24 images. |
 | Extensions obligatoires incompatibles | Exportez de nouveau le modèle, sans compression ni extension propre au logiciel. |
 | Certains effets peuvent différer | Le modèle utilise des effets glTF ignorés par Atelier. Il reste utilisable. |
 | Les animations d’un modèle ne bougent pas dans le Studio | C’est normal. Ajoutez une animation du Studio à la place. |

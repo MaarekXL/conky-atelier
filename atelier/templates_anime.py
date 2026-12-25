@@ -11,17 +11,6 @@ from PyQt6.QtCore import QPointF, QRectF, Qt
 from PyQt6.QtGui import QColor, QPainterPath, QPen
 
 
-def layer(desk, draw, name, scale=1.6):
-    """A drawing with holes, above a shader."""
-    wide, high = desk.scene["size"]
-
-    def scaled(p):
-        p.scale(scale, scale)
-        draw(p)
-
-    desk.picture(forms.picture(desk.assets, round(wide * scale), round(high * scale), scaled), 0, 0, desk.wide, desk.high, name=name)
-
-
 def shader(desk, style, color, value, name, area=None, **values):
     wide, high = desk.scene["size"]
     return desk.put("Shader", *(area or (0, 0, wide, high)), color, style=style, value=value, name=name, **values)
@@ -78,15 +67,22 @@ def summer(assets, sampler=None):
     wide, high = 1000, 600
     shader(desk, "Clouds", "#2478dc", 8, tr("Clouds"))
 
-    def draw(p):
-        p.setPen(Qt.PenStyle.NoPen)
+    def light(p):
         p.fillRect(QRectF(0, 0, wide, high), glow(820, 60, 620, (0, QColor(255, 255, 255, 190)), (0.12, QColor(255, 252, 230, 90)),
                                                   (1, QColor(255, 255, 255, 0))))
+
+    def clouds(p):
+        p.setPen(Qt.PenStyle.NoPen)
         heap(p, 660, 470, 520, 330, 11)
         heap(p, 960, 480, 330, 210, 23)
         heap(p, 300, 490, 300, 120, 31)
+
+    def mountains(p):
+        p.setPen(Qt.PenStyle.NoPen)
         mountain(p, wide, 500, 70, 170, 4, ramp(QRectF(0, 430, 1, 90), (0, "#5b93c9"), (1, "#8fc0df")), high)
         mountain(p, wide, 530, 60, 120, 9, ramp(QRectF(0, 470, 1, 80), (0, "#3f8f7d"), (1, "#5fb088")), high)
+
+    def poles(p):
         for x, tall, lean in ((92, 420, -2), (318, 300, 1), (470, 220, 1)):  # poles that go away
             p.setPen(QPen(QColor("#26364d"), tall / 42))
             p.drawLine(QPointF(x, 560), QPointF(x + lean, 560 - tall))
@@ -103,7 +99,8 @@ def summer(assets, sampler=None):
         for x, y in ((92, 166), (92, 560 - 420 * 0.94)):
             p.setPen(QPen(QColor(30, 45, 66, 210), 1.6))
             p.drawLine(QPointF(x - 55, y), QPointF(-10, y - 34))
-        p.setPen(Qt.PenStyle.NoPen)
+
+    def meadow(p):
         hill = path((0, 520), ((240, 470), (430, 545), (640, 548)), ((800, 550), (900, 520), (1000, 498)), ((1000, 600),), ((0, 600),))
         p.fillPath(hill, ramp(QRectF(0, 490, 1, 110), (0, "#a7dd55"), (0.35, "#5cb548"), (1, "#256b3f")))
         p.setClipPath(hill)
@@ -112,27 +109,30 @@ def summer(assets, sampler=None):
             tall = 5 + (y - 495) * 0.16
             p.setPen(QPen(QColor(220, 250, 130, 120) if i % 3 == 0 else QColor(20, 90, 50, 90), 1.4))
             p.drawPath(path((x, y), ((x + 2, y - tall * 0.6), (x + 5 + 4 * grain(i, 3, 2), y - tall))))
-        p.setClipping(False)
-        walker(p, 742, 556, 1.02)
+
+    def blades(p):
         for i in range(70):  # tall grass in front
             x, tall = i * 15 + 9 * grain(i, 1, 8), 26 + 46 * grain(i, 2, 8)
             p.setPen(QPen(QColor("#1d5a3a" if i % 3 else "#3c8f47"), 2.6))
             p.drawPath(path((x, 604), ((x + 3, 604 - tall * 0.6), (x + 10 + 14 * grain(i, 3, 8), 604 - tall))))
 
-        box(p, 118, 30, 392, 296, QColor(16, 62, 128, 150), QColor(255, 255, 255, 130), 18)
-
-    layer(desk, draw, tr("Landscape"))
+    for draw, name in ((light, "Sun"), (clouds, "Clouds"), (mountains, "Mountains"), (poles, "Poles"), (meadow, "Meadow"),
+                       (lambda p: walker(p, 742, 556, 1.02), "Walker"), (blades, "Tall grass")):
+        desk.cel(draw, tr(name))
+    desk.objects[1]["locked"] = True  # the light covers the whole sky
     white, soft = "#ffffff", "#e6f3ff"
-    desk.put("Clock", 138, 40, 250, 86, white, align="left")
-    desk.put("Date", 142, 132, 200, 28, soft, align="left")
-    if desk.has("weather.temp"):
-        desk.show("weather.icon", 412, 46, 78, 52, "#ffe28a", "right")
-        desk.show("weather.temp", 390, 100, 100, 28, white, "right")
-        desk.show("weather.sky", 340, 134, 150, 22, soft, "right")
-    for i, source in enumerate(desk.percents(3)):
-        x = 150 + 118 * i
-        desk.gauge(source, *desk.spot(x, 184, 92, 92)[:3], white, style="Thin")
-        desk.words(title(source), x - 12, 288, 116, 20, white, "center")
+    with desk.part(tr("Clock and weather")):
+        desk.cel(lambda p: box(p, 118, 30, 392, 296, QColor(16, 62, 128, 150), QColor(255, 255, 255, 130), 18), tr("Card"))
+        desk.put("Clock", 138, 40, 250, 86, white, align="left")
+        desk.put("Date", 142, 132, 200, 28, soft, align="left")
+        if desk.has("weather.temp"):
+            desk.show("weather.icon", 412, 46, 78, 52, "#ffe28a", "right")
+            desk.show("weather.temp", 390, 100, 100, 28, white, "right")
+            desk.show("weather.sky", 340, 134, 150, 22, soft, "right")
+        for i, source in enumerate(desk.percents(3)):
+            x = 150 + 118 * i
+            desk.gauge(source, *desk.spot(x, 184, 92, 92)[:3], white, style="Thin")
+            desk.words(title(source), x - 12, 288, 116, 20, white, "center")
     for i, source in enumerate(desk.programs(1)):
         desk.show(source, 28, 566, 320, 22, white)
     return desk.done()
@@ -188,14 +188,24 @@ def sakura(assets, sampler=None):
     desk.scene["background"] = "#f7c6d9"
     wide, water = 1000, 440
 
-    def draw(p):
+    def sky(p):
         p.setPen(Qt.PenStyle.NoPen)
         p.fillRect(QRectF(0, 0, wide, water), ramp(QRectF(0, 0, wide, water), (0, "#6d5fb0"), (0.35, "#c17fbd"), (0.7, "#f9b0b8"), (1, "#ffe3c4")))
+        p.fillRect(QRectF(0, water, wide, 140), ramp(QRectF(0, water, wide, 140), (0, "#f7bfc4"), (0.4, "#b988b8"), (1, "#5d4a8c")))
+
+    def sun(p):
+        p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(glow(610, 250, 190, (0, "#fff8e8"), (0.52, "#fff1da"), (0.55, QColor(255, 235, 215, 120)), (1, QColor(255, 220, 210, 0))))
         p.drawEllipse(QPointF(610, 250), 190, 190)
+
+    def mist(p):
+        p.setPen(Qt.PenStyle.NoPen)
         for x, y, long in ((330, 150, 240), (420, 172, 150), (690, 120, 260), (560, 330, 300), (80, 250, 220)):
             p.setBrush(QColor(255, 240, 240, 95))
             p.drawRoundedRect(QRectF(x, y, long, 9), 4.5, 4.5)
+
+    def peak(p):
+        p.setPen(Qt.PenStyle.NoPen)
         peak = path((250, water), ((400, 380), (500, 250), (560, 236)), ((585, 230), (610, 230), (630, 236)), ((700, 262), (800, 390), (960, water)))
         p.fillPath(peak, ramp(QRectF(0, 230, 1, 210), (0, "#8d79bd"), (1, "#c9a0cc")))
         p.setClipPath(peak)
@@ -204,15 +214,22 @@ def sakura(assets, sampler=None):
             snow.lineTo(480 + 20 * i, 292 + (22 if i % 2 else -10) + 6 * grain(i, 1, 1))
         snow.lineTo(720, 220)
         p.fillPath(snow, QColor("#fff6f6"))
-        p.setClipping(False)
+
+    def mountains(p):
+        p.setPen(Qt.PenStyle.NoPen)
         mountain(p, wide, 430, 66, 130, 6, QColor("#a878b0"), water)
         mountain(p, wide, 448, 50, 90, 3, QColor("#7d5a99"), water)
-        p.fillRect(QRectF(0, water, wide, 140), ramp(QRectF(0, water, wide, 140), (0, "#f7bfc4"), (0.4, "#b988b8"), (1, "#5d4a8c")))
+
+    def glints(p):
+        p.setPen(Qt.PenStyle.NoPen)
         for i in range(60):  # light on the water
             y = water + 4 + 130 * grain(i, 1, 4) ** 1.4
             long = 14 + (y - water) * 0.9 * grain(i, 2, 4)
             p.setBrush(QColor(255, 244, 230, 150 - round((y - water) * 0.7)))
             p.drawRoundedRect(QRectF(610 + (grain(i, 3, 4) - 0.5) * (170 + (y - water)) - long / 2, y, long, 2.4), 1.2, 1.2)
+
+    def gate(p):
+        p.setPen(Qt.PenStyle.NoPen)
         for red, dark, at, flip in (("#d9363e", "#8f1f35", water + 16, 1), (QColor(190, 60, 90, 90), QColor(120, 40, 80, 90), water + 16, -1)):
             p.save()
             p.translate(790, at)
@@ -229,6 +246,8 @@ def sakura(assets, sampler=None):
             p.setBrush(QColor(dark))
             p.drawPath(path((-98, -180), ((-40, -162), (42, -162), (100, -180)), ((96, -168),), ((42, -152), (-40, -152), (-94, -168))))
             p.restore()
+
+    def branches(p):
         for start, handles, width in (((1010, 40), ((860, 20), (760, 90), (600, 60)), 13), ((900, 42), ((850, 90), (820, 120), (740, 150)), 7),
                                       ((780, 66), ((740, 40), (700, 20), (650, 6)), 6), ((1010, 150), ((950, 130), (930, 190), (870, 210)), 9)):
             pen = QPen(QColor("#4a2c43"), width, cap=Qt.PenCapStyle.RoundCap)
@@ -242,30 +261,31 @@ def sakura(assets, sampler=None):
             blossom(p, x + spread * (2 * grain(i, 1, 6) - 1), y + spread * 0.8 * (2 * grain(i, 2, 6) - 1), 9 + 7 * grain(i, 3, 6),
                     360 * grain(i, 4, 6), ("#ffd3e3", "#ffb7d2", "#fff0f5", "#ff9dc2")[i % 4])
 
-    def card(p):
-        box(p, 26, 28, 330, 392, QColor(60, 32, 86, 150), QColor(255, 230, 240, 120), 16)
-
-    desk.paint(draw)
+    desk.paint(sky)
+    for draw, name in ((sun, "Sun"), (peak, "Peak"), (mist, "Mist"), (mountains, "Mountains"), (glints, "Reflections"), (gate, "Torii"),
+                       (branches, "Branches")):
+        desk.cel(draw, tr(name))
     shader(desk, "Petals", "#ff9ec4", 34, tr("Petals"))
-    layer(desk, card, tr("Card"))
-    ink, pink, soft = "#fff7fb", "#ffb3d1", "#ffe0ec"
-    desk.put("Clock", 46, 44, 290, 88, ink)
-    desk.put("Date", 46, 134, 290, 24, soft)
-    shown = desk.percents(3)
-    for i, source in enumerate(shown):
-        x = 191 + (i - (len(shown) - 1) / 2) * 100
-        desk.gauge(source, *desk.spot(x - 42, 178, 84, 84)[:3], (pink, "#ffd6a5", "#c9b6ff")[i], style="Dots")
-        desk.words(title(source), x - 50, 266, 100, 18, ink, "center")
-    y = 304
-    if desk.has("media.title"):
-        desk.show("media.title", 46, y, 290, 22, ink, "center", scroll=18)
-        desk.show("media.artist", 46, y + 24, 290, 17, soft, "center")
-        desk.bar("media.progress", *desk.spot(66, y + 48, 250, 12), pink, style="Marker")
-        y += 70
-    for i, source in enumerate(desk.programs(2)):
-        if y < 400:
-            desk.show(source, 46, y, 290, 17, soft, "center")
-            y += 21
+    with desk.part(tr("Card")):
+        desk.cel(lambda p: box(p, 26, 28, 330, 392, QColor(60, 32, 86, 150), QColor(255, 230, 240, 120), 16), tr("Card"))
+        ink, pink, soft = "#fff7fb", "#ffb3d1", "#ffe0ec"
+        desk.put("Clock", 46, 44, 290, 88, ink)
+        desk.put("Date", 46, 134, 290, 24, soft)
+        shown = desk.percents(3)
+        for i, source in enumerate(shown):
+            x = 191 + (i - (len(shown) - 1) / 2) * 100
+            desk.gauge(source, *desk.spot(x - 42, 178, 84, 84)[:3], (pink, "#ffd6a5", "#c9b6ff")[i], style="Dots")
+            desk.words(title(source), x - 50, 266, 100, 18, ink, "center")
+        y = 304
+        if desk.has("media.title"):
+            desk.show("media.title", 46, y, 290, 22, ink, "center", scroll=18)
+            desk.show("media.artist", 46, y + 24, 290, 17, soft, "center")
+            desk.bar("media.progress", *desk.spot(66, y + 48, 250, 12), pink, style="Marker")
+            y += 70
+        for i, source in enumerate(desk.programs(2)):
+            if y < 400:
+                desk.show(source, 46, y, 290, 17, soft, "center")
+                y += 21
     return desk.done()
 
 
@@ -400,26 +420,29 @@ def cockpit(assets, sampler=None):
         for x, y, r, alpha in ((690, 170, 330, 90), (150, 470, 260, 70)):
             p.setBrush(glow(x, y, r, (0, QColor(40, 140, 220, alpha)), (1, QColor(40, 140, 220, 0))))
             p.drawEllipse(QPointF(x, y), r, r)
-        plate(p, 22, 58, 320, 446)
-        p.save()
+
+    def rays(p):
+        p.setPen(Qt.PenStyle.NoPen)
         p.setClipRect(QRectF(24, 60, 316, 442))
         for i in range(24):  # speed lines behind the pilot
             turn = 2 * pi * i / 24
             wide = 0.05 + 0.05 * grain(i, 1, 5)
             p.setBrush(QColor(95, 240, 255, 26))
             p.drawPolygon(shape((182, 290), (182 + 420 * cos(turn), 290 + 420 * sin(turn)), (182 + 420 * cos(turn + wide), 290 + 420 * sin(turn + wide))))
+
+    def portrait(p):
+        p.setClipRect(QRectF(24, 60, 316, 442))
         p.translate(face[0], face[1])
         p.scale(face[2], face[2])
         pilot(p)
-        p.restore()
+
+    def corners(p):
         p.setPen(QPen(QColor(cyan), 2))
         for x, y, a, b in ((34, 70, 1, 1), (330, 70, -1, 1), (34, 492, 1, -1), (330, 492, -1, -1)):
             p.drawLine(QPointF(x, y), QPointF(x + 22 * a, y))
             p.drawLine(QPointF(x, y), QPointF(x, y + 22 * b))
-        plate(p, 366, 58, 292, 292)
-        plate(p, 682, 58, 296, 134)
-        plate(p, 682, 216, 296, 134)
-        plate(p, 366, 374, 612, 130)
+
+    def stripes(p):
         for i in range(22):  # warning stripes
             p.setPen(Qt.PenStyle.NoPen)
             p.setBrush(QColor(coral if i % 2 else "#152842"))
@@ -427,43 +450,59 @@ def cockpit(assets, sampler=None):
             p.drawPolygon(shape((x, 526), (x + 13.45, 526), (x + 7, 540), (x - 6.45, 540)))
 
     desk.paint(draw)
-    # The pilot blinks: one picture out of eighteen.
-    count, scale = 18, 1.6 * face[2]
-    columns, rows = pictures.grid(count)
-    wide, high = round(140 * scale), round(66 * scale)
 
-    def blink(p):
-        p.translate((count - 1) % columns * wide, (count - 1) // columns * high)
-        p.scale(scale, scale)
-        p.translate(70, 1)
-        closed(p, -1)
-        closed(p, 1)
+    def panel(*area):
+        desk.cel(lambda p: plate(p, *area), tr("Panel"))
 
-    texture = forms.picture(desk.assets, columns * wide, rows * high, blink)
-    desk.put("Image", face[0] - 70 * face[2], face[1] - 1 * face[2], 140 * face[2], 66 * face[2], "#ffffff", texture=texture,
-             name=tr("Eyes"), frames=count, rate=6)
+    desk.cel(stripes, tr("Warning stripes"))
+    with desk.part(tr("Pilot")):
+        desk.cel(lambda p: plate(p, 22, 58, 320, 446), tr("Panel"))
+        for paint, name in ((rays, "Speed lines"), (portrait, "Pilot"), (corners, "Corners")):
+            desk.cel(paint, tr(name))
+        # The pilot blinks: one picture out of eighteen.
+        count, scale = 18, 1.6 * face[2]
+        columns, rows = pictures.grid(count)
+        wide, high = round(140 * scale), round(66 * scale)
+
+        def blink(p):
+            p.translate((count - 1) % columns * wide, (count - 1) // columns * high)
+            p.scale(scale, scale)
+            p.translate(70, 1)
+            closed(p, -1)
+            closed(p, 1)
+
+        texture = forms.picture(desk.assets, columns * wide, rows * high, blink)
+        desk.put("Image", face[0] - 70 * face[2], face[1] - 1 * face[2], 140 * face[2], 66 * face[2], "#ffffff", texture=texture,
+                 name=tr("Eyes"), frames=count, rate=6)
     desk.words(tr("Pilot").upper(), 24, 22, 120, 24, coral)
     if desk.has("system.host"):
         desk.show("system.host", 150, 22, 190, 24, ink, "right")
     desk.put("Clock", 366, 14, 160, 40, ink, align="left")
     desk.put("Date", 530, 24, 128, 24, soft, align="right")
     shown = desk.percents(4)
-    desk.gauge(shown[0], *desk.spot(396, 74, 232, 232)[:3], cyan, style="Rays")
-    desk.words(title(shown[0]).upper(), 412, 316, 200, 20, soft, "center")
-    if desk.has("cpu.temp"):
-        desk.show("cpu.temp", 452, 222, 120, 22, coral, "center")
+    with desk.part(tr("Processor")):
+        panel(366, 58, 292, 292)
+        desk.gauge(shown[0], *desk.spot(396, 74, 232, 232)[:3], cyan, style="Rays")
+        desk.words(title(shown[0]).upper(), 412, 304, 200, 18, soft, "center")
+        if desk.has("cpu.temp"):
+            desk.words(title("cpu.temp").upper(), 390, 326, 134, 16, soft, "right")
+            desk.show("cpu.temp", 532, 326, 100, 16, coral)
     for i, (source, limit) in enumerate(rates(desk)[:2]):
         y = 70 + 158 * i
-        desk.words(title(source).upper(), 702, y, 130, 18, soft)
-        desk.show(source, 840, y, 122, 18, ink, "right")
-        desk.graph(source, *desk.spot(698, y + 26, 264, 84), (cyan, coral)[i], limit, style="Glow")
-    for i, source in enumerate(shown[1:4]):
-        y = 390 + 36 * i
-        desk.words(title(source).upper(), 386, y, 122, 18, soft)
-        desk.bar(source, *desk.spot(510, y + 2, 180, 16), (cyan, "#ffd166", coral)[i], style="Slanted")
-        desk.show(source, 700, y, 50, 18, ink, "right")
-    for i, source in enumerate(desk.programs(3)):
-        desk.show(source, 778, 390 + 36 * i, 186, 18, ink if i == 0 else soft)
+        with desk.part(title(source)):
+            panel(682, y - 12, 296, 134)
+            desk.words(title(source).upper(), 702, y, 130, 18, soft)
+            desk.show(source, 840, y, 122, 18, ink, "right")
+            desk.graph(source, *desk.spot(698, y + 26, 264, 84), (cyan, coral)[i], limit, style="Glow")
+    with desk.part(tr("Details")):
+        panel(366, 374, 612, 130)
+        for i, source in enumerate(shown[1:4]):
+            y = 390 + 36 * i
+            desk.words(title(source).upper(), 386, y, 122, 18, soft)
+            desk.bar(source, *desk.spot(510, y + 2, 180, 16), (cyan, "#ffd166", coral)[i], style="Slanted")
+            desk.show(source, 700, y, 50, 18, ink, "right")
+        for i, source in enumerate(desk.programs(3)):
+            desk.show(source, 778, 390 + 36 * i, 186, 18, ink if i == 0 else soft)
     for i, source in enumerate(desk.programs(4)[3:]):
         desk.show(source, 24, 524, 316, 18, soft)
     return desk.done()
@@ -484,7 +523,7 @@ def aurora(assets, sampler=None):
             size = 0.5 + 1.2 * grain(i, 4, 1) ** 3
             p.drawEllipse(QPointF(1000 * grain(i, 1, 1), 380 * grain(i, 2, 1)), size, size)
 
-    def land(p):
+    def mountains(p):
         p.setPen(Qt.PenStyle.NoPen)
         for x, tall, wide in ((60, 110, 260), (930, 130, 300), (430, 104, 280), (640, 120, 260), (250, 160, 330), (790, 178, 360)):
             top = shore - tall
@@ -501,12 +540,18 @@ def aurora(assets, sampler=None):
                 left, up = x - wide * 0.5 * (0.22 + 0.15 * k), top + tall * (0.30 + 0.15 * k)
                 p.drawPolygon(shape((left, up), (left + 9, up + tall * 0.24), (left - 5, up + tall * 0.17), (left - 20, up + tall * 0.28)))
         mountain(p, 1000, 436, 54, 90, 5, QColor("#0c1d38"), shore)
+
+    def lake(p):
+        p.setPen(Qt.PenStyle.NoPen)
         p.fillRect(QRectF(0, shore, 1000, 130), ramp(QRectF(0, shore, 1000, 130), (0, "#1f5a6a"), (0.35, "#123552"), (1, "#060f22")))
         for i in range(90):  # the lights on the lake
             y = shore + 3 + 118 * grain(i, 1, 14) ** 1.3
             long = 20 + 90 * grain(i, 2, 14)
             p.setBrush(QColor(90, 240, 190, 70 - round((y - shore) * 0.45)))
             p.drawRoundedRect(QRectF(1000 * grain(i, 3, 14) - long / 2, y, long, 1.8), 0.9, 0.9)
+
+    def firs(p):
+        p.setPen(Qt.PenStyle.NoPen)
         for i in range(34):
             side = grain(i, 1, 21)
             x = 330 * side ** 1.6 if i % 2 else 1000 - 300 * side ** 1.6
@@ -525,16 +570,19 @@ def aurora(assets, sampler=None):
     shader(desk, "", "#3df2a0", 62, tr("Aurora"), (0, 0, 1000, 440))
     desk.link(desk.objects[-1], "cpu.load")
     desk.bindings[-1].update(out_low=35, out_high=100)
-    layer(desk, land, tr("Landscape"))
+    for draw, name in ((mountains, "Mountains"), (lake, "Lake"), (firs, "Firs")):
+        desk.cel(draw, tr(name))
     ink, green, soft = "#f2fbff", "#7dffc4", "#b9d4e6"
-    desk.put("Clock", 330, 40, 340, 112, ink)
-    desk.put("Date", 370, 154, 260, 28, soft)
+    with desk.part(tr("Clock")):
+        desk.put("Clock", 330, 40, 340, 112, ink)
+        desk.put("Date", 370, 154, 260, 28, soft)
     shown = desk.percents(4)
     for i, source in enumerate(shown):
         x = 500 + (i - (len(shown) - 1) / 2) * 150
-        desk.show(source, x - 60, 462, 120, 34, ink, "center")
-        desk.bar(source, *desk.spot(x - 50, 500, 100, 8), green, style="Gradient")
-        desk.words(title(source), x - 65, 514, 130, 20, soft, "center")
+        with desk.part(title(source)):
+            desk.show(source, x - 60, 462, 120, 34, ink, "center")
+            desk.bar(source, *desk.spot(x - 50, 500, 100, 8), green, style="Gradient")
+            desk.words(title(source), x - 65, 514, 130, 20, soft, "center")
     return desk.done()
 
 
@@ -560,9 +608,8 @@ def warp(assets, sampler=None):
         p.fillPath(dash, ramp(QRectF(0, 384, 1, 196), (0, "#33486c"), (0.05, "#1a2640"), (1, "#070b15")))
         p.strokePath(path((0, 440), ((130, 424), (240, 408), (330, 404)), ((420, 384), (580, 384), (670, 404)), ((760, 408), (870, 424), (1000, 440))),
                      QPen(QColor("#8fc0ff"), 2))
-        for x, wide in ((22, 284), (694, 284)):
-            box(p, x, 456, wide, 108, "#060b17", "#35507d", 10, 1.4)
-        box(p, 322, 416, 356, 150, "#060b17", "#35507d", 14, 1.4)
+
+    def sight(p):
         p.setPen(QPen(QColor(127, 180, 255, 120), 1.4))
         p.setBrush(QColor(5, 10, 26, 205))
         p.drawEllipse(QPointF(500, 232), 74, 74)
@@ -574,20 +621,32 @@ def warp(assets, sampler=None):
     shader(desk, "Stars", "#7fb4ff", 60, tr("Stars"), (0, 0, 1000, 464))  # the stars leave the middle of the sight
     desk.link(desk.objects[-1], "cpu.load")
     desk.bindings[-1].update(out_low=20, out_high=100)
-    layer(desk, ship, tr("Ship"))
+    desk.cel(ship, tr("Ship"))
+
+    def panel(x, y, wide, high, radius):
+        desk.piece(lambda p: box(p, x, y, wide, high, "#060b17", "#35507d", radius, 1.4), x - 1, y - 1, wide + 2, high + 2, tr("Panel"))
+
     ink, blue, soft, warm = "#eef6ff", "#6fb6ff", "#8ea9cf", "#ffb35c"
-    desk.put("Clock", 420, 192, 160, 56, ink)
-    desk.put("Date", 430, 250, 140, 20, soft)
-    shown = desk.percents(5)
-    for i, source in enumerate(shown[:3]):
-        x = 500 + (i - (len(shown[:3]) - 1) / 2) * 112
-        desk.gauge(source, *desk.spot(x - 48, 426, 96, 96)[:3], (blue, "#7dffc4", warm)[i], style="Double")
-        desk.words(title(source), x - 55, 530, 110, 19, soft, "center")
-    for i, (source, limit) in enumerate(rates(desk)[:2]):
-        y = 466 + 46 * i
-        desk.words(title(source), 38, y, 108, 16, soft)
-        desk.show(source, 38, y + 18, 108, 18, ink)
-        desk.graph(source, *desk.spot(152, y, 140, 38), (blue, warm)[i], limit, style="Line")
-    for i, source in enumerate(desk.programs(4)):
-        desk.show(source, 712, 466 + 23 * i, 250, 17, ink if i == 0 else soft)
+    with desk.part(tr("Clock")):
+        desk.cel(sight, tr("Sight"))
+        desk.put("Clock", 420, 192, 160, 56, ink)
+        desk.put("Date", 430, 250, 140, 20, soft)
+    shown = desk.percents(3)
+    with desk.part(tr("Gauges")):
+        panel(322, 416, 356, 150, 14)
+        for i, source in enumerate(shown):
+            x = 500 + (i - (len(shown) - 1) / 2) * 112
+            desk.gauge(source, *desk.spot(x - 48, 426, 96, 96)[:3], (blue, "#7dffc4", warm)[i], style="Double")
+            desk.words(title(source), x - 55, 530, 110, 19, soft, "center")
+    with desk.part(tr("Network")):
+        panel(22, 456, 284, 108, 10)
+        for i, (source, limit) in enumerate(rates(desk)[:2]):
+            y = 466 + 46 * i
+            desk.words(title(source), 38, y, 108, 16, soft)
+            desk.show(source, 38, y + 18, 108, 18, ink)
+            desk.graph(source, *desk.spot(152, y, 140, 38), (blue, warm)[i], limit, style="Line")
+    with desk.part(tr("Programs")):
+        panel(694, 456, 284, 108, 10)
+        for i, source in enumerate(desk.programs(4)):
+            desk.show(source, 712, 466 + 23 * i, 250, 17, ink if i == 0 else soft)
     return desk.done()

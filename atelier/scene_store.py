@@ -71,18 +71,26 @@ STYLES = {
     "Dial": ("", "Numbers", "Station", "Glass", "Minimal", "Pixel"),
     # Order of the pictures of shader.frag.
     "Shader": ("", "Clouds", "Stars", "Rain", "Snow", "Petals", "Waves", "Fire", "Plasma"),
+    # The drawings below need Atelier 1.9.0.
+    "Card": ("", "Square", "Round", "Outline", "Glass", "Raised", "Sunken"),
+    "Image": ("", "Stretch"),
+    **dict.fromkeys(("Text", "Counter", "Clock", "Date"), ("", "Thin", "Regular", "Bold", "Italic", "Shadow")),
 }
 LATEST = ("Pixel", "Hearts")  # since 1.8.0, like the shaders
-USUAL = {"Bar": "Rounded", "Gauge": "Arc", "Chart": "Columns", "Dial": "Ticks", "Shader": "Aurora"}  # name of the first style
+SHEETS = ("Card", "Image", "Text", "Counter", "Clock", "Date")  # kinds with styles since 1.9.0
+# Name of the first style.
+USUAL = {"Bar": "Rounded", "Gauge": "Arc", "Chart": "Columns", "Dial": "Ticks", "Shader": "Aurora", "Card": "Soft corners",
+         "Image": "Keep proportions", **dict.fromkeys(SHEETS[2:], "Semi-bold")}
 # Window on the desktop, in pixels. The first size is fixed, the others follow the height of the screen.
 SIZE = (460, 524)
 SIZES = {"Standard": SIZE, "Column": (320, 900), "Banner": (1400, 220), "Square": (520, 520), "Large": (900, 640)}
 SIDES = (120, 3840)
 PIXELS = SIZE[0] / 241  # pixels of a scene unit
-MAX_ITEMS = 64
+MAX_ITEMS = 200
+FORMER_ITEMS, FORMER_ASSETS = 64, 24  # limits before 1.9.0
 MAX_SHADERS = 4
 MAX_FRAMES = 240  # of an animated picture, see pictures.py
-MAX_ASSETS = 24
+MAX_ASSETS = 96
 MAX_SIZE = 128 << 20
 BASE = {k: v for k, v in portable.LIMITS.items() if k != portable.MODEL}
 BASE["scene.json"] = 256 << 10
@@ -91,9 +99,9 @@ MOTION = ("animations", "bindings")
 ASSET = re.compile(r"assets/[a-f0-9]{64}\.(glb|png)")
 EXAMPLES = Path(__file__).with_name("examples")
 # Written only when they differ, so that earlier versions still read the other scenes.
-EXTRAS = {"font": "Sans", "size": list(SIZE)}
+EXTRAS = {"font": "Sans", "size": list(SIZE), "groups": {}}  # groups: names of the groups, by identifier
 MOVING = {"scroll": 0, "frames": 1, "rate": 12}  # since 1.7.0
-OBJECT_EXTRAS = {"align": "center", "style": "", "number": True, "pixels": 0, **MOVING}
+OBJECT_EXTRAS = {"align": "center", "style": "", "number": True, "pixels": 0, "locked": False, **MOVING}
 DEFAULT_CAMERA = {"yaw": 0, "pitch": 0, "zoom": 1, "panX": 0, "panY": 0}
 
 
@@ -281,7 +289,7 @@ def validate(scene):
         check(obj["name"].strip() and obj["finish"] in FINISHES and obj["align"] in ALIGNS)
         check(obj["finish"] not in EFFECTS or obj["kind"] in motion.SHAPES)
         check(obj["style"] in STYLES.get(obj["kind"], ("",)))
-        for k in ("visible", "shadow", "original", "number"):
+        for k in ("visible", "shadow", "original", "number", "locked"):
             check(type(obj[k]) is bool)
         for k, limits in RANGES.items():
             within(obj[k], *limits)
@@ -296,6 +304,11 @@ def validate(scene):
                 assets.add(path)
         check(bool(obj["model"]) == (obj["kind"] == "Model"))
         check(obj["kind"] != "Image" or obj["texture"])
+    groups = scene["groups"]
+    check(isinstance(groups, dict) and groups.keys() <= {obj["group"] for obj in objects} - {""})
+    for name in groups.values():
+        check(isinstance(name, str) and name.strip() and len(name) <= 120 and "\0" not in name)
+        name.encode()
     check(len(assets) <= MAX_ASSETS)
     check(sum(o["kind"] == "Light" for o in objects) <= 6)
     check(sum(o["kind"] == "Shader" for o in objects) <= MAX_SHADERS)
@@ -360,7 +373,7 @@ class Assets:
         items = scene["objects"]
         names = {o[k] for o in items for k in ("texture", "model") if o[k]}
         if len(items) > MAX_ITEMS or len(names) > MAX_ASSETS or sum(o["kind"] == "Light" for o in items) > 6:
-            raise ValueError(tr("A scene supports up to 64 objects, 24 assets and 6 point lights."))
+            raise ValueError(tr("A scene supports up to 200 objects, 96 assets and 6 point lights."))
         if sum(o["kind"] == "Shader" for o in items) > MAX_SHADERS:
             raise ValueError(tr("A scene supports up to 4 shaders."))
         if max(len(scene[key]) for key in MOTION) > motion.MAX_ENTRIES:
@@ -432,6 +445,11 @@ def minimum(scene):
         later.append("1.7.0")
     if scene["font"] == "Pixel" or any(obj["kind"] == "Shader" or obj["style"] in LATEST for obj in scene["objects"]):
         later.append("1.8.0")
+    images = {obj[key] for obj in scene["objects"] for key in ("texture", "model") if obj[key]}
+    if len(scene["objects"]) > FORMER_ITEMS or len(images) > FORMER_ASSETS or scene["groups"] or any(
+        obj["locked"] or (obj["style"] and obj["kind"] in SHEETS) for obj in scene["objects"]
+    ):
+        later.append("1.9.0")
     if later:
         return max(later)
     if any(scene[key] != value for key, value in EXTRAS.items()) or any(

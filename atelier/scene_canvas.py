@@ -72,6 +72,7 @@ class Canvas(QQuickWidget):
     def __init__(self):
         super().__init__()
         self.setResizeMode(QQuickWidget.ResizeMode.SizeRootObjectToView)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setAcceptDrops(False)  # the window receives them, a Qt Quick view would swallow them
         self.meshes = Meshes(self)
         self.rootContext().setContextProperty("meshes", self.meshes)
@@ -266,6 +267,10 @@ class Canvas(QQuickWidget):
                     obj[key] = QUrl.fromLocalFile(str(doc.assets.paths[obj[key]].absolute())).toString()
         self.panel.setProperty("payload", json.dumps(data, allow_nan=False))
         self.panel.setProperty("current", doc.current)
+        # A scene on the desktop has no selection.
+        chosen = [i for i in doc.selected if i < len(doc.data["objects"])] if doc.current >= 0 else []
+        self.panel.setProperty("selection", doc.frame(chosen) if chosen and doc.flat else [])
+        self.panel.setProperty("fixed", any(doc.items[i]["locked"] for i in chosen))
         self.scene = doc.data
         self.items = []  # the objects may have been created again
         self.schedule()

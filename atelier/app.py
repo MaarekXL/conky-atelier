@@ -8,10 +8,10 @@ import traceback
 from pathlib import Path
 
 from PyQt6.QtCore import (QLibraryInfo, QProcess, QSize, Qt, QThread, QTimer, QTranslator, pyqtSignal)
-from PyQt6.QtGui import QColor, QIcon, QPainter, QPixmap
+from PyQt6.QtGui import QColor, QIcon, QPainter, QPixmap, QShortcut
 from PyQt6.QtNetwork import QLocalServer, QLocalSocket
 from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog,
-    QDialogButtonBox, QFileDialog, QFormLayout, QHBoxLayout, QInputDialog, QLabel, QListWidget,
+    QDialogButtonBox, QFileDialog, QFormLayout, QGridLayout, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget,
     QListWidgetItem, QMainWindow, QMenu, QMessageBox, QPushButton, QSplitter,
     QSystemTrayIcon, QToolButton, QVBoxLayout, QWidget)
 from language import tr
@@ -22,6 +22,7 @@ import sandbox
 import studio
 import weather
 from editor import Editor, Preview, SceneEditor
+from metric_picker import plain
 from placement import Placement
 from weather_dialog import CityDialog
 
@@ -33,22 +34,27 @@ QWidget { font-size: 14px; }
 QCheckBox, QLabel { color: #e6eee6; }
 QLabel#title { font-size: 27px; font-weight: 650; }
 QLabel#name { font-size: 23px; font-weight: 600; }
+QLabel#heading { color: #9db8a8; font-size: 12px; font-weight: 700; letter-spacing: 1px; }
 QLabel#muted { color: #b6c6bd; }
-QSpinBox, QComboBox { background: #263634; color: #edf2e8; border: 1px solid #485b53; border-radius: 4px; padding: 5px; }
+QSpinBox, QComboBox, QLineEdit { background: #263634; color: #edf2e8; border: 1px solid #485b53; border-radius: 4px; padding: 5px; }
 QComboBox QAbstractItemView { background: #263634; color: #edf2e8; selection-background-color: #40564d; }
-QPushButton#customize { background: #c1e797; color: #1b2b21; }
+QPushButton#primary, QPushButton#customize { background: #c1e797; color: #1b2b21; }
 QStatusBar { background: #192223; }
 QListWidget { background: #202c2c; color: #ecf1ea; border: 1px solid #364444; border-radius: 8px; padding: 5px; }
 QListWidget::item { padding: 8px; border-radius: 4px; }
 QListWidget::item:selected { background: #354e43; color: #e6f4d9; }
 QPushButton, QToolButton { background: #30413e; color: #f0f3ea; padding: 7px 11px; border: 1px solid #485b53; border-radius: 5px; }
 QPushButton:hover, QToolButton:hover { background: #40564d; }
-QPushButton:checked, QPushButton#import, QToolButton#import { background: #c1e797; color: #1b2b21; }
+QPushButton:checked { background: #c1e797; color: #1b2b21; }
 QPushButton:disabled, QToolButton:disabled { color: #899690; background: #293330; }
 QToolButton::menu-indicator { subcontrol-position: right center; }
 QMenu { background: #25322f; color: #edf2e8; padding: 4px; }
 QMenu::item { padding: 7px 18px; } QMenu::item:selected { background: #415a4b; }
 QStatusBar { color: #bccbc1; }
+QToolTip { background: #25322f; color: #edf2e8; border: 1px solid #485b53; }
+QScrollBar:vertical { background: transparent; width: 10px; }
+QScrollBar::handle:vertical { background: #485b53; border-radius: 4px; min-height: 30px; }
+QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::sub-page { background: none; height: 0; }
 """
 
 
@@ -66,6 +72,12 @@ class ImportWorker(QThread):
             self.imported.emit(uid, theme)
         except Exception as err:
             self.failed.emit(str(err))
+
+
+def heading(text):
+    label = QLabel(text.upper())
+    label.setObjectName("heading")
+    return label
 
 
 def button(label, fn):
@@ -110,15 +122,7 @@ class Window(QMainWindow):
         header.addStretch()
         self.profile_menu = QMenu(self)
         self.profile_button = menu_button(tr("Profiles"), self.profile_menu)
-        gallery = button(tr("Gallery…"), lambda: self.models("--gallery"))
-        gallery.setObjectName("import")
-        header.addWidget(gallery)
-        create = button(tr("New dashboard…"), lambda: self.models("--assistant"))
-        header.addWidget(create)
-        header.addWidget(button("Studio 3D", lambda: self.models("--studio")))
-        header.addWidget(button(tr("3D models"), lambda: self.models()))
         header.addWidget(self.profile_button)
-        header.addWidget(button(tr("Settings"), self.settings))
         sources = QMenu(self)
         for label, kind in ((tr("Local folder…"), "folder"), (tr("Archive…"), "archive"),
                             ("ConkyForge ZIP…", "forge"), (tr("Public GitHub repository…"), "github")):
@@ -126,16 +130,15 @@ class Window(QMainWindow):
         sources.addSeparator()
         sources.addAction(tr("3D model (GLB, glTF)…"), lambda: self.models("--choose"))
         sources.addAction(tr("Atelier project…"), lambda: self.models("--project"))
+        sources.addSeparator()
+        sources.addAction(tr("3D model library…"), lambda: self.models())
         self.importer = menu_button(tr("Import"), sources)
-        self.importer.setObjectName("import")
         header.addWidget(self.importer)
+        header.addWidget(button(tr("Settings"), self.settings))
         layout.addLayout(header)
         split = QSplitter()
-        layout.addWidget(split)
-        self.list = QListWidget()
-        self.list.setIconSize(QSize(42, 42))
-        self.list.currentItemChanged.connect(self.details)
-        split.addWidget(self.list)
+        layout.addWidget(split, 1)
+        split.addWidget(self.build_side())
         pane = QWidget()
         right = QVBoxLayout(pane)
         right.setContentsMargins(18, 4, 2, 4)
@@ -150,24 +153,24 @@ class Window(QMainWindow):
         right.addWidget(self.meta)
         actions = QHBoxLayout()
         self.activate_button = button(tr("Activate"), lambda: self.activate(self.selected()))
-        self.customize_button = button(tr("Customize"), self.customize)
-        self.customize_button.setObjectName("customize")
-        actions.addWidget(self.customize_button)
-        actions.addWidget(self.activate_button)
+        self.activate_button.setObjectName("primary")
+        self.remove_button = button(tr("Remove from desktop"), self.deactivate)
         self.edit_button = button(tr("Edit in Studio"), self.edit_scene)
-        actions.addWidget(self.edit_button)
+        self.customize_button = button(tr("Customize"), self.customize)
+        for item in (self.activate_button, self.remove_button, self.edit_button, self.customize_button):
+            actions.addWidget(item)
         self.more_menu = QMenu(self)
         self.more_menu.addAction(tr("Position on desktop…"), self.place)
         self.more_menu.addAction(tr("Rename…"), self.rename)
-        self.more_menu.addAction(tr("Remove from desktop"), self.deactivate)
         self.more_menu.addSeparator()
-        self.more_menu.addAction(tr("Delete from library…"), self.remove)
+        self.delete_action = self.more_menu.addAction(tr("Delete from library…"), self.remove)
         self.more = menu_button(tr("Options"), self.more_menu)
         actions.addWidget(self.more)
         actions.addStretch()
         right.addLayout(actions)
         split.addWidget(pane)
-        split.setSizes([280, 500])
+        split.setSizes([330, 800])
+        split.setStretchFactor(1, 1)
         self.tray = QSystemTrayIcon(QIcon(ICON), self)
         self.tray.setToolTip("Conky Atelier")
         self.tray_menu = QMenu(self)
@@ -176,6 +179,65 @@ class Window(QMainWindow):
         self.tray.show()
         self.refresh()
         self.statusBar().showMessage("")
+
+    def build_side(self):
+        """Create at the top, choose one of the themes below."""
+        side = QWidget()
+        column = QVBoxLayout(side)
+        column.setContentsMargins(0, 4, 10, 0)
+        grid = QGridLayout()
+        for (row, place, span), text, tip, source in (
+                ((0, 0, 2), "Choose a model…", "Complete themes, ready to use.", "--gallery"),
+                ((1, 0, 1), "Studio 2D", "Draw a dashboard: texts, icons, gauges, images.", "--flat"),
+                ((1, 1, 1), "Studio 3D", "Build a scene with volumes, lights and a camera.", "--studio"),
+                ((2, 0, 2), "New dashboard…", "Tick measurements, the page is laid out for you.", "--assistant")):
+            create = button(tr(text), lambda checked=False, s=source: self.models(s))
+            create.setToolTip(tr(tip))
+            create.setObjectName("primary" if source == "--gallery" else "")
+            grid.addWidget(create, row, place, 1, span)
+        column.addWidget(heading(tr("Create")))
+        column.addLayout(grid)
+        column.addSpacing(8)
+        column.addWidget(heading(tr("My themes")))
+        self.search = QLineEdit()
+        self.search.setPlaceholderText(tr("Search a theme…"))
+        self.search.setClearButtonEnabled(True)
+        self.search.textChanged.connect(self.filter)
+        column.addWidget(self.search)
+        self.list = QListWidget()
+        self.list.setIconSize(QSize(42, 42))
+        self.list.setToolTip(tr("Double-click to activate. Right-click for the other actions."))
+        self.list.currentItemChanged.connect(self.details)
+        self.list.itemDoubleClicked.connect(lambda *_: self.activate_button.click())
+        for key, action in (("Return", lambda: self.activate_button.click()), ("Delete", lambda: self.delete_action.trigger())):
+            QShortcut(key, self.list, action, context=Qt.ShortcutContext.WidgetShortcut)
+        self.list.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.list.customContextMenuRequested.connect(self.context)
+        column.addWidget(self.list, 1)
+        return side
+
+    def filter(self, *_):
+        """Hide the themes whose name does not contain the words."""
+        words = plain(self.search.text()).split()
+        for item in map(self.list.item, range(self.list.count())):
+            item.setHidden(not all(word in plain(item.text()) for word in words))
+        if self.list.currentItem() and self.list.currentItem().isHidden():
+            self.list.setCurrentItem(next((item for item in map(self.list.item, range(self.list.count())) if not item.isHidden()), None))
+
+    def context(self, point):
+        if self.list.itemAt(point):
+            self.context_menu().popup(self.list.viewport().mapToGlobal(point))
+
+    def context_menu(self):
+        """The buttons that apply to this theme, then the options."""
+        menu = QMenu(self)
+        menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        for item in (self.activate_button, self.remove_button, self.edit_button, self.customize_button):
+            if not item.isHidden() and item.isEnabled():
+                menu.addAction(item.text(), item.click)
+        menu.addSeparator()
+        menu.addActions(self.more_menu.actions())
+        return menu
 
     def present(self):
         self.showNormal()
@@ -237,8 +299,11 @@ class Window(QMainWindow):
         self.populate_profiles(tray.addMenu(tr("Profiles")))
         for uid, theme in self.state["themes"].items():
             active = uid in self.displayed
-            item = QListWidgetItem(self.icon_for(uid), theme["name"] + ("  •" if active else ""))
+            kind = tr("Studio scene" if theme.get("scene") else "Official theme" if theme.get("design") else "Conky theme")
+            item = QListWidgetItem(self.icon_for(uid), theme["name"] + "\n" + ("● " + tr("On the desktop") if active else kind))
             item.setData(ROLE, uid)
+            if active:
+                item.setForeground(QColor("#c1e797"))
             self.list.addItem(item)
             if uid == selected:
                 self.list.setCurrentItem(item)
@@ -250,6 +315,7 @@ class Window(QMainWindow):
         if self.list.currentRow() < 0 and self.list.count():
             self.list.setCurrentRow(0)
         self.list.blockSignals(False)
+        self.filter()
         tray.addSeparator()
         tray.addAction(tr("Settings…"), self.settings)
         tray.addAction(tr("Quit manager"), self.quit)
@@ -259,14 +325,16 @@ class Window(QMainWindow):
         uid = self.selected()
         self.more.setEnabled(bool(uid))
         self.activate_button.setEnabled(bool(uid) and self.displayed != {uid})
+        self.activate_button.setVisible(self.activate_button.isEnabled() or not uid)
+        self.remove_button.setVisible(bool(uid) and uid in self.state["active"])
         official = bool(uid and self.state["themes"][uid].get("design"))
         scene = bool(uid and self.state["themes"][uid].get("scene"))
         self.customize_button.setVisible(official or scene)
         self.edit_button.setVisible(scene)
-        self.more_menu.actions()[-1].setEnabled(not official)
+        self.delete_action.setEnabled(not official)
         if not uid:
             self.name.setText(tr("No themes"))
-            self.meta.setText(tr("Import a theme to get started."))
+            self.meta.setText(tr("Import a theme to get started.") if not self.search.text() else "")
             self.preview.setPixmap(QIcon(ICON).pixmap(96, 96))
             return
         theme = self.state["themes"][uid]
@@ -284,7 +352,6 @@ class Window(QMainWindow):
             self.preview.request(theme)
         else:
             self.preview.setPixmap(pic if not pic.isNull() else QIcon(ICON).pixmap(112, 112))
-        self.more_menu.actions()[2].setEnabled(uid in self.state["active"])
 
     def configure_power(self):
         self.power_timer.stop()
@@ -483,7 +550,7 @@ class Window(QMainWindow):
         self.models("--edit", lib.SKINS / uid / self.state["themes"][uid]["scene"])
 
     def models(self, source=None, *rest):
-        editor = source in ("--studio", "--assistant", "--gallery", "--edit")
+        editor = source in ("--studio", "--flat", "--assistant", "--gallery", "--edit")
         viewer = Path(__file__).resolve().with_name("visual_editor.py" if editor else "model_viewer.py")
         args = [str(viewer), language.current]
         if source and source != "--studio":

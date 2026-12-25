@@ -1,5 +1,7 @@
 """Building tools shared by the models of the gallery."""
 
+import uuid
+from contextlib import contextmanager
 from math import cos, radians, sin
 
 import blocks
@@ -34,6 +36,14 @@ class Kit(blocks.Maker):
             self.known[source] = self.sampler is None or self.sampler.available(source)
         return self.known[source]
 
+    @contextmanager
+    def part(self, name):
+        """Everything added inside belongs to one named group of the layers."""
+        before, self.group = self.group, uuid.uuid4().hex
+        self.scene["groups"][self.group] = name
+        yield
+        self.group = before
+
     def programs(self, count):
         """The most active programs, or facts about the system where programs cannot be read."""
         found = [f"process.cpu:{rank}" for rank in range(1, count + 1)]
@@ -64,19 +74,25 @@ class Kit(blocks.Maker):
 
     def backdrop(self, draw):
         """Paint the whole window. draw receives the painter and rect(x, y, width, height), in scene units around a center."""
+        self.layer(draw, tr("Wallpaper"), locked=True)
+
+    def layer(self, draw, name, **values):
+        """One layer of the drawing behind the readings. The picture keeps only the painted part."""
         wide, high = self.scene["size"]
-        scale = min(2, 1600 / max(wide, high))
+        scale = min(2, 1600 / max(wide, high)) * store.PIXELS
 
         def rect(x, y, width, height):
             return QRectF(x - width / 2, -y - height / 2, width, height)
 
         def paint(p):
-            p.scale(scale * store.PIXELS, scale * store.PIXELS)
+            p.scale(scale, scale)
             p.translate(self.wide / 2, self.high / 2)
             draw(p, rect)
 
-        texture = forms.picture(self.assets, round(wide * scale), round(high * scale), paint)
-        self.picture(texture, 0, 0, self.wide, self.high, name=tr("Background"))
+        image = forms.drawing(round(self.wide * scale), round(self.high * scale), paint)
+        left, top, width, tall = area = forms.bounds(image)
+        return self.picture(forms.keep(self.assets, image.copy(*area)), (left + width / 2) / scale - self.wide / 2,
+                            self.high / 2 - (top + tall / 2) / scale, width / scale, tall / scale, name=name, **values)
 
     def percents(self, count, *first):
         """Measurements in percent that this computer gives, the ones in first before the others."""
@@ -112,6 +128,11 @@ class Kit(blocks.Maker):
     def bar(self, source, x, y, width, height, color, **values):
         self.link(self.add("Bar", x, y, width, height, color, name=metrics.label(source)[:120], **values), source)
 
+    def pair(self, source, y, size, ink, muted, x=0):
+        """A reading after its name, on one line around x."""
+        self.add("Text", x - 47, y, 90, size, muted, text=title(source), name=title(source), align="right")
+        self.reading(source, x + 47, y, 90, size, "left", ink)
+
     def graph(self, source, x, y, width, height, color, top=None, **values):
         self.link(self.add("Chart", x, y, width, height, color, name=metrics.label(source)[:120], **values), source)
         if top:
@@ -120,6 +141,8 @@ class Kit(blocks.Maker):
     def done(self, **camera):
         self.scene["objects"] = self.objects
         self.scene["bindings"] = self.bindings
+        used = {obj["group"] for obj in self.objects}
+        self.scene["groups"] = {key: name for key, name in self.scene["groups"].items() if key in used}
         self.scene["camera"].update(camera)
         self.face(self.scene["camera"])
         return self.scene
@@ -140,7 +163,10 @@ def title(source):
     return tr({"cpu.load": "Processor", "memory.used": "Memory", "disk.used": "Disk", "battery.charge": "Battery",
                "cpu.temp": "Temperature", "memory.swap": "Swap", "gpu.load": "Graphics", "gpu.active": "Graphics",
                "wifi.signal": "Wi-Fi", "net.down": "Download", "net.up": "Upload", "disk.read": "Disk read",
-               "disk.write": "Disk write"}[name])
+               "disk.write": "Disk write", "uptime": "On for", "system.name": "System", "system.kernel": "Kernel",
+               "system.host": "Computer", "net.address": "Address", "cpu.freq": "Frequency", "memory.free": "Free memory",
+               "disk.free": "Free disk", "process.count": "Processes", "battery.power": "Power", "gpu.temp": "Temperature",
+               "weather.rain": "Rain"}[name])
 
 
 def graphics(kit):

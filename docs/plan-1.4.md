@@ -133,6 +133,14 @@ Comparaison du 25 décembre 2026 avec la [version 3.0.0 de ConkyForge](https://g
 - [x] Ajouter neuf fonds calculés par un shader, lisses ou en pixel art, avec leur [coût mesuré](performances-1.2.10.md#modèles-et-shaders-de-la-180).
 - [ ] Avant toute publication, décider si les logos Windows redessinés restent dans le paquet. Ce sont des marques de Microsoft.
 
+## Étape 8 · Studio 2D et thèmes à composer
+
+- [x] Ajouter un onglet Studio 2D à côté du Studio 3D : cadre à la souris, positions en pixels, alignement, répartition, verrou, copier-coller et menu du clic droit.
+- [x] Réorganiser la fenêtre principale : ce qu’on peut créer, puis les thèmes, avec une recherche et une seule action principale.
+- [x] Donner un nom et une icône à chaque mesure des styles XP, Windows 7, 95 et 11.
+- [x] Découper les 35 modèles en éléments nommés, et les proposer dans la fenêtre **Éléments**.
+- [ ] Faire essayer le Studio 2D à une personne qui ne le connaît pas.
+
 ## Versions proposées
 
 | Version | Contenu |
@@ -147,5 +155,6 @@ Comparaison du 25 décembre 2026 avec la [version 3.0.0 de ConkyForge](https://g
 | **1.6.0** | Étape 5, styles, 25 modèles, météo et musique |
 | **1.7.0** | Étape 6, mouvement et effets. Non publié |
 | **1.8.0** | Étape 7, pixel art, anime, shaders et 35 modèles. Non publié |
+| **1.9.0** | Étape 8, Studio 2D, éléments et fenêtre principale. Non publié |
 
 Les images clés et les effets holographiques, prévus pour la 1.3.1 et la 1.3.2 dans le [plan 1.3](plan-1.3.md), passent après la 1.4.0. Ils apportent moins à un nouvel utilisateur.

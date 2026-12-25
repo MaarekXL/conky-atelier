@@ -4,8 +4,9 @@ from functools import lru_cache
 from math import cos, pi, sin
 
 import forms
+import metrics
 import scene_store as store
-from kit import Kit
+from kit import Kit, title
 from language import tr
 from PyQt6.QtCore import QPointF, QRectF, Qt
 from PyQt6.QtGui import QColor, QFont, QFontMetricsF, QImage, QLinearGradient, QPainterPath, QPen, QPolygonF, QRadialGradient
@@ -14,7 +15,11 @@ LETTERS = ["Segoe UI", "Tahoma", "Noto Sans", "DejaVu Sans"]
 
 
 class Desk(Kit):
-    """A model placed in pixels from the top left, like the desktop it recalls."""
+    """A model placed in pixels from the top left, like the desktop it recalls. Each of its parts can be changed in the Studio."""
+
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.faces = {}
 
     def spot(self, x, y, width, height):
         """Center and size in scene units."""
@@ -24,22 +29,64 @@ class Desk(Kit):
     def put(self, kind, x, y, width, height, color, **values):
         return self.add(kind, *self.spot(x, y, width, height), color, **values)
 
-    def words(self, text, x, y, width, height, color, align="left"):
-        return self.put("Text", x, y, width, height, color, text=text[:120], name=text[:120], align=align)
+    def words(self, text, x, y, width, height, color, align="left", **values):
+        return self.put("Text", x, y, width, height, color, text=text[:120], name=text[:120], align=align, **values)
+
+    def say(self, text, x, y, width, height, size, color, bold=False, align="left", style=None):
+        """The same places as write(), for a text that can be changed in the Studio. size is the one of the letters."""
+        tall = size / 0.88
+        return self.words(text, x, y + (height - tall) / 2, width, tall, color, align, style=style or ("Bold" if bold else "Regular"))
 
     def show(self, source, x, y, width, height, color, align="left", **values):
         self.reading(source, *self.spot(x, y, width, height), align, color, **values)
 
     def paint(self, draw, scale=1.6):
-        """Paint the wallpaper and everything that does not change, in pixels."""
-        wide, high = self.scene["size"]
+        """Paint the wallpaper, in pixels. A click in the Studio passes through it."""
+        self.piece(draw, 0, 0, *self.scene["size"], tr("Wallpaper"), scale, locked=True)["group"] = ""
 
+    def piece(self, draw, x, y, width, height, name, scale=2, **values):
+        """One part of a drawing made in the pixels of the window, as a picture of its own."""
+        def scaled(p):
+            p.scale(scale, scale)
+            p.translate(-x, -y)
+            draw(p)
+
+        texture = forms.picture(self.assets, round(width * scale), round(height * scale), scaled)
+        return self.put("Image", x, y, width, height, "#ffffff", texture=texture, name=name, **values)
+
+    def cel(self, draw, name, scale=1.6, **values):
+        """One layer of a landscape, as in an animated film. The picture keeps only the painted part."""
         def scaled(p):
             p.scale(scale, scale)
             draw(p)
 
-        self.picture(forms.picture(self.assets, round(wide * scale), round(high * scale), scaled), 0, 0, self.wide, self.high,
-                     name=tr("Background"))
+        image = forms.drawing(*(round(side * scale) for side in self.scene["size"]), scaled)
+        x, y, wide, high = area = forms.bounds(image)
+        return self.put("Image", x / scale, y / scale, wide / scale, high / scale, "#ffffff", texture=forms.keep(self.assets, image.copy(*area)),
+                        name=name, **values)
+
+    def mark(self, face, x, y, size=16):
+        """An icon. The same picture serves all its uses."""
+        if face not in self.faces:
+            self.faces[face] = forms.picture(self.assets, 96, 96, lambda p: icon(p, face, 0, 0, 96))
+        return self.put("Image", x, y, size, size, "#ffffff", texture=self.faces[face], name=tr(NAMES.get(face, "Program")))
+
+    def sign(self, source, x, y, size=16):
+        """The icon of a reading."""
+        return self.mark(MARKS.get(metrics.split(source)[0], "panel"), x, y, size)
+
+    def field(self, source, x, y, width, ink, soft, size=12, share=0.5, face=16):
+        """A reading with its icon and its name on one line."""
+        self.sign(source, x, y, face)
+        room = width - face - 6
+        self.say(title(source), x + face + 6, y, room * share, face, size, soft)
+        self.show(source, x + face + 6 + room * share, y + (face - size / 0.88) / 2, room * (1 - share), size / 0.88, ink, "right", style="Bold")
+
+    def entry(self, source, x, y, width, ink, soft, size=12, face=24):
+        """A long reading under its name, next to its icon."""
+        self.sign(source, x, y + 1, face)
+        self.say(title(source), x + face + 7, y - 1, width - face - 7, 12, size - 2, soft)
+        self.show(source, x + face + 7, y + 11, width - face - 7, size / 0.88, ink, style="Regular")
 
 
 def ramp(rect, *stops, across=False):
@@ -299,11 +346,174 @@ def tile(p, color):
     p.drawPolyline(shape((11, 15), (13.5, 17), (11, 19)))
 
 
+def chip(p):
+    p.setPen(QPen(QColor("#8a6a1c"), 1.6))
+    for i in range(4):
+        at = 10 + 4 * i
+        p.drawLine(QPointF(at, 3), QPointF(at, 29))
+        p.drawLine(QPointF(3, at), QPointF(29, at))
+    box(p, 6, 6, 20, 20, ramp(QRectF(6, 6, 20, 20), (0, "#5c6b80"), (1, "#2c3646")), "#1b222d", 2)
+    box(p, 11, 11, 10, 10, ramp(QRectF(11, 11, 10, 10), (0, "#c9d6e8"), (1, "#8d9db5")), "#5f6f87", 1)
+
+
+def stick(p):
+    box(p, 2, 9, 28, 13, ramp(QRectF(2, 9, 28, 13), (0, "#4cb35c"), (1, "#1f7a34")), "#14552a", 1)
+    for i in range(4):
+        box(p, 5 + 6 * i, 11.5, 4.4, 6.5, "#26303c", radius=0.6)
+    for i in range(11):
+        box(p, 4 + 2.3 * i, 20, 1.4, 4, "#f2c94c")
+
+
+def thermo(p):
+    box(p, 12, 2, 8, 20, "#ffffff", "#66738a", 4, 1.4)
+    p.setPen(QPen(QColor("#66738a"), 1.4))
+    p.setBrush(QColor("#ffffff"))
+    p.drawEllipse(QRectF(9, 17, 14, 13))
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(QColor("#e2403a"))
+    p.drawEllipse(QRectF(11.4, 19.2, 9.2, 8.8))
+    p.drawRect(QRectF(14.3, 9, 3.4, 14))
+
+
+def watch(p):
+    p.setPen(QPen(QColor("#3a67c8"), 2))
+    p.setBrush(glow(13, 11, 20, (0, "#ffffff"), (1, "#cfe0f5")))
+    p.drawEllipse(QRectF(4, 4, 24, 24))
+    p.setPen(QPen(QColor("#1f3f86"), 2.2, cap=Qt.PenCapStyle.RoundCap))
+    p.drawLine(QPointF(16, 16), QPointF(16, 8.5))
+    p.drawLine(QPointF(16, 16), QPointF(21.5, 18.5))
+
+
+def arrow(p, color, down=True):
+    p.setPen(QPen(QColor(color).darker(150), 1.2, join=Qt.PenJoinStyle.RoundJoin))
+    p.setBrush(ramp(QRectF(4, 4, 24, 24), (0, QColor(color).lighter(140)), (1, color)))
+    points = (11, 4), (21, 4), (21, 15), (28, 15), (16, 28), (4, 15), (11, 15)
+    p.drawPolygon(shape(*((x, y if down else 32 - y) for x, y in points)))
+
+
+def cell(p):
+    box(p, 27, 12, 3, 8, "#66738a", radius=1)
+    box(p, 3, 8, 24, 16, "#ffffff", "#66738a", 3, 1.6)
+    box(p, 5.5, 10.5, 14, 11, ramp(QRectF(5, 10, 14, 11), (0, "#8fe07a"), (1, "#2c9a28")), radius=1)
+
+
+def adapter(p):
+    box(p, 2, 9, 28, 15, ramp(QRectF(2, 9, 28, 15), (0, "#4a90d9"), (1, "#1d4f8c")), "#143a69", 2)
+    p.setPen(QPen(QColor("#d9e6f5"), 1.4))
+    p.setBrush(QColor("#2c3646"))
+    p.drawEllipse(QRectF(13, 10.5, 12, 12))
+    p.drawLine(QPointF(19, 11), QPointF(19, 22))
+    p.drawLine(QPointF(13.5, 16.5), QPointF(24.5, 16.5))
+    box(p, 7, 24, 13, 3, "#f2c94c")
+
+
+def wave(p):
+    box(p, 3, 5, 26, 22, "#12202b", "#5d6c84", 3)
+    p.setPen(QPen(QColor("#3df06a"), 2, join=Qt.PenJoinStyle.RoundJoin))
+    p.drawPolyline(shape((6, 17), (10, 17), (13, 9), (17, 23), (20, 14), (22, 17), (26, 17)))
+
+
+def antenna(p):
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    for i, color in enumerate(("#2f7de1", "#4a94ee", "#7db4f7")):
+        p.setPen(QPen(QColor(color), 3, cap=Qt.PenCapStyle.RoundCap))
+        r = 5 + 5 * i
+        p.drawArc(QRectF(16 - r, 24 - r, 2 * r, 2 * r), 48 * 16, 84 * 16)
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(QColor("#2f7de1"))
+    p.drawEllipse(QRectF(13.6, 21.8, 4.8, 4.8))
+
+
+def steps(p):
+    box(p, 3, 4, 26, 24, "#ffffff", "#4f6c9c", 2)
+    box(p, 3, 4, 26, 5, "#3f7fd8", radius=1)
+    for i, long in enumerate((17, 11, 14)):
+        box(p, 6, 12 + 5 * i, long, 3, ("#4caf50", "#ff9f1a", "#e2574c")[i], radius=1)
+
+
+def seed(p):
+    """The heart of the system: a small hexagon that lights up."""
+    p.setPen(QPen(QColor("#8a4b12"), 1.4))
+    p.setBrush(glow(14, 12, 18, (0, "#ffe9a8"), (0.6, "#f5a623"), (1, "#c96a10")))
+    p.drawPolygon(shape(*((16 + 12 * sin(pi * i / 3), 16 - 12 * cos(pi * i / 3)) for i in range(6))))
+    box(p, 12, 12, 8, 8, "#7a3f0c", radius=2)
+
+
+def power(p, color="#e04a2c"):
+    box(p, 4, 4, 24, 24, ramp(QRectF(4, 4, 24, 24), (0, QColor(color).lighter(140)), (1, color)), "#ffffff", 4, 1.4)
+    p.setPen(QPen(QColor("#ffffff"), 2.6, cap=Qt.PenCapStyle.RoundCap))
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    p.drawArc(QRectF(10, 10.5, 12, 12), 130 * 16, 280 * 16)
+    p.drawLine(QPointF(16, 8.5), QPointF(16, 15.5))
+
+
+def key(p):
+    box(p, 4, 4, 24, 24, ramp(QRectF(4, 4, 24, 24), (0, "#ffd97a"), (1, "#e8a51e")), "#ffffff", 4, 1.4)
+    p.setPen(QPen(QColor("#ffffff"), 2.6, cap=Qt.PenCapStyle.RoundCap))
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    p.drawEllipse(QRectF(9, 9, 7.5, 7.5))
+    p.drawLine(QPointF(15.5, 15.5), QPointF(22.5, 22.5))
+    p.drawLine(QPointF(20, 20), QPointF(22.3, 17.7))
+
+
+def speaker(p, color="#4a6fb0"):
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(QColor(color))
+    p.drawPolygon(shape((5, 12), (10, 12), (17, 5.5), (17, 26.5), (10, 20), (5, 20)))
+    p.setPen(QPen(QColor(color), 2.2, cap=Qt.PenCapStyle.RoundCap))
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    p.drawArc(QRectF(13, 10, 9, 12), -60 * 16, 120 * 16)
+    p.drawArc(QRectF(12, 6, 16, 20), -58 * 16, 116 * 16)
+
+
+def note(p):
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(QColor("#8a4fd3"))
+    p.drawEllipse(QRectF(5, 20, 9, 7))
+    p.drawEllipse(QRectF(18, 17, 9, 7))
+    p.drawPolygon(shape((11.5, 8), (27, 4), (27, 20), (24.5, 20), (24.5, 10), (14, 12.6), (14, 23), (11.5, 23)))
+
+
+def trail(p):
+    """The flag of 1995 and the squares that follow it."""
+    flag(p, 8, 2, 23, ("#ff3a1f", "#25b135", "#2a4bff", "#ffd400"), 0.1, 0.06, 0.12, "#000000")
+    for j in range(5):
+        for i in range(3):
+            p.fillRect(QRectF(1 + i * 2.5, 5 + 5 * j + 0.9 * i, 1.6, 2), QColor(("#ff3a1f", "#2a4bff")[j // 3] if i else "#000000"))
+
+
 ICONS = {
+    "trail": trail,
+    "chip": chip, "stick": stick, "thermo": thermo, "watch": watch, "down": lambda p: arrow(p, "#3fa34d"),
+    "up": lambda p: arrow(p, "#3f7fd8", False), "cell": cell, "adapter": adapter, "wave": wave, "antenna": antenna, "steps": steps,
+    "seed": seed, "power": power, "key": key, "speaker": speaker, "white speaker": lambda p: speaker(p, "#ffffff"), "note": note,
+    "person": lambda p: person(p, 1, 1, 30),
+    "flag": lambda p: flag(p, 3, 4, 24), "panes": lambda p: flag(p, 4, 4, 24, ("#0a7be0", "#1191f2", "#0a86ea", "#2aa5ff"), 0, 0, 0.07),
     "folder": folder, "documents": lambda p: folder(p, mark=lines), "pictures": lambda p: folder(p, mark=view),
     "music": lambda p: folder(p, mark=tune), "computer": computer, "drive": drive, "globe": globe, "letter": letter,
     "gear": gear, "panel": panel, "lens": lens, "help": question, "run": run, "printer": printer, "film": film, "bin": bin,
     "picture": picture, "bag": bag, "sheet": sheet, "sums": sums,
+}
+
+
+# What each icon shows, for the elements of the Studio.
+NAMES = {
+    "flag": "Flag in the wind", "trail": "Flag of 1995", "panes": "Four panes", "person": "Account", "computer": "Computer",
+    "chip": "Processor", "stick": "Memory",
+    "drive": "Disk", "adapter": "Graphics", "thermo": "Temperature", "wave": "Frequency", "cell": "Battery", "down": "Download", "up": "Upload",
+    "antenna": "Wi-Fi", "globe": "Network", "watch": "Time", "steps": "Processes", "seed": "Kernel", "note": "Song", "speaker": "Sound",
+    "folder": "Folder", "documents": "Documents", "pictures": "Pictures", "music": "Music", "letter": "Mail", "gear": "Settings",
+    "panel": "Control Panel", "lens": "Search", "help": "Help", "run": "Run…", "printer": "Printer", "film": "Videos", "bin": "Recycle Bin",
+    "picture": "Photos", "bag": "Store", "sheet": "Notes", "sums": "Calculator", "key": "Log off", "power": "Shut down",
+    "#4a86d8": "Program", "#3fa36b": "Green program", "#d8733f": "Orange program", "#8a63c9": "Violet program", "#c9524f": "Red program",
+}
+# The icon of each reading.
+MARKS = {
+    "cpu.load": "chip", "cpu.average": "chip", "cpu.freq": "wave", "cpu.temp": "thermo", "memory.used": "stick", "memory.free": "stick",
+    "memory.swap": "stick", "disk.used": "drive", "disk.free": "drive", "disk.read": "drive", "disk.write": "drive", "net.down": "down",
+    "net.up": "up", "net.address": "globe", "wifi.signal": "antenna", "gpu.load": "adapter", "gpu.active": "adapter", "gpu.temp": "thermo",
+    "battery.charge": "cell", "battery.power": "cell", "uptime": "watch", "process.count": "steps", "system.name": "person",
+    "system.kernel": "seed", "system.host": "computer",
 }
 
 

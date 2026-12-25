@@ -503,12 +503,12 @@ class StudioTests(unittest.TestCase):
         v.spins["yaw"].setValue(30)
         v.flat.setChecked(True)
         self.assertEqual(v.doc.data["camera"]["yaw"], 0)
-        self.assertTrue(all(v.spins[key].isHidden() for key in ("z", "rx", "ry", "sz")))
+        depth = v.space_tools, v.space_place, v.deep_tools, v.lighting
+        self.assertTrue(all(part.isHidden() for part in depth))
         v.add("Text")
         self.assertEqual(v.doc.items[-1]["z"], 0)
         v.flat.setChecked(False)
-        self.assertFalse(any(v.spins[key].isHidden() for key in ("z", "rx", "ry", "sz")))
-        self.assertFalse(v.tools["camera"].isHidden())
+        self.assertFalse(any(part.isHidden() for part in depth))
 
     def test_widgets_keep_their_size_away_from_the_center(self):
         v = self.editor

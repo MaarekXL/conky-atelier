@@ -21,16 +21,16 @@ Archive ZIP sur un seul volume, sans chiffrement, commentaire global ni ZIP64. L
 | `assets/<sha256>.glb` | 128 Mio au total | Modèles glTF 2.0 autonomes |
 | `assets/<sha256>.png` | avec les modèles | Images PNG |
 
-Les six premiers membres sont obligatoires. Une scène utilise 24 ressources au maximum. Le nom d’une ressource est le SHA-256 de son contenu, en 64 caractères hexadécimaux minuscules. L’archive contient exactement les ressources citées dans `scene.json`. Tout autre membre est refusé.
+Les six premiers membres sont obligatoires. Une scène utilise 96 ressources au maximum, 24 avant la 1.9.0. Le nom d’une ressource est le SHA-256 de son contenu, en 64 caractères hexadécimaux minuscules. L’archive contient exactement les ressources citées dans `scene.json`. Tout autre membre est refusé.
 
-Les fichiers JSON sont en UTF-8, sans clé répétée. Tous les champs décrits sont obligatoires, sauf `font`, `size`, `align`, `style`, `number`, `scroll`, `frames`, `rate` et `pixels`, et tout champ inconnu est refusé. Les nombres sont finis. Un booléen n’est pas accepté à la place d’un nombre.
+Les fichiers JSON sont en UTF-8, sans clé répétée. Tous les champs décrits sont obligatoires, sauf `font`, `size`, `align`, `style`, `number`, `scroll`, `frames`, `rate`, `pixels`, `locked` et `groups`, et tout champ inconnu est refusé. Les nombres sont finis. Un booléen n’est pas accepté à la place d’un nombre.
 
 ## theme.json
 
 | Clé | Règle |
 |---|---|
 | `formatVersion` | Entier `2` |
-| `minAtelier` | Version minimale de l’application. Atelier écrit `1.2.8` pour une scène fixe et `1.2.9` dès qu’il y a une animation ou une liaison, et `1.3.1` dès qu’une source ajoutée dans cette version est utilisée. Il écrit `1.3.2` si la scène contient `font`, `size`, `align` ou un objet `Card`, `1.5.2` si elle utilise `system.updates`, et `1.6.0` si elle contient `style`, `number`, un objet `Dial`, la météo ou le lecteur de musique, et `1.7.0` si elle contient `scroll`, `frames`, `rate`, un effet de `finish` ou un champ facultatif d’animation. Il écrit `1.8.0` si elle contient un objet `Shader`, la police `Pixel` ou un style `Pixel` ou `Hearts`. |
+| `minAtelier` | Version minimale de l’application. Atelier écrit `1.2.8` pour une scène fixe et `1.2.9` dès qu’il y a une animation ou une liaison, et `1.3.1` dès qu’une source ajoutée dans cette version est utilisée. Il écrit `1.3.2` si la scène contient `font`, `size`, `align` ou un objet `Card`, `1.5.2` si elle utilise `system.updates`, et `1.6.0` si elle contient `style`, `number`, un objet `Dial`, la météo ou le lecteur de musique, et `1.7.0` si elle contient `scroll`, `frames`, `rate`, un effet de `finish` ou un champ facultatif d’animation. Il écrit `1.8.0` si elle contient un objet `Shader`, la police `Pixel` ou un style `Pixel` ou `Hearts`, et `1.9.0` si elle contient `groups`, `locked`, un style de carte, d’image ou de texte, plus de 64 objets ou plus de 24 ressources. |
 | `id` | Identifiant du projet, 32 caractères hexadécimaux minuscules |
 | `name` | 1 à 100 caractères |
 | `author` | 1 à 100 caractères |
@@ -48,13 +48,14 @@ Les textes n’acceptent pas de caractère de contrôle, donc pas de retour à l
 
 | Clé | Règle | Valeur du Studio |
 |---|---|---:|
-| `objects` | Tableau de 64 objets au maximum, dont 6 lumières | `[]` |
+| `objects` | Tableau de 200 objets au maximum, dont 6 lumières. 64 avant la 1.9.0 | `[]` |
 | `camera` | Objet décrit plus bas | |
 | `background` | Couleur `#rrggbb` | `#0f1b24` |
 | `light` | Intensité de l’éclairage, 0 à 10 | 1.2 |
 | `azimuth` | −180 à 180 degrés | -38 |
 | `elevation` | −90 à 90 degrés | -35 |
 | `shadows` | Ombres de la scène, booléen | `false` |
+| `groups` | Facultatif (1.9.0). Noms des groupes : un objet dont chaque clé est le `group` d’au moins un objet et chaque valeur un nom de 1 à 120 caractères | `{}` |
 | `font` | Facultatif. Police des widgets : `Sans`, `Thin`, `Serif`, `Monospace` ou `Pixel` | `Sans` |
 | `size` | Facultatif. Largeur et hauteur de la fenêtre du bureau en pixels, deux entiers de 120 à 3840 | `[460, 524]` |
 
@@ -93,6 +94,7 @@ L’ordre du tableau est celui des calques. Pour les widgets, le dernier s’aff
 | `align` | Facultatif. Position du texte dans son cadre : `left`, `center` ou `right` |
 | `style` | Facultatif, vide par défaut. Dessin de l’objet, voir plus bas |
 | `number` | Facultatif, `true` par défaut. Une jauge affiche sa valeur |
+| `locked` | Facultatif, `false` par défaut (1.9.0). Dans le Studio, un clic sur la scène passe au travers de l’objet |
 | `scroll` | Facultatif, nul par défaut. Vitesse d’un `Text` plus large que son cadre, 0 à 200 unités par seconde |
 | `frames` | Facultatif. Nombre d’images d’une `Image` animée, 1 à 240. Entier |
 | `rate` | Facultatif. Images par seconde, 0.1 à 60, et 12 par défaut |
@@ -125,8 +127,11 @@ Styles acceptés depuis la 1.6.0, en plus du dessin habituel :
 | `Chart` | `Line`, `Area`, `Grid`, `Glow`, `Steps`, `Dots`, `Mirror`, `Meter`, `Pixel` |
 | `Dial` | `Numbers`, `Station`, `Glass`, `Minimal`, `Pixel` |
 | `Shader` | `Clouds`, `Stars`, `Rain`, `Snow`, `Petals`, `Waves`, `Fire`, `Plasma` |
+| `Card` | `Square`, `Round`, `Outline`, `Glass`, `Raised`, `Sunken` |
+| `Image` | `Stretch` |
+| `Text`, `Counter`, `Clock`, `Date` | `Thin`, `Regular`, `Bold`, `Italic`, `Shadow` |
 
-`Pixel`, `Hearts` et les styles de `Shader` datent de la 1.8.0. Sans style, un `Shader` dessine une aurore. Un projet choisit un de ces dessins, mais ne peut pas contenir de code.
+`Pixel`, `Hearts` et les styles de `Shader` datent de la 1.8.0. Ceux de `Card`, `Image`, `Text`, `Counter`, `Clock` et `Date` datent de la 1.9.0. Sans style, un `Shader` dessine une aurore. Un projet choisit un de ces dessins, mais ne peut pas contenir de code.
 
 Une `Image` animée utilise une planche PNG de cases égales, remplies de gauche à droite puis de haut en bas. Le nombre de colonnes est la racine carrée de `frames`, arrondie au-dessus, et le nombre de lignes est `frames` divisé par les colonnes, arrondi au-dessus. Chaque case garde un pixel transparent sur ses bords.
 

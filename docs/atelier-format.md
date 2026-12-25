@@ -22,16 +22,16 @@ A single-volume ZIP archive without encryption, global comment or ZIP64. Stored 
 | `assets/<sha256>.glb` | 128 MiB in total | Standalone glTF 2.0 models |
 | `assets/<sha256>.png` | with the models | PNG images |
 
-The first six members are required. A scene uses at most 24 assets. The name of an asset is the SHA-256 of its content, as 64 lowercase hexadecimal characters. The archive contains exactly the assets named in `scene.json`. Any other member is rejected.
+The first six members are required. A scene uses at most 96 assets, 24 before 1.9.0. The name of an asset is the SHA-256 of its content, as 64 lowercase hexadecimal characters. The archive contains exactly the assets named in `scene.json`. Any other member is rejected.
 
-JSON files use UTF-8 and unique keys. Every field described here is required, except `font`, `size`, `align`, `style`, `number`, `scroll`, `frames`, `rate` and `pixels`, and unknown fields are rejected. Numbers are finite. A boolean is not accepted in place of a number.
+JSON files use UTF-8 and unique keys. Every field described here is required, except `font`, `size`, `align`, `style`, `number`, `scroll`, `frames`, `rate`, `pixels`, `locked` and `groups`, and unknown fields are rejected. Numbers are finite. A boolean is not accepted in place of a number.
 
 ## theme.json
 
 | Key | Rule |
 |---|---|
 | `formatVersion` | Integer `2` |
-| `minAtelier` | Minimum application version. Atelier writes `1.2.8` for a still scene and `1.2.9` once there is an animation or link, and `1.3.1` once a source added in that version is used. It writes `1.3.2` if the scene holds `font`, `size`, `align` or a `Card` object, `1.5.2` if it uses `system.updates`, and `1.6.0` if it holds `style`, `number`, a `Dial` object, the weather or the music player, and `1.7.0` if it holds `scroll`, `frames`, `rate`, an effect in `finish`, or an optional animation field. It writes `1.8.0` if it holds a `Shader` object, the `Pixel` font, or a `Pixel` or `Hearts` style. |
+| `minAtelier` | Minimum application version. Atelier writes `1.2.8` for a still scene and `1.2.9` once there is an animation or link, and `1.3.1` once a source added in that version is used. It writes `1.3.2` if the scene holds `font`, `size`, `align` or a `Card` object, `1.5.2` if it uses `system.updates`, and `1.6.0` if it holds `style`, `number`, a `Dial` object, the weather or the music player, and `1.7.0` if it holds `scroll`, `frames`, `rate`, an effect in `finish`, or an optional animation field. It writes `1.8.0` if it holds a `Shader` object, the `Pixel` font, or a `Pixel` or `Hearts` style, and `1.9.0` if it holds `groups`, `locked`, a style of card, image or text, more than 64 objects or more than 24 assets. |
 | `id` | Project identifier, 32 lowercase hexadecimal characters |
 | `name` | 1 to 100 characters |
 | `author` | 1 to 100 characters |
@@ -49,13 +49,14 @@ Text values do not accept control characters, so they have no line breaks.
 
 | Key | Rule | Studio value |
 |---|---|---:|
-| `objects` | Array of at most 64 objects, including 6 lights | `[]` |
+| `objects` | Array of at most 200 objects, including 6 lights. 64 before 1.9.0 | `[]` |
 | `camera` | Object described below | |
 | `background` | Color `#rrggbb` | `#0f1b24` |
 | `light` | Key light intensity, 0 to 10 | 1.2 |
 | `azimuth` | −180 to 180 degrees | -38 |
 | `elevation` | −90 to 90 degrees | -35 |
 | `shadows` | Scene shadows, boolean | `false` |
+| `groups` | Optional (1.9.0). Names of the groups: an object in which each key is the `group` of at least one object and each value a name of 1 to 120 characters | `{}` |
 | `font` | Optional. Font of the widgets: `Sans`, `Thin`, `Serif`, `Monospace` or `Pixel` | `Sans` |
 | `size` | Optional. Width and height of the desktop window in pixels, two integers from 120 to 3840 | `[460, 524]` |
 
@@ -94,6 +95,7 @@ The array order is the layer order. For widgets, the last one is drawn on top. E
 | `align` | Optional. Place of the text in its frame: `left`, `center` or `right` |
 | `style` | Optional, empty by default. Drawing of the object, see below |
 | `number` | Optional, `true` by default. A gauge shows its value |
+| `locked` | Optional, `false` by default (1.9.0). In Studio, a click on the scene passes through the object |
 | `scroll` | Optional, zero by default. Speed of a `Text` wider than its frame, 0 to 200 units per second |
 | `frames` | Optional. Number of frames of an animated `Image`, 1 to 240. Integer |
 | `rate` | Optional. Frames per second, 0.1 to 60, and 12 by default |
@@ -126,8 +128,11 @@ Styles accepted since 1.6.0, besides the usual drawing:
 | `Chart` | `Line`, `Area`, `Grid`, `Glow`, `Steps`, `Dots`, `Mirror`, `Meter`, `Pixel` |
 | `Dial` | `Numbers`, `Station`, `Glass`, `Minimal`, `Pixel` |
 | `Shader` | `Clouds`, `Stars`, `Rain`, `Snow`, `Petals`, `Waves`, `Fire`, `Plasma` |
+| `Card` | `Square`, `Round`, `Outline`, `Glass`, `Raised`, `Sunken` |
+| `Image` | `Stretch` |
+| `Text`, `Counter`, `Clock`, `Date` | `Thin`, `Regular`, `Bold`, `Italic`, `Shadow` |
 
-`Pixel`, `Hearts` and the styles of `Shader` date from 1.8.0. Without a style, a `Shader` draws an aurora. A project chooses one of these pictures but cannot contain code.
+`Pixel`, `Hearts` and the styles of `Shader` date from 1.8.0. Those of `Card`, `Image`, `Text`, `Counter`, `Clock` and `Date` date from 1.9.0. Without a style, a `Shader` draws an aurora. A project chooses one of these pictures but cannot contain code.
 
 An animated `Image` uses a PNG sheet of equal cells, filled from left to right then downward. The number of columns is the square root of `frames`, rounded up, and the number of rows is `frames` divided by the columns, rounded up. Each cell keeps a clear pixel on its edges.
 

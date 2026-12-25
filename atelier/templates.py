@@ -46,13 +46,14 @@ def needles(assets, sampler=None):
 
     def meter(source, x, y, side):
         pixels = 512 if side > 150 else 256
-        kit.picture(faces[pixels][source == "battery.charge"], x, y, side, side, name=title(source))
-        needle = kit.picture(hands[pixels], x, y, side, side, name=tr("Needle"))
-        limits = (30, 110) if source == "cpu.temp" else (0, 100)
-        # A positive angle turns to the left.
-        kit.drive(needle, source, "turn z", 135, -135, limits, smooth=0.2, fallback=135)
-        kit.label(title(source), x, y - side * 0.2, side * 0.6, side * (0.065 if side > 150 else 0.085))
-        kit.reading(source, x, y - side * 0.34, side * 0.5, side * (0.125 if side > 150 else 0.14))
+        with kit.part(title(source)):
+            kit.picture(faces[pixels][source == "battery.charge"], x, y, side, side, name=title(source))
+            needle = kit.picture(hands[pixels], x, y, side, side, name=tr("Needle"))
+            limits = (30, 110) if source == "cpu.temp" else (0, 100)
+            # A positive angle turns to the left.
+            kit.drive(needle, source, "turn z", 135, -135, limits, smooth=0.2, fallback=135)
+            kit.label(title(source), x, y - side * 0.2, side * 0.6, side * (0.065 if side > 150 else 0.085))
+            kit.reading(source, x, y - side * 0.34, side * 0.5, side * (0.125 if side > 150 else 0.14))
 
     small = [s for s in ("cpu.temp", "battery.charge", graphics(kit), "disk.used", "memory.swap")
              if s and kit.has(s)][:2]
@@ -132,11 +133,10 @@ def sidebar(assets, sampler=None):
     y -= 24
     kit.graph("cpu.load", 0, y, line, 30, accents[0])
     y -= 22
-    if kit.has("cpu.temp"):
-        kit.reading("cpu.temp", left + line / 4, y, line / 2, 9.5, "left", muted)
-    if kit.has("cpu.freq"):
-        kit.reading("cpu.freq", right - line / 4, y, line / 2, 9.5, "right", muted)
-    y -= 7
+    for more in filter(kit.has, ("cpu.temp", "cpu.freq")):
+        kit.label(title(more), left + line / 4, y, line / 2, 9, "left")
+        kit.reading(more, right - line / 4, y, line / 2, 9, "right", muted)
+        y -= 11
     for name, source, more, color in (("Memory", "memory.used", "memory.free", accents[1]),
                                       ("Graphics", graphics(kit), "gpu.temp", accents[2]),
                                       ("Disk", "disk.used", "disk.free", accents[2]),
@@ -149,6 +149,7 @@ def sidebar(assets, sampler=None):
         kit.bar(source, 0, y, line, 5, color)
         if kit.has(more):
             y -= 12
+            kit.label(title(more), left + line / 4, y, line / 2, 9, "left")
             kit.reading(more, right - line / 4, y, line / 2, 9, "right", muted)
         y -= 4
     if kit.has("net.down"):
@@ -314,6 +315,7 @@ def city(assets, sampler=None):
     kit.label(tr("Processor"), -kit.wide / 4, top + 1, kit.wide / 2 - 32, 13, "left")
     kit.reading("cpu.load", kit.wide / 4, top, kit.wide / 2 - 32, 21, "right")
     if kit.has("cpu.temp"):
+        kit.label(title("cpu.temp"), -kit.wide / 4, top - 20, kit.wide / 2 - 32, 11, "left")
         kit.reading("cpu.temp", kit.wide / 4, top - 20, kit.wide / 2 - 32, 11, "right", muted)
     kit.add("Clock", -kit.wide / 4, -top, kit.wide / 2 - 32, 17, ink, align="left")
     for source in kit.programs(1):
@@ -412,7 +414,8 @@ def clockwork(assets, sampler=None):
     kit.solid("Sphere", "Chrome", y=middle, z=17, s=0.1, name=tr("Axis"))
     kit.solid("Light", color="#ffd9a8", x=-90, y=110, z=120, power=7)
     kit.add("Date", 0, -kit.high / 2 + 26, 180, 15, kit.palette.ink)
-    kit.reading("uptime", 0, -kit.high / 2 + 10, 180, 9.5, color=muted)
+    if kit.has("uptime"):
+        kit.pair("uptime", -kit.high / 2 + 10, 9.5, kit.palette.ink, muted)
     return kit.done()
 
 
