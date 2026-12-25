@@ -1,6 +1,7 @@
-"""Four desktops of the past with their start menu open. The logos, icons and wallpapers are drawings made for Atelier."""
+"""Four desktops of the past with their start menu open. The sign, the icons and the wallpapers are drawings made for
+Atelier: no logo of another product."""
 
-from desk import Desk, box, flag, glow, meadow, person, petals, pixels, raised, ramp, ribbons, shape, write
+from desk import Desk, box, glow, meadow, person, petals, pixels, raised, ramp, ribbons, shape, sign, write
 from kit import graphics, rates, title
 from language import tr
 from PyQt6.QtCore import QPointF, QRectF, Qt
@@ -140,7 +141,7 @@ def xp(assets, sampler=None):
         for name in ("File", "Edit", "View", "Tools", "Help"):
             desk.say(tr(name), at, y + 30, 14 + 7 * len(tr(name)), 22, 11, "#111111")
             at += 22 + 7 * len(tr(name))
-        desk.mark("flag", x + wide - 28, y + 32, 19)
+        desk.mark("sign", x + wide - 28, y + 32, 19)
     known = facts(desk)[:2] + (["uptime"] if desk.has("uptime") else [])
     speeds, more = [source for source, _ in rates(desk)[:2]], spare(desk, 3)
     top = 62
@@ -223,7 +224,7 @@ def xp(assets, sampler=None):
     with desk.part(tr("Taskbar"), front=True):
         desk.piece(strip, 0, task, 1000, 30, tr("Strip"), 1.6, style="Stretch")
         desk.piece(green, 0, task, 107, 30, tr("Button"))
-        desk.mark("flag", 8, task + 3, 24)
+        desk.mark("white sign", 9, task + 4, 22)
         desk.say(tr("start"), 34, task, 68, 28, 18, "#ffffff", style="Italic")
         for at, face in ((118, "globe"), (142, "folder")):
             with desk.click(FACES[face]):
@@ -303,7 +304,7 @@ def seven(assets, sampler=None):
         p.setPen(QPen(QColor(210, 240, 255, 200), 1.2))
         p.setBrush(glow(27, task + 30, 26, (0, "#a5f0ff"), (0.45, "#2f86c8"), (1, "#0a2f5e")))
         p.drawEllipse(QRectF(8, task + 1, 38, 38))
-        flag(p, 17.5, task + 10.5, 18.5)
+        sign(p, 15, task + 8, 24, "#ffffff")
         p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(ramp(QRectF(12, task + 3, 30, 18), (0, QColor(255, 255, 255, 170)), (1, QColor(255, 255, 255, 15))))
         p.drawEllipse(QRectF(12, task + 2.5, 30, 18))
@@ -318,8 +319,8 @@ def seven(assets, sampler=None):
             p.drawRect(QRectF(872 + 4 * i, task + 24 - 3 * i, 3, 3 + 3 * i))
 
     desk.paint(lambda p: ribbons(p, 1000, 640))
-    logo = ("#f4602a", "#8cc63f", "#1668c4", "#ffcb1f")
-    desk.piece(lambda p: flag(p, 520, 40, 170, logo, 0.12, 0.2, 0.06), 494, 20, 224, 210, tr("Flag in the wind"), 1.6)["group"] = ""
+    light = ramp(QRectF(520, 34, 180, 180), (0, QColor(255, 255, 255, 120)), (0.5, QColor(150, 225, 255, 60)), (1, QColor(20, 70, 150, 70)))
+    desk.piece(lambda p: sign(p, 520, 34, 180, "#d9f7c2", light, QColor(235, 250, 255, 210)), 510, 24, 200, 200, tr("Atelier sign"), 1.6)["group"] = ""
     with desk.part(tr("Recycle Bin")):
         with desk.click("folder:trash"):
             desk.mark("bin", 16, 12, 44)
@@ -455,7 +456,7 @@ def ninety_five(assets, sampler=None):
         p.fillRect(QRectF(6, menu + 4, 26, task - menu - 11), QColor("#808080"))
         p.translate(6, task - 7)
         p.rotate(-90)
-        write(p, "Windows", 6, 0, 92, 26, 19, face, True)
+        write(p, "Atelier", 6, 0, 92, 26, 19, face, True)
         write(p, "95", 100, 0, 40, 26, 19, "#ffffff")
 
     def head(p):
@@ -470,7 +471,7 @@ def ninety_five(assets, sampler=None):
     with desk.part(tr("Window")):
         plate(x, y, wide, tall)
         desk.piece(head, x + 4, y + 4, wide - 8, 20, tr("Strip"), style="Stretch")
-        desk.mark("trail", x + 7, y + 6, 17)
+        desk.mark("old sign", x + 7, y + 6, 17)
         desk.say(tr("System monitor"), x + 28, y + 4, 280, 20, 12, "#ffffff", True)
         desk.piece(buttons, x + wide - 62, y + 6, 56, 16, tr("Window buttons"))
         at = x + 12
@@ -528,7 +529,7 @@ def ninety_five(assets, sampler=None):
     with desk.part(tr("Taskbar"), front=True):
         plate(0, task, 900, 28, face, "Strip")
         plate(3, task + 4, 82, 22, face, "Button")
-        desk.mark("trail", 8, task + 6, 18)
+        desk.mark("old sign", 8, task + 6, 18)
         desk.say(tr("Start"), 29, task + 4, 54, 22, 13, ink, True)
         plate(92, task + 4, 176, 22, "#dcdcdc", "Button", False)
         desk.piece(lambda p: pixels(p, HOURGLASS, {"K": "#000080", "W": "#ffffff"}, 99, task + 8, 2), 99, task + 8, 14, 14, tr("Hourglass"), 4)
@@ -664,7 +665,7 @@ def eleven(assets, sampler=None):
         desk.put("Card", 0, task, 1120, 48, "#eef3fb", style="Square", name=tr("Strip"), opacity=92)
         desk.put("Card", 0, task, 1120, 1, "#ffffff", style="Square", name=tr("Line"))
         at = 560 - 3.5 * 46
-        for i, face in enumerate(("panes", "lens", "folder", "globe", "letter", "bag", "gear")):
+        for i, face in enumerate(("flat sign", "lens", "folder", "globe", "letter", "bag", "gear")):
             if i == 0:
                 card(at + 2, task + 4, 40, 40, "Button")
             desk.mark(face, at + 8, task + 10, 28)["action"] = FACES.get(face, "")

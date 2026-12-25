@@ -79,7 +79,7 @@ Au premier lancement, la fenêtre **Bienvenue** propose six modèles (1.13). Cli
 | **Globe** | 3D | Globe et trafic du réseau |
 | **Flottant** | 2D | Heure et mesures posées sur votre fond d’écran, qui s’effacent au calme |
 
-Dans les quatre styles Windows, le menu Démarrer est un dessin : il affiche vos programmes les plus actifs et vos mesures, mais ne se clique pas. Les fonds, les icônes et les logos sont redessinés pour Atelier, sans fichier de Microsoft. Windows et ses logos sont des marques de Microsoft. Atelier n’est ni affilié à Microsoft ni approuvé par cette société.
+Dans les quatre styles Windows, le menu Démarrer affiche vos programmes les plus actifs et vos mesures. Ses dossiers et ses applications [s’ouvrent d’un clic](#agir-dun-clic--110) sur le bureau. Les fonds, les icônes et le signe des boutons Démarrer sont dessinés pour Atelier, sans fichier ni logo de Microsoft. Windows est une marque de Microsoft. Atelier n’est ni affilié à Microsoft ni approuvé par cette société.
 
 **Carte du système** reprend le logo installé par votre distribution. Sans logo trouvé, elle montre un manchot. Les personnages et les paysages des thèmes anime et pixel art sont originaux.
 
