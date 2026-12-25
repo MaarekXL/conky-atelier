@@ -591,8 +591,9 @@ FRENCH = {
     "Drag to move · Handles to resize · Double-click inside a group · Right click for the menu":
         "Glisser pour déplacer · Poignées pour redimensionner · Double-clic pour entrer dans un groupe · Clic droit pour le menu",
     "Every reading of this computer, with the widget that suits it.": "Toutes les mesures de cet ordinateur, avec le widget qui leur convient.",
-    "Firs": "Sapins", "Flag in the wind": "Drapeau au vent", "Flag of 1995": "Drapeau de 1995", "Flowers": "Fleurs", "Folder": "Dossier",
-    "Four panes": "Quatre carreaux", "Frame": "Cadre", "Free disk": "Disque libre", "Free memory": "Mémoire libre",
+    "Atelier sign": "Signe d’Atelier", "Sign of 1995": "Signe de 1995", "White sign": "Signe blanc",
+    "Firs": "Sapins", "Flat sign": "Signe plat", "Flowers": "Fleurs", "Folder": "Dossier",
+    "Frame": "Cadre", "Free disk": "Disque libre", "Free memory": "Mémoire libre",
     "Frequency": "Fréquence", "Gauges": "Jauges", "Green program": "Programme vert", "Highlight": "Surbrillance", "Hourglass": "Sablier",
     "In front of a 2D scene, this 3D object is adjusted in Studio 3D.": "Cet objet 3D se règle dans l’onglet Studio 3D.",
     "In “{name}”, {n} objects that move together. Double-click one to change it alone.":

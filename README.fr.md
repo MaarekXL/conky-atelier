@@ -4,15 +4,27 @@ Gestionnaire de thèmes Qt 6 et tableau de bord système pour Conky sous Debian 
 
 ## Installation
 
-Téléchargez le [paquet Debian](packages/conky-atelier_1.6.0-1_all.deb), puis exécutez cette commande depuis le dossier de téléchargement.
+Téléchargez le [paquet Debian](packages/conky-atelier_1.13.0-1_all.deb), puis exécutez cette commande depuis le dossier de téléchargement.
 
 ```sh
-sudo apt install ./conky-atelier_1.6.0-1_all.deb
+sudo apt install ./conky-atelier_1.13.0-1_all.deb
 ```
 
-Ouvrez **Conky Atelier** depuis le menu des applications. Le gestionnaire démarre aussi à l’ouverture de session et reste accessible depuis son icône dans le panneau. Au premier lancement, il ajoute six thèmes officiels à la bibliothèque. **Réglages → Langue** permet de choisir le français, l’anglais ou la langue du système.
+Ouvrez **Conky Atelier** depuis le menu des applications. Le gestionnaire démarre aussi à l’ouverture de session et reste accessible depuis son icône dans le panneau. Au premier lancement, il ajoute six thèmes officiels à la bibliothèque et propose six modèles à essayer d’un clic. **Réglages → Langue** permet de choisir le français, l’anglais ou la langue du système.
 
 En cas de mise à jour, quittez le gestionnaire depuis son icône puis relancez-le. La mise à jour conserve les imports, les placements et la sélection de démarrage. Le tableau de bord 1.1.1 d’origine devient Canopée. Si vous avez modifié ses scripts ou sa configuration, il reste dans la bibliothèque à côté des six thèmes officiels.
+
+## Nouveau dans la 1.13
+
+Cette version réunit aussi les versions 1.7 à 1.12, qui n’ont pas été publiées séparément. Le [guide](docs/guide.fr.md) détaille chaque fonction.
+
+- Accorder un tableau de bord aux couleurs de votre fond d’écran, et choisir l’écran de chaque thème.
+- Composer à plat dans le **Studio 2D**, avec des éléments prêts à poser, des calques et des groupes.
+- Placer des boutons sur le bureau : applications, dossiers, musique, son et session.
+- Partir de 36 modèles, dont du pixel art, des paysages anime et des fonds calculés par la carte graphique.
+- Estomper un élément selon l’heure, la musique ou la charge du processeur.
+- Animer avec des images clés, et utiliser cinq effets 3D : verre, cristal, hologramme, énergie et lave.
+- Choisir parmi environ 1 800 polices de Google Fonts. Rien n’est téléchargé avant votre accord.
 
 ## Studio 3D
 

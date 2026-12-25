@@ -4,15 +4,27 @@ Qt 6 theme manager and system dashboard for Conky on Debian 13 with X11. [Franç
 
 ## Install
 
-Download the [Debian package](packages/conky-atelier_1.6.0-1_all.deb) and run this command from the download directory.
+Download the [Debian package](packages/conky-atelier_1.13.0-1_all.deb) and run this command from the download directory.
 
 ```sh
-sudo apt install ./conky-atelier_1.6.0-1_all.deb
+sudo apt install ./conky-atelier_1.13.0-1_all.deb
 ```
 
-Open **Conky Atelier** from the applications menu. The manager also starts at sign-in and is available from the system tray. On first use, it adds six official themes to the library. Choose **Settings → Language** for English, French or the desktop language.
+Open **Conky Atelier** from the applications menu. The manager also starts at sign-in and is available from the system tray. On first use, it adds six official themes to the library and offers six models to try with one click. Choose **Settings → Language** for English, French or the desktop language.
 
 After upgrading, quit the manager from the system tray and reopen it. The upgrade keeps imports, placements and sign-in preferences. The unmodified 1.1.1 dashboard becomes Canopée. If you edited the configuration or scripts, your copy stays in the library alongside the six official themes.
+
+## New in 1.13
+
+This version also brings together versions 1.7 to 1.12, which were not published separately. The [guide](docs/guide.md) covers each feature.
+
+- Match a dashboard to the colors of your wallpaper, and choose the screen of each theme.
+- Compose on a flat page in **Studio 2D**, with ready-made elements, layers and groups.
+- Put buttons on the desktop: applications, folders, music, sound and session.
+- Start from 36 models, including pixel art, anime landscapes and backgrounds computed by the graphics card.
+- Fade an element depending on the time, the music or the processor load.
+- Animate with keyframes, and use five 3D effects: glass, crystal, hologram, energy and lava.
+- Choose among about 1,800 fonts from Google Fonts. Nothing is downloaded before you agree.
 
 ## Studio 3D
 
