@@ -220,6 +220,14 @@ class WindowTests(DesktopCase):
         v.undo.click()
         self.assertEqual(v.doc.data, before)
 
+    def test_the_first_block_of_an_empty_scene_follows(self):
+        v = self.studio()
+        with patch.object(wallpaper, "find", return_value=self.picture):
+            v.palettes["My wallpaper"].click()
+        v.insert_block("Processor")
+        self.assertLessEqual({o["color"] for o in v.doc.items}, set(blocks.roles(self.palette)))
+        self.assertEqual(v.doc.items[0]["color"], self.palette.surface)
+
     def test_another_picture_and_an_unreadable_one(self):
         v = self.studio()
         with patch("assistant.QFileDialog.getOpenFileName", return_value=(str(self.picture), "")) as asked, \
@@ -250,8 +258,14 @@ class WindowTests(DesktopCase):
         self.assertTrue(window.wall.isChecked())
         self.assertIsNone(window.palettes.checkedButton())
         self.assertEqual(window.scene["background"], self.palette.background)
+        with patch("assistant.QFileDialog.getOpenFileName", return_value=("", "")) as asked:
+            window.photo.click()  # given up
+            self.assertEqual((window.wall.isChecked(), window.photo.isChecked()), (True, False))
+            asked.return_value = (str(self.picture), "")
+            window.photo.click()
+            self.assertEqual((window.wall.isChecked(), window.photo.isChecked()), (False, True))
         window.palettes.buttons()[2].click()
-        self.assertFalse(window.wall.isChecked())
+        self.assertFalse(window.wall.isChecked() or window.photo.isChecked())
         self.assertEqual(blocks.current(window.scene), "Ocean")
 
 

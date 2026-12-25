@@ -990,8 +990,10 @@ class Studio(QMainWindow):
         self.edit_motion(lambda data: blocks.paint(data, name))
 
     def palette(self):
-        """New blocks take the colors of the scene, even those of a wallpaper. An empty scene has the usual ones."""
-        return blocks.seen(self.doc.data) if self.doc.items or blocks.current(self.doc.data) else blocks.DEFAULT
+        """New blocks take the colors of the scene, even those of a wallpaper. A new scene has the usual ones."""
+        data = self.doc.data
+        known = data["objects"] or blocks.current(data) or data["background"] in blocks.MADE
+        return blocks.seen(data) if known else blocks.DEFAULT
 
     def insert(self, objects, bindings, size, spot=None):
         """Add linked objects at a place of the scene, or at the first free one."""

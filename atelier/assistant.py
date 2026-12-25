@@ -128,12 +128,13 @@ class Assistant(QDialog):
         self.palettes = self.choices(options, blocks.PALETTES, 4, swatch)
         self.match = None  # palette of a picture
         line = QHBoxLayout()
-        self.wall, picture = (QPushButton(tr(name)) for name in MATCHES)
-        self.wall.setCheckable(True)
-        self.wall.setIconSize(QSize(36, 20))
-        for b, pick in ((self.wall, False), (picture, True)):
+        self.wall, self.photo = self.pictures = [QPushButton(tr(name)) for name in MATCHES]
+        self.source = None  # the one of these buttons in use
+        for b in self.pictures:
+            b.setCheckable(True)
+            b.setIconSize(QSize(36, 20))
             b.setAutoDefault(False)
-            b.clicked.connect(lambda _=False, pick=pick: self.use_picture(pick))
+            b.clicked.connect(lambda _=False, b=b: self.use_picture(b))
             line.addWidget(b)
         self.palettes.buttonClicked.connect(self.use_usual)
         options.addLayout(line)
@@ -230,22 +231,25 @@ class Assistant(QDialog):
         layout.addLayout(grid)
         return group
 
-    def use_picture(self, pick):
-        """The colors of the wallpaper, or those of another picture."""
-        self.match = matched(self, pick) or self.match
-        self.wall.setChecked(bool(self.match))
-        if self.match:
-            self.wall.setIcon(swatch(self.match))
+    def use_picture(self, button):
+        """The colors of the wallpaper, or those of another picture. Giving up changes nothing."""
+        palette = matched(self, button is self.photo)
+        if palette:
+            self.match, self.source = palette, button
             self.palettes.setExclusive(False)  # no usual palette is chosen any more
             for b in self.palettes.buttons():
                 b.setChecked(False)
             self.palettes.setExclusive(True)
-        self.rebuild()
+        self.show_source()
 
     def use_usual(self, _):
-        self.match = None
-        self.wall.setChecked(False)
-        self.wall.setIcon(QIcon())
+        self.match = self.source = None
+        self.show_source()
+
+    def show_source(self):
+        for b in self.pictures:
+            b.setChecked(b is self.source)
+            b.setIcon(swatch(self.match) if b is self.source else QIcon())
         self.rebuild()
 
     def list_looks(self):
