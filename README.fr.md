@@ -109,6 +109,10 @@ Créez votre skin dans [ConkyForge](https://github.com/Tasarte66/ConkyForge) et 
 
 Si Forge télécharge `weather.sh` séparément, décompressez le ZIP, placez le script à côté des configurations et importez le dossier. Les widgets qui font appel à des images, polices ou commandes externes ont besoin de ces ressources sur votre machine.
 
+## Licence
+
+Conky Atelier est un logiciel libre, sous [licence GNU GPL version 3](LICENSE) ou ultérieure. Vous pouvez l’utiliser, le modifier et le partager sous la même licence. Il est fourni sans garantie. Les projets que vous créez avec Atelier restent les vôtres.
+
 ## Construction du paquet
 
 À la racine du dépôt sous Debian, exécutez `./packaging/build-deb.sh`. Le paquet indépendant de l’architecture est créé dans `packages/`. Le tableau de bord autonome se configure dans `conky.conf`. Les paramètres `scale`, `gap_x`, `gap_y`, `ac_interval` et `battery_interval` règlent la taille, la position et la fréquence d’actualisation.
