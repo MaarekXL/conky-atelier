@@ -1,4 +1,4 @@
-"""Local Linux measurements for scene bindings. Reads /proc and /sys. Only Updates runs a command.
+"""Measurements for scene bindings, from /proc and /sys. Only Updates runs a command and only weather uses the network.
 
 A source is a measurement such as cpu.load, or one element of it such as cpu.load:3."""
 
@@ -12,8 +12,10 @@ import threading
 import time
 from pathlib import Path
 
+import media
 import nvidia
 import sandbox
+import weather
 from language import decimal, tr
 
 HOST_SYSTEM = "run/host/os-release"  # a file of the computer that Flatpak shows, on its system disk
@@ -63,6 +65,15 @@ METRICS = {
     "process.count": ("Running processes", "", 0, 500),
     "system.failed": ("Failed services", "", 0, 5),
     "system.updates": ("Available updates", "", 0, 50),
+    "weather.temp": ("Outdoor temperature", "°C", -10, 40),
+    "weather.feels": ("Feels like", "°C", -10, 40),
+    "weather.high": ("Highest today", "°C", -10, 40),
+    "weather.low": ("Lowest today", "°C", -10, 40),
+    "weather.humidity": ("Humidity", "%", 0, 100),
+    "weather.rain": ("Chance of rain", "%", 0, 100),
+    "weather.wind": ("Wind", "km/h", 0, 100),
+    "media.progress": ("Track progress", "%", 0, 100),
+    "media.playing": ("Music playing (0 or 1)", "", 0, 1),
 }
 # Readings shown as text, for the Text object only.
 TEXTS = {
@@ -72,6 +83,11 @@ TEXTS = {
     "system.host": "Computer name",
     "system.name": "System version",
     "system.kernel": "Kernel version",
+    "weather.sky": "Weather",
+    "weather.icon": "Weather symbol",
+    "weather.city": "Weather city",
+    "media.title": "Track title",
+    "media.artist": "Track artist",
 }
 # Measurements that can follow one element. Without an element, Atelier chooses or adds them up.
 ITEMS = {
@@ -87,8 +103,9 @@ ITEMS = {
 FIRST = {"cpu.load", "cpu.temp", "cpu.freq", "memory.used", "memory.free", "battery.charge", "battery.time",
          "battery.charging", "gpu.load", "gpu.temp", "gpu.memory", "disk.used", "disk.free", "net.down", "net.up",
          "wifi.signal", "time.hour", "time.minute", "time.second", "time.day", "uptime"}
+# Sources added after 1.3.1.
+LATER = {"system.updates": "1.5.2", **{name: "1.6.0" for name in (*METRICS, *TEXTS) if name.startswith(("weather.", "media."))}}
 # Measured as a difference: the first reading gives no value.
-LATER = {"system.updates": "1.5.2"}  # sources added after 1.3.1
 COUNTERS = {"cpu.load", "gpu.active", "disk.read", "disk.write", "disk.busy", "net.down", "net.up", "process.cpu"}
 RANKS = 5
 SCALES = {"temp": 1000, "fan": 1, "in": 1000}
@@ -201,7 +218,8 @@ class Sampler:
     def __init__(self, root=Path("/"), clock=time.monotonic, now=time.localtime):
         self.root = Path(root)
         # Flatpak shows the sensors of the computer, but not its programs or its folders.
-        self.boxed = sandbox.ACTIVE and self.root == Path("/")
+        self.live = self.root == Path("/")  # not a copy made for a test
+        self.boxed = sandbox.ACTIVE and self.live
         self.clock, self.now = clock, now
         self.ticks, self.rates, self.usage = {}, {}, None
         self.pass_ = None
@@ -213,8 +231,12 @@ class Sampler:
         values = {}
         for source in names:
             name, item = split(source)
-            method = getattr(self, name.replace(".", "_"))
+            family, _, key = name.partition(".")
             try:
+                if family in ("weather", "media"):
+                    values[source] = getattr(self, family)(key)
+                    continue
+                method = getattr(self, name.replace(".", "_"))
                 values[source] = method(item) if item else method()
             except (OSError, ValueError, IndexError, KeyError, ZeroDivisionError):
                 values[source] = None
@@ -242,9 +264,18 @@ class Sampler:
         self.rates[key] = now, value, speed
         return speed
 
-    def counts(self, source):
-        """Whether a rate can be measured here. It needs two readings, so its device is enough."""
-        return bool(self.pids() if split(source)[0] == "process.cpu" else self.items(source))
+    def available(self, source):
+        """Whether this computer gives the measurement, now or in a moment."""
+        name = split(source)[0]
+        if name == "process.cpu":
+            return bool(self.pids())
+        if name in COUNTERS:  # a rate needs two readings, so its device is enough
+            return bool(self.items(source))
+        if name.startswith("weather."):
+            return self.live and weather.place() is not None
+        if name.startswith("media."):
+            return self.live
+        return self.sample([source])[source] is not None
 
     def items(self, source):
         """Elements of this computer for a measurement."""
@@ -716,7 +747,7 @@ class Sampler:
         return None
 
     def system_failed(self):
-        return float(self.failed_units()) if self.root == Path("/") and not self.boxed else None
+        return float(self.failed_units()) if self.live and not self.boxed else None
 
     def system_updates(self):
         return None if self.boxed else self.updates.count()
@@ -732,6 +763,21 @@ class Sampler:
         if answer.type() != QDBusMessage.MessageType.ReplyMessage:
             raise ValueError("systemd did not answer")
         return answer.arguments()[0]
+
+    # Outside
+
+    def weather(self, key):
+        found = weather.SERVICE.read() if self.live else None
+        return found and found[key]
+
+    def media(self, key):
+        if not self.live:
+            return None
+        found = self.once("media", media.current)
+        if key in ("title", "artist"):
+            # A blank line looks better on a desktop than a dash.
+            return clean(found[key]) if found and found[key] else " " if key == "artist" else tr("Nothing is playing")
+        return found and found[key]
 
     # Clock
 

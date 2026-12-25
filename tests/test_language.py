@@ -22,14 +22,16 @@ import portable
 import scene_store as store
 import studio
 import templates
+import weather
 import visual_editor
 from assistant import Assistant
 from desktop import ROOT, DesktopCase
 from editor import Editor, SceneEditor
-from gallery import Gallery, thumbnail
+from gallery import Gallery
 from model_viewer import Models
 from placement import Placement
 from project_dialog import ProjectDialog
+from scene_canvas import Canvas
 from PyQt6.QtCore import QLibraryInfo, QTranslator
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import (QAbstractButton, QAbstractSpinBox, QApplication, QComboBox, QDialog, QLabel, QListWidget, QMenu,
@@ -56,6 +58,8 @@ def sources():
     found.update(store.KINDS, store.FINISHES, performance.QUALITIES, motion.ANIMATIONS)
     found.update(blocks.PALETTES, blocks.BLOCKS, blocks.LAYOUTS, store.SIZES, store.FONTS)
     found.update(templates.TEMPLATES, (entry.about for entry in templates.TEMPLATES.values()), [templates.LICENSE])
+    found.update(name for names in store.STYLES.values() for name in names if name)
+    found.update(store.USUAL.values(), (name for _, name, _ in weather.SKIES))
     found.update("Text on the " + side for side in store.ALIGNS if side != "center")
     found.update(motion_panel.PROPERTY_LABELS.values())
     found.update(metrics.TEXTS.values(), metric_picker.GROUPS.values())
@@ -316,10 +320,10 @@ class WindowTests(DesktopCase):
         editor.measures.reject()
         editor.flat.setChecked(True)
         yield "studio 2D", editor
-        guide = Assistant(editor, visual_editor.Canvas())
+        guide = Assistant(editor, Canvas())
         guide.show()
         yield "assistant", guide
-        choice = Gallery(editor, visual_editor.Canvas())
+        choice = Gallery(editor, Canvas())
         choice.setStyleSheet(visual_editor.STYLE)
         yield "gallery", choice
         choice.reject()

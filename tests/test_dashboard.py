@@ -11,6 +11,7 @@ import metrics
 import motion
 import portable
 import scene_store as store
+import weather
 from assistant import Assistant
 from metric_picker import MIME
 from PyQt6.QtCore import QMimeData, QPoint, QPointF, Qt, QTimer
@@ -116,7 +117,7 @@ class SceneTests(unittest.TestCase):
     def test_free_spot_avoids_the_other_blocks(self):
         scene = store.empty()
         for name in ("Processor", "Memory", "Disk", "Battery"):
-            objects, bindings, size = blocks.block(name)
+            objects, _, size = blocks.block(name)
             place = blocks.free_spot(scene, size)
             self.assertIsNotNone(place)
             blocks.shift(objects, *place)
@@ -287,6 +288,37 @@ class StudioTests(unittest.TestCase):
         self.assertEqual(sources, {"cpu.load", "memory.used", "disk.used", "net.down", "net.up"})
         self.assertTrue(self.editor.flat.isChecked())
         self.assertIn("*", self.editor.title.text())  # closing the Studio offers to save it
+
+    def test_assistant_offers_the_styles_of_each_layout(self):
+        def act(window):
+            self.assertLessEqual(window.minimumSizeHint().height(), 680)  # fits a screen 768 pixels high
+            self.assertEqual(window.look_box.count(), len(store.STYLES["Gauge"]))
+            window.look_box.setCurrentIndex(window.look_box.findData("Dots"))
+            self.assertEqual({o["style"] for o in window.scene["objects"] if o["kind"] == "Gauge"}, {"Dots"})
+            window.layouts.buttons()[1].click()
+            self.assertEqual(window.look_box.count(), len(store.STYLES["Bar"]))
+            window.look_box.setCurrentIndex(window.look_box.findData("Gel"))
+            window.edit.click()
+
+        scene = self.guided(act)
+        self.assertEqual({o["style"] for o in scene["objects"] if o["kind"] == "Bar"}, {"Gel"})
+
+    def test_assistant_asks_for_the_city_of_the_weather(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(weather, "PLACE", Path(folder) / "weather.json"), \
+                patch.object(weather, "fetch", side_effect=OSError), patch("assistant.CityDialog") as dialog:
+            def act(window):
+                box = window.checks["Weather"]
+                self.assertFalse(box.isChecked())
+                box.click()
+                self.assertFalse(box.isChecked())  # no city was chosen
+                dialog.return_value.exec.side_effect = lambda: weather.choose("Paris", 48.85, 2.35)
+                box.click()
+                self.assertTrue(box.isChecked())
+                window.edit.click()
+
+            sources = {b["source"] for b in self.guided(act)["bindings"]}
+            self.assertIn("weather.temp", sources)
+            self.assertEqual(dialog.call_count, 2)
 
     def test_assistant_activates_in_a_few_clicks(self):
         with patch("visual_editor.QProcess.startDetached", return_value=(True, 1)) as start:

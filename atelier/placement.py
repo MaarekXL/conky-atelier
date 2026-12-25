@@ -1,4 +1,4 @@
-from PyQt6.QtCore import QPoint, QRect, Qt
+from PyQt6.QtCore import QRect, Qt
 from PyQt6.QtGui import QColor, QPainter, QPen
 from PyQt6.QtWidgets import (QApplication, QButtonGroup, QDialog, QDialogButtonBox, QGridLayout,
                              QHBoxLayout, QLabel, QPushButton, QSpinBox, QVBoxLayout)

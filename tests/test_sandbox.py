@@ -155,7 +155,8 @@ class ReadingTests(unittest.TestCase):
             root = Path(folder)
             for name, text in (("run/host/os-release", 'PRETTY_NAME="Linux Mint 22"\n'),
                                ("etc/os-release", 'PRETTY_NAME="KDE Flatpak runtime"\n'),
-                               ("proc/7/stat", "7 (python3) S 1"), ("proc/stat", "cpu  1 1 1 1 1 1 1 1 0 0\n"), ("proc/self/mounts", "/dev/sda1 /etc ext4 ro 0 0\n")):
+                               ("proc/7/stat", "7 (python3) S 1"),
+                               ("proc/stat", "cpu  1 1 1 1 1 1 1 1 0 0\n"), ("proc/self/mounts", "/dev/sda1 /etc ext4 ro 0 0\n")):
                 (root / name).parent.mkdir(parents=True, exist_ok=True)
                 (root / name).write_text(text)
             reader = metrics.Sampler(root)

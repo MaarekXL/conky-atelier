@@ -20,7 +20,8 @@ from PyQt6.QtGui import QImage
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QPushButton
 from scene_actions import Document
-from visual_editor import Canvas, Studio
+from scene_canvas import Canvas
+from visual_editor import Studio
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from model_fixtures import fixtures

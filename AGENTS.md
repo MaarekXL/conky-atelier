@@ -14,14 +14,16 @@ Commencer par `./harness` pour identifier la version, les changements, les véri
 | Projets portables | `atelier/portable.py`, `atelier/project_dialog.py`, `docs/format-atelier-v1.md`, `docs/format-atelier-v2.md` | `test_portable.py`, `test_transfer.py`, `./harness render` |
 | Studio 3D et projets v2 | `atelier/visual_editor.py`, `atelier/Studio.qml`, `atelier/scene_actions.py`, `atelier/scene_store.py`, `atelier/examples/`, `docs/studio-1.2.8.md`, `docs/tutoriel-ventilateur.md` | `test_visual_editor.py`, `./harness render` |
 | Tableaux de bord : assistant, blocs, palettes, vue 2D | `atelier/assistant.py`, `atelier/blocks.py`, `atelier/scene_actions.py`, `atelier/visual_editor.py` | `test_dashboard.py`, `test_language.py`, `./harness render` |
-| Galerie, modèles et modèles de la communauté | `atelier/gallery.py`, `atelier/templates.py`, `atelier/forms.py`, `atelier/community.py`, `atelier/examples/gallery/` | `test_gallery.py`, `test_community.py`, `test_language.py`, `./harness render` |
+| Galerie, modèles et modèles de la communauté | `atelier/gallery.py`, `atelier/templates*.py`, `atelier/kit.py`, `atelier/forms.py`, `atelier/community.py`, `atelier/examples/gallery/` | `test_gallery.py`, `test_community.py`, `test_language.py`, `./harness render` |
+| Dessin des scènes et styles des widgets | `atelier/scene_canvas.py`, `atelier/Studio.qml`, `atelier/Widgets.js` | `test_styles.py`, `test_performance.py`, `./harness render` |
+| Météo et musique | `atelier/weather.py`, `atelier/weather_dialog.py`, `atelier/media.py` | `test_weather.py` |
 | Animations et données système | `atelier/motion.py`, `atelier/motion_panel.py`, `atelier/metrics.py`, `docs/animations-1.2.9.md` | `test_motion.py`, `test_visual_editor.py`, `./harness render` |
 | Scène du Studio sur le bureau | `atelier/scene_player.py`, `atelier/library.py`, `atelier/app.py` | `test_desktop_scene.py`, `test_regressions.py` |
 | Bureau Wayland | `atelier/wayland.py`, `atelier/Layer.qml`, `docs/compatibilite.md` | `test_wayland.py`, avec Sway, Weston et grim installés |
 | Flatpak d’essai | `atelier/sandbox.py`, `atelier/autostart.py`, `packaging/flatpak/`, `packaging/build-flatpak.sh`, `docs/compatibilite.md` | `test_sandbox.py`, `test_autostart.py`, puis construction locale |
 | Qualité, pause en plein écran, mesures | `atelier/performance.py`, `tools/benchmark.py`, `docs/performances-1.2.10.md` | `test_performance.py`, `./harness bench` |
 | Reactor 3D | `atelier/reactor.py`, `atelier/Reactor.qml`, `atelier/plasma.*` | `test_reactor.py` |
-| Outillage et paquet Debian | `tools/`, `harness`, `packaging/`, `.github/workflows/debian.yml` | `test_harness.py`, `./packaging/check-deb.sh` |
+| Outillage et paquet Debian | `tools/`, `harness`, `packaging/`, `.github/workflows/debian.yml` | `test_harness.py`, `test_hygiene.py`, `./packaging/check-deb.sh` |
 
 ## Boucle de travail
 

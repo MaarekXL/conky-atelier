@@ -1,6 +1,6 @@
 # Conky Atelier guide
 
-This guide covers version 1.5.3. Features marked **1.3** are missing from 1.2.8 and earlier. [Français](guide.fr.md)
+This guide covers version 1.6.0. Features marked **1.3** are missing from 1.2.8 and earlier. [Français](guide.fr.md)
 
 - [Choose and adjust a theme](#choose-and-adjust-a-theme)
 - [Start from a gallery model](#start-from-a-gallery-model)
@@ -31,7 +31,7 @@ For a first try, start with the [fan tutorial](fan-tutorial.md).
 
 ## Start from a gallery model
 
-**Gallery…**, in the main window or the **File** menu of Studio, offers twelve models (1.4.0). The preview is animated and uses the readings of your computer.
+**Gallery…**, in the main window or the **File** menu of Studio, offers 25 models: twelve since 1.4.0 and thirteen added in 1.6.0. The preview is animated and uses the readings of your computer.
 
 1. Search for a model, or filter with **2D** and **3D**.
 2. Click **Activate on desktop**, or **Edit in Studio** to adapt it.
@@ -44,12 +44,27 @@ For a first try, start with the [fan tutorial](fan-tutorial.md).
 | **Sidebar** | 2D | The whole computer in a column |
 | **Streams** | 2D | Graphs of the network and the disks |
 | **Glass** | 2D | Translucent cards |
+| **XP style** | 2D | Blue window, green button and block bars |
+| **Windows 7 style** | 2D | Glass, glossy bars and gadgets |
+| **95 style** | 2D | Gray windows with raised edges |
+| **Gel** | 2D | Pinstripes and gel bars |
+| **Pocket** | 2D | Liquid crystal screen |
+| **Rings** | 2D | Five rings around the time |
+| **Neon** | 2D | Glowing circles above a sunset |
+| **Equalizer** | 2D | One column for each processor |
+| **Liquid** | 2D | Tanks that fill up |
+| **Cockpit** | 2D | Dials and graduations |
+| **Morning** | 2D | Station clock, weather and music |
 | **Fusion** | 3D | Glowing core and rings for the processor |
 | **Planets** | 3D | One planet for each reading |
 | **City** | 3D | One building for each processor, up to 16 |
 | **Turbine** | 3D | Your fans, up to three, or the processor |
 | **Crystal** | 3D | Memory used and memory shortage |
 | **Clockwork** | 3D | Gears and time |
+| **Helix** | 3D | Double helix and processor |
+| **Globe** | 3D | Globe and network traffic |
+
+The XP, Windows 7 and 95 styles are original drawings, without any Microsoft logo or picture.
 
 Each model adapts: a reading missing from your computer is removed or replaced. The time per frame is measured on your computer, in the preview. You may use, modify and share these models freely.
 
@@ -65,12 +80,12 @@ The assistant builds a dashboard with the readings you choose (1.3.2).
 
 1. Click **New dashboard…** in the main window, or in the **File** menu of Studio.
 2. Choose a layout: **Tiles**, **Column**, **Banner** or **Minimal**.
-3. Choose the colors and the font, then check the readings. The preview uses those of your computer.
+3. Choose the colors, the font and the **Style of the measurements** (1.6.0), then check the readings. The preview uses those of your computer.
 4. Click **Activate on desktop**, or **Edit in Studio** to go on.
 
 Studio opens in **2D** view, made for dashboards: there is no depth to set, and objects align with each other as you move them.
 
-- **+ Block** adds a card that is already linked: clock, processor, memory, disk, network, battery or programs. **Compact** offers smaller ones.
+- **+ Block** adds a card that is already linked: clock, processor, memory, disk, network, battery, programs, weather or music. **Compact** offers smaller ones.
 - **Measurements…** opens the list of readings. Drag a line onto the scene: the widget that suits it is created and linked.
 - **Colors** and **Font** change the whole scene in one click. Your images and the original materials of models stay the same.
 - **Size on the desktop** sets the window, whose edge is visible in Studio. **Fit to the content** sets it for you. Every size follows the screen, except **Standard**.
@@ -84,7 +99,7 @@ Select **Studio 3D** in the main window. **File** offers a **New scene** and two
 - Six shapes: **Cube**, **Sphere**, **Cylinder**, **Ring**, **Cone** and **Plane**.
 - **Light** lights up what is around it. A scene accepts six. Its marker is hidden on the desktop.
 - **Particles** adds a cloud of dots.
-- **+ Widget** adds a text, clock, date, counter, bar, gauge, chart, card or image. Widgets always face the screen.
+- **+ Widget** adds a text, clock, date, counter, bar, gauge, chart, card, clock with hands or image. Widgets always face the screen.
 - **Import GLB / glTF…** adds your own model. You can also drop it on the window. If a texture is missing, Atelier asks where it is.
 
 The clock shows hours and minutes. The date is written day/month/year in both languages.
@@ -108,6 +123,8 @@ In **Layers**, the checkbox shows or hides an object. The arrows change the orde
 ### Change the appearance
 
 The panel on the right controls the selected object. Start from one of five materials: **Brushed metal**, **Chrome**, **Plastic**, **Carbon** and **Neon**. Then adjust the color, opacity, roughness, reflection and emission, or add an image with **Texture…**. On an imported model, the change applies to the whole model. **Original materials** restores its colors.
+
+Bars, gauges, charts and clocks with hands have several drawings (1.6.0): choose a style in the panel. **Show the value** shows or hides the number inside a gauge.
 
 For a shadow, check **Scene shadows** and **Cast shadows**, then add a surface to receive it. The background, lighting and camera settings are at the bottom of the panel.
 
@@ -144,11 +161,17 @@ Select an object, choose **+ System link**, then a reading. The list shows the l
 | Battery | Charge, time left, power, charging or not |
 | Sensors | Every temperature, fan and voltage reported by Linux |
 | Programs and system | Busiest programs or largest in memory, failed services, available updates, versions |
+| Weather (1.6.0) | Temperature, feels like, lowest and highest of the day, humidity, chance of rain, wind, sky |
+| Music (1.6.0) | Title, artist and progress of the track |
 | Time | Hour, minute, second, day of the month, uptime |
 
 A line that opens holds the elements of your computer, such as a disk or a sensor. The line itself covers the whole computer or chooses for you: the hottest sensor, the fastest fan, the interface connected to the internet.
 
 **Available updates** (1.5.2) counts the packages `apt` would upgrade, from the last list your system downloaded. Atelier downloads and installs nothing. The reading is unavailable without `apt`.
+
+**Weather** needs a city, set in **Settings** or in the assistant. Atelier then sends [Open-Meteo](https://open-meteo.com/) the name you search for, then the position of the city to about one kilometer, once every half hour while a scene shows the weather. Like any site, this service sees your IP address. Without a city, nothing is sent. The city stays on your computer and is never written to a shared project.
+
+**Music** follows players that use MPRIS, as most players and browsers do. Atelier reads the current title and records nothing.
 
 A reading can control the rotation, angle, position, size, opacity, emission, intensity, color or displayed value. A **Text** object can also show a program name, the local address or the system version.
 

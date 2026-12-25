@@ -12,13 +12,13 @@ import model_import
 import motion
 import performance
 import scene_store as store
-import studio
 from PyQt6.QtCore import QBuffer, Qt
 from PyQt6.QtGui import QImage
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QWidget
 from reactor import Reactor
-from visual_editor import Canvas, Studio
+from scene_canvas import Canvas
+from visual_editor import Studio
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from model_fixtures import fixtures

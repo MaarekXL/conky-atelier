@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick3D
 import QtQuick3D.AssetUtils
+import "Widgets.js" as Widgets
 
 Rectangle {
     id: root
@@ -51,7 +52,7 @@ Rectangle {
         return Qt.quaternion(i*j*k+x*y*z, x*j*k-i*y*z, i*y*k+x*j*z, i*j*z-x*y*k)
     }
     function movable(row) {
-        // Object whose movement properties are written by visual_editor.py.
+        // Object whose movement properties are written by scene_canvas.py.
         return layers[row].overlay ? labels.itemAt(row) : nodes.objectAt(row)
     }
     function project(o, dx, dy, dz) {
@@ -295,6 +296,8 @@ Rectangle {
             property real reading: NaN  // NaN keeps the value of the object
             property string columns: ""
             readonly property string kind: obj.kind || ""
+            readonly property bool square: kind==="Image" || kind==="Gauge" || kind==="Dial"
+            readonly property bool filled: kind==="Gauge" && (obj.style==="Pie" || obj.style==="Liquid")
             readonly property real amount: missing ? 0 : isNaN(reading) ? (obj.value ?? 0) : reading
             readonly property real level: Math.max(0,Math.min(100,amount))
             readonly property string series: missing ? "" : (columns || obj.text || "")
@@ -306,8 +309,8 @@ Rectangle {
             x: pos.x-width/2; y: pos.y-height/2
             rotation: -(obj.rz||0)-turnZ
             opacity: (obj.opacity||0)/100*fade
-            width: Math.min(2048, Math.max(1, factor * (obj.sx||1) * (kind==="Image" || kind==="Gauge" ? 50 : 86)))
-            height: Math.min(2048, Math.max(1, factor * (obj.sy||1) * (kind==="Image" || kind==="Gauge" ? 50 :
+            width: Math.min(2048, Math.max(1, factor * (obj.sx||1) * (square ? 50 : 86)))
+            height: Math.min(2048, Math.max(1, factor * (obj.sy||1) * (square ? 50 :
                                             kind==="Chart" ? 24 : kind==="Bar" ? 6 : kind==="Card" ? 48 : 16)))
             Rectangle {
                 anchors.fill: parent
@@ -323,8 +326,11 @@ Rectangle {
             }
             Text {
                 anchors.fill: parent
-                visible: ["Clock","Date","Counter","Text","Gauge"].includes(tag.kind)
-                color: tag.ink
+                // The number leaves room for a needle or stands on the base of a half circle.
+                z: 1
+                anchors.topMargin: tag.kind!=="Gauge" ? 0 : parent.height*({Needle:.62, Half:.2}[tag.obj.style] || 0)
+                visible: ["Clock","Date","Counter","Text"].includes(tag.kind) || (tag.kind==="Gauge" && tag.obj.number!==false)
+                color: tag.filled ? (root.bright ? "#14212b" : "#ffffff") : tag.ink
                 textFormat: Text.PlainText
                 horizontalAlignment: tag.obj.align==="left" ? Text.AlignLeft : tag.obj.align==="right" ? Text.AlignRight : Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
@@ -338,41 +344,20 @@ Rectangle {
                       tag.missing ? "—" : (tag.columns || tag.obj.text || "")
             }
             Rectangle {
-                visible: tag.kind==="Bar"
+                visible: tag.kind==="Bar" && !tag.obj.style
                 anchors.fill: parent; radius: height/2; color: root.bright ? "#cdd5d9" : "#405361"
                 Rectangle { width: parent.width*tag.level/100; height: parent.height; radius: height/2; color: tag.ink }
             }
             Canvas {
-                visible: tag.kind==="Chart" || tag.kind==="Gauge"
+                visible: tag.kind==="Chart" || tag.kind==="Gauge" || tag.kind==="Dial" || (tag.kind==="Bar" && !!tag.obj.style)
                 anchors.fill: parent
                 property var settings: tag.obj
-                property string moving: [tag.amount,tag.ink,tag.series].join("|")
+                property color track: root.bright ? "#cdd5d9" : "#41515a"
+                property string moving: [tag.amount,tag.ink,tag.series,tag.kind==="Dial" ? root.stamp : "",track].join("|")
                 onSettingsChanged: requestPaint()
                 onMovingChanged: requestPaint()
                 onVisibleChanged: if (visible) requestPaint()
-                onPaint: {
-                    if (!visible) return
-                    const c = getContext("2d")
-                    c.clearRect(0,0,width,height)
-                    if (tag.kind==="Gauge") {
-                        c.lineWidth=Math.min(width,height)*.08
-                        c.lineCap="round"
-                        for (let layer of [0,1]) {
-                            const v=layer ? tag.level : 100
-                            c.beginPath()
-                            c.strokeStyle = !layer ? (root.bright ? "#cdd5d9" : "#41515a") : tag.ink
-                            c.arc(width/2,height/2, Math.min(width,height)*.43,Math.PI*.75, Math.PI*(.75+1.5*v/100))
-                            c.stroke()
-                        }
-                    } else {
-                        c.fillStyle=tag.ink
-                        let values=tag.series.split(",")
-                        for(let i=0;i<values.length;i++) {
-                            let h=Math.max(1,height*Math.max(0, Math.min(100,Number(values[i])||0))/100)
-                            c.fillRect(width*i/values.length,height-h,width*.72/values.length,h)
-                        }
-                    }
-                }
+                onPaint: if (visible) Widgets.paint(getContext("2d"),width,height,tag,root.stamp,track)
             }
         }
     }

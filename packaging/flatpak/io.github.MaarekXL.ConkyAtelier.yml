@@ -16,6 +16,7 @@ finish-args:
   - --device=dri
   - --share=network  # network readings, and themes that query a service
   - --talk-name=org.kde.StatusNotifierWatcher  # notification area
+  - --talk-name=org.mpris.MediaPlayer2.*  # title of the music playing
 build-options:
   env:
     BASEAPP_REMOVE_WEBENGINE: '1'

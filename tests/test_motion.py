@@ -26,7 +26,8 @@ from PyQt6.QtGui import QColor, QImage
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QPushButton
 from scene_actions import Document
-from visual_editor import LIVE_NODE, LIVE_WIDGET, Canvas, Studio
+from scene_canvas import LIVE_NODE, LIVE_WIDGET, Canvas
+from visual_editor import Studio
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from metric_picker import MetricPicker

@@ -48,7 +48,7 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn('--setenv=CONKY_ATELIER_PLACEMENT=["bottom_left", 30, 20]', cmd)
 
     def test_editor_options_survive_profile_switch(self):
-        app = QApplication.instance() or QApplication([])
+        self.app = QApplication.instance() or QApplication([])
         editor = Editor(self.theme, None)
         editor.rates.setCurrentIndex(editor.rates.findData(0))
         editor.particles.setChecked(False)

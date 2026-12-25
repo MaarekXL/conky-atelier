@@ -24,14 +24,14 @@ A single-volume ZIP archive without encryption, global comment or ZIP64. Stored 
 
 The first six members are required. A scene uses at most 24 assets. The name of an asset is the SHA-256 of its content, as 64 lowercase hexadecimal characters. The archive contains exactly the assets named in `scene.json`. Any other member is rejected.
 
-JSON files use UTF-8 and unique keys. Every field described here is required, except `font`, `size` and `align`, and unknown fields are rejected. Numbers are finite. A boolean is not accepted in place of a number.
+JSON files use UTF-8 and unique keys. Every field described here is required, except `font`, `size`, `align`, `style` and `number`, and unknown fields are rejected. Numbers are finite. A boolean is not accepted in place of a number.
 
 ## theme.json
 
 | Key | Rule |
 |---|---|
 | `formatVersion` | Integer `2` |
-| `minAtelier` | Minimum application version. Atelier writes `1.2.8` for a still scene and `1.2.9` once there is an animation or link, and `1.3.1` once a source added in that version is used. It writes `1.3.2` if the scene holds `font`, `size`, `align` or a `Card` object, and `1.5.2` if it uses `system.updates`. |
+| `minAtelier` | Minimum application version. Atelier writes `1.2.8` for a still scene and `1.2.9` once there is an animation or link, and `1.3.1` once a source added in that version is used. It writes `1.3.2` if the scene holds `font`, `size`, `align` or a `Card` object, `1.5.2` if it uses `system.updates`, and `1.6.0` if it holds `style`, `number`, a `Dial` object, the weather or the music player. |
 | `id` | Project identifier, 32 lowercase hexadecimal characters |
 | `name` | 1 to 100 characters |
 | `author` | 1 to 100 characters |
@@ -92,6 +92,8 @@ The array order is the layer order. For widgets, the last one is drawn on top. E
 | `finish` | Starting material, see below |
 | `text` | 0 to 120 characters |
 | `align` | Optional. Place of the text in its frame: `left`, `center` or `right` |
+| `style` | Optional, empty by default. Drawing of the object, see below |
+| `number` | Optional, `true` by default. A gauge shows its value |
 | `texture` | Empty string or path of a PNG asset |
 | `model` | Path of a GLB asset for `Model`, empty string for other kinds |
 
@@ -105,9 +107,19 @@ The array order is the layer order. For widgets, the last one is drawn on top. E
 | `Clock`, `Date` | Time `HH:mm` and date `dd/MM/yyyy` of the computer |
 | `Counter`, `Gauge` | `value` followed by `text`, such as `%` |
 | `Bar` | `value` from 0 to 100 |
+| `Dial` | Clock with hands, at the time of the computer |
 | `Chart` | `text` holds comma-separated heights from 0 to 100 |
 | `Card` | Rectangle with rounded corners, to place under other widgets |
 | `Image` | The image in `texture`, required for this kind |
+
+Styles accepted since 1.6.0, besides the usual drawing:
+
+| Object | `style` |
+|---|---|
+| `Bar` | `Flat`, `Segments`, `Meter`, `Blocks`, `Gloss`, `Gel`, `Gradient`, `Dots`, `Stairs`, `Slanted`, `Outline`, `Marker`, `Glow` |
+| `Gauge` | `Ring`, `Thin`, `Thick`, `Segments`, `Dots`, `Ticks`, `Rays`, `Pie`, `Half`, `Needle`, `Spiral`, `Liquid`, `Double`, `Glow` |
+| `Chart` | `Line`, `Area`, `Grid`, `Glow`, `Steps`, `Dots`, `Mirror`, `Meter` |
+| `Dial` | `Numbers`, `Station`, `Glass`, `Minimal` |
 
 Widgets, from `Text` to `Image`, are drawn facing the screen. They only use `rz` for rotation and are hidden behind the camera. 3D objects do not cover them.
 
@@ -230,6 +242,15 @@ The input ranges below are the ones Studio suggests.
 | `process.count` | processes | 0 to 500 |
 | `system.failed` | services | 0 to 5 |
 | `system.updates` | packages to upgrade, with apt | 0 to 50 |
+| `weather.temp` | °C, city chosen in the preferences | −10 to 40 |
+| `weather.feels` | °C as felt | −10 to 40 |
+| `weather.high` | °C, highest of the day | −10 to 40 |
+| `weather.low` | °C, lowest of the day | −10 to 40 |
+| `weather.humidity` | % | 0 to 100 |
+| `weather.rain` | % chance of rain during the day | 0 to 100 |
+| `weather.wind` | km/h | 0 to 100 |
+| `media.progress` | % of the track | 0 to 100 |
+| `media.playing` | boolean, music playing | 0 to 1 |
 
 Since 1.3.1, a source can follow one element of the computer. Its name comes after a colon, with at most 120 printable characters.
 
@@ -245,7 +266,7 @@ Since 1.3.1, a source can follow one element of the computer. Its name comes aft
 
 A reader looks the element up in the list of the computer and never uses it as a file path. A missing element makes the reading unavailable.
 
-Six sources give a text: `process.cpu`, `process.memory`, `net.address`, `system.host`, `system.name` and `system.kernel`. They only go with the `text` property, without a fallback. The project holds the name of the source, never the value.
+Eleven sources give a text: `process.cpu`, `process.memory`, `net.address`, `system.host`, `system.name`, `system.kernel`, `weather.sky`, `weather.icon`, `weather.city`, `media.title` and `media.artist`. They only go with the `text` property, without a fallback. The project holds the name of the source, never the value nor the chosen city.
 
 ## Example
 

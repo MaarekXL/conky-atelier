@@ -18,7 +18,6 @@ import scene_store as store
 from desktop import DesktopCase
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QMessageBox, QPushButton
-from visual_editor import Studio
 
 
 class DesktopSceneTests(DesktopCase):
@@ -52,7 +51,7 @@ class DesktopSceneTests(DesktopCase):
         self.assertEqual(theme["placements"][lib.SCENE], ["bottom_left", 10, 20])
         self.assertEqual({p.name for p in (lib.SKINS / uid).iterdir()}, {theme["scene"], theme["preview"]})
         self.assertEqual(len(self.titles()), 1)
-        x, y, width, height = lib.window_rect(uid, 0)
+        x, y, _, height = lib.window_rect(uid, 0)
         area = QApplication.primaryScreen().availableGeometry()
         self.assertEqual((x, y + height), (10, area.height() - 20))
         # Back to a classic theme, then restored as at the next sign-in.

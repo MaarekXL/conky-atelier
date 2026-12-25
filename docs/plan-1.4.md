@@ -96,6 +96,27 @@ Chaque modèle est une scène modifiable, créée pour Atelier, avec sa miniatur
 - [x] Accepter les modèles de la communauté, avec contrôle du fichier et licence obligatoire.
 - [ ] Ouvrir un catalogue en ligne de ces modèles. Demande un dépôt public.
 
+## Étape 5 · Plus de styles que ConkyForge
+
+Comparaison du 25 décembre 2026 avec la [version 3.0.0 de ConkyForge](https://github.com/Tasarte66/ConkyForge), d’après sa documentation. ConkyForge n’a pas été installé.
+
+| | ConkyForge 3.0.0 | Atelier 1.6.0 |
+|---|---|---|
+| Aperçu | Le canevas n’est pas un aperçu exact, d’après son README | Le même dessin dans le Studio et sur le bureau |
+| Résultat | Archive ZIP avec un script Lua à installer | Activation en un clic, avec retour au thème précédent en cas d’échec |
+| 3D | Globe dessiné en 2D | Scènes 3D, modèles GLB, ombres et animations |
+| Modèles prêts | Non comparés | 25, adaptés à l’ordinateur |
+| Styles | Barres, anneaux, spirales, égaliseurs | 13 styles de barres, 14 de jauges, 8 de graphiques et 4 d’horloges, en plus du dessin habituel |
+| Météo, musique, horloge à aiguilles | Oui | Oui |
+| Adresse IP publique, courriels non lus, texte défilant, image animée | Oui | Non |
+
+- [x] Ajouter des styles aux barres, aux jauges, aux graphiques, et une horloge à aiguilles.
+- [x] Ajouter treize modèles, dont les styles XP, Windows 7 et 95, sans logo ni image de Microsoft.
+- [x] Ajouter la météo et la musique. Rien n’est envoyé avant le choix d’une ville.
+- [x] Auditer le code et garder les règles dans `test_hygiene.py`.
+- [ ] Mesurer la consommation des treize nouveaux modèles sur un vrai bureau.
+- [ ] Décider de l’adresse IP publique et des courriels, qui demandent un service extérieur ou un mot de passe.
+
 ## Versions proposées
 
 | Version | Contenu |
@@ -107,5 +128,6 @@ Chaque modèle est une scène modifiable, créée pour Atelier, avec sa miniatur
 | **1.5.1** | Étape 4, Flatpak d’essai. Paquet Debian sans nouveauté visible, non publié |
 | **1.5.2** | Étape 1, mises à jour disponibles. Non publié |
 | **1.5.3** | Étape 2, parcours mesuré et corrigé. Non publié |
+| **1.6.0** | Étape 5, styles, 25 modèles, météo et musique. Non publié |
 
 Les images clés et les effets holographiques, prévus pour la 1.3.1 et la 1.3.2 dans le [plan 1.3](plan-1.3.md), passent après la 1.4.0. Ils apportent moins à un nouvel utilisateur.

@@ -1,6 +1,6 @@
 # Guide de Conky Atelier
 
-Ce guide décrit la version 1.5.3. Les fonctions marquées **1.3** manquent dans la 1.2.8 et les versions plus anciennes. [English](guide.md)
+Ce guide décrit la version 1.6.0. Les fonctions marquées **1.3** manquent dans la 1.2.8 et les versions plus anciennes. [English](guide.md)
 
 - [Choisir et régler un thème](#choisir-et-régler-un-thème)
 - [Partir d’un modèle de la galerie](#partir-dun-modèle-de-la-galerie)
@@ -31,7 +31,7 @@ Pour un premier essai, suivez plutôt le [tutoriel du ventilateur](tutoriel-vent
 
 ## Partir d’un modèle de la galerie
 
-**Galerie…**, dans la fenêtre principale ou le menu **Fichier** du Studio, propose douze modèles (1.4.0). L’aperçu est animé et utilise les mesures de votre ordinateur.
+**Galerie…**, dans la fenêtre principale ou le menu **Fichier** du Studio, propose 25 modèles : douze depuis la 1.4.0 et treize ajoutés dans la 1.6.0. L’aperçu est animé et utilise les mesures de votre ordinateur.
 
 1. Cherchez un modèle, ou filtrez avec **2D** et **3D**.
 2. Cliquez sur **Activer sur le bureau**, ou sur **Modifier dans le Studio** pour l’adapter.
@@ -44,12 +44,27 @@ Pour un premier essai, suivez plutôt le [tutoriel du ventilateur](tutoriel-vent
 | **Barre latérale** | 2D | Tout l’ordinateur dans une colonne |
 | **Flux** | 2D | Graphiques du réseau et des disques |
 | **Verre** | 2D | Cartes translucides |
+| **Style XP** | 2D | Fenêtre bleue, barre verte et barres en blocs |
+| **Style Windows 7** | 2D | Verre, barres brillantes et gadgets |
+| **Style 95** | 2D | Fenêtres grises en relief |
+| **Gel** | 2D | Fines rayures et barres en gel |
+| **Console de poche** | 2D | Écran à cristaux liquides |
+| **Anneaux** | 2D | Cinq anneaux autour de l’heure |
+| **Néon** | 2D | Cercles lumineux sur un coucher de soleil |
+| **Égaliseur** | 2D | Une colonne par processeur |
+| **Liquide** | 2D | Cuves qui se remplissent |
+| **Cockpit** | 2D | Cadrans et graduations |
+| **Matin** | 2D | Horloge de gare, météo et musique |
 | **Fusion** | 3D | Cœur lumineux et anneaux du processeur |
 | **Planètes** | 3D | Une planète par mesure |
 | **Ville** | 3D | Un immeuble par processeur, 16 au plus |
 | **Turbine** | 3D | Vos ventilateurs, trois au plus, ou le processeur |
 | **Cristal** | 3D | Mémoire utilisée et manque de mémoire |
 | **Horlogerie** | 3D | Engrenages et heure |
+| **Hélice** | 3D | Double hélice et processeur |
+| **Globe** | 3D | Globe et trafic du réseau |
+
+Les styles XP, Windows 7 et 95 sont des dessins originaux, sans logo ni image de Microsoft.
 
 Chaque modèle s’adapte : une mesure absente de votre ordinateur est retirée ou remplacée. La durée d’une image est mesurée sur votre ordinateur, dans l’aperçu. Vous pouvez utiliser, modifier et partager ces modèles librement.
 
@@ -65,12 +80,12 @@ L’assistant compose un tableau de bord avec les mesures de votre choix (1.3.2)
 
 1. Cliquez sur **Nouveau tableau de bord…** dans la fenêtre principale, ou dans le menu **Fichier** du Studio.
 2. Choisissez une disposition : **Tuiles**, **Colonne**, **Bandeau** ou **Minimal**.
-3. Choisissez les couleurs et la police, puis cochez les mesures. L’aperçu utilise celles de votre ordinateur.
+3. Choisissez les couleurs, la police et le **Style des mesures** (1.6.0), puis cochez les mesures. L’aperçu utilise celles de votre ordinateur.
 4. Cliquez sur **Activer sur le bureau**, ou sur **Modifier dans le Studio** pour continuer.
 
 Le Studio s’ouvre en vue **2D**, faite pour les tableaux de bord : pas de profondeur à régler, et les objets s’alignent entre eux quand vous les déplacez.
 
-- **+ Bloc** ajoute une carte déjà reliée : horloge, processeur, mémoire, disque, réseau, batterie ou programmes. **Compact** propose les mêmes en plus petit.
+- **+ Bloc** ajoute une carte déjà reliée : horloge, processeur, mémoire, disque, réseau, batterie, programmes, météo ou musique. **Compact** propose les mêmes en plus petit.
 - **Mesures…** ouvre la liste des mesures. Glissez une ligne sur la scène : le widget qui convient est créé et relié.
 - **Couleurs** et **Police** changent toute la scène en un clic. Vos images et les matériaux d’origine des modèles ne changent pas.
 - **Taille sur le bureau** règle la fenêtre, dont le cadre est visible dans le Studio. **Ajuster au contenu** la règle pour vous. Toutes les tailles suivent celle de l’écran, sauf la taille **Standard**.
@@ -84,7 +99,7 @@ Cliquez sur **Studio 3D** dans la fenêtre principale. **Fichier** propose une *
 - Six formes : **Cube**, **Sphère**, **Cylindre**, **Anneau**, **Cône** et **Plan**.
 - **Lumière** éclaire autour d’elle. Une scène en accepte six. Son repère n’apparaît pas sur le bureau.
 - **Particules** ajoute un nuage de points.
-- **+ Widget** ajoute un texte, une horloge, une date, un compteur, une barre, une jauge, un graphique, une carte ou une image. Les widgets font toujours face à l’écran.
+- **+ Widget** ajoute un texte, une horloge, une date, un compteur, une barre, une jauge, un graphique, une carte, une horloge à aiguilles ou une image. Les widgets font toujours face à l’écran.
 - **Importer GLB / glTF…** ajoute votre modèle. Vous pouvez aussi le déposer sur la fenêtre. S’il manque une texture, Atelier demande où elle se trouve.
 
 L’horloge affiche les heures et les minutes. La date s’écrit jour/mois/année dans les deux langues.
@@ -108,6 +123,8 @@ Dans **Calques**, la case affiche ou masque un objet. Les flèches changent l’
 ### Changer l’aspect
 
 Le panneau de droite règle l’objet sélectionné. Cinq matériaux servent de départ : **Métal brossé**, **Chrome**, **Plastique**, **Carbone** et **Néon**. Ajustez ensuite la couleur, l’opacité, la rugosité, les reflets et l’émission, ou ajoutez une image avec **Texture…**. Sur un modèle importé, le changement porte sur tout le modèle. **Matériaux d’origine** rétablit ses couleurs.
+
+Les barres, les jauges, les graphiques et les horloges à aiguilles ont plusieurs dessins (1.6.0) : choisissez un style dans le panneau. **Afficher la valeur** montre ou cache le nombre au centre d’une jauge.
 
 Pour une ombre, cochez **Ombres de la scène** et **Projeter une ombre**, puis ajoutez une surface qui la reçoit. En bas du panneau, réglez le fond, l’éclairage et la caméra.
 
@@ -144,11 +161,17 @@ Sélectionnez un objet, choisissez **+ Liaison système**, puis une mesure. La l
 | Batterie | Charge, autonomie, puissance, en charge ou non |
 | Sondes | Chaque température, ventilateur et tension que Linux déclare |
 | Programmes et système | Programmes les plus actifs ou les plus gros en mémoire, services en échec, mises à jour disponibles, versions |
+| Météo (1.6.0) | Température, ressenti, minimum et maximum du jour, humidité, risque de pluie, vent, état du ciel |
+| Musique (1.6.0) | Titre, artiste et avancement du morceau |
 | Temps | Heure, minute, seconde, jour du mois, durée de fonctionnement |
 
 Une ligne qui s’ouvre contient les éléments de votre ordinateur, comme un disque ou une sonde. La ligne elle-même suit tout l’ordinateur ou choisit pour vous : la sonde la plus chaude, le ventilateur le plus rapide, l’interface connectée à Internet.
 
 **Mises à jour disponibles** (1.5.2) compte les paquets que `apt` mettrait à jour, d’après la dernière liste téléchargée par votre système. Atelier ne télécharge et n’installe rien. La mesure est indisponible sans `apt`.
+
+**Météo** demande une ville, dans **Réglages** ou dans l’assistant. Atelier envoie alors à [Open-Meteo](https://open-meteo.com/) le nom que vous cherchez, puis la position de la ville à un kilomètre près, une fois par demi-heure tant qu’une scène affiche la météo. Comme tout site, ce service voit votre adresse IP. Sans ville, rien n’est envoyé. La ville reste sur votre ordinateur et n’est jamais écrite dans un projet partagé.
+
+**Musique** suit les lecteurs qui utilisent MPRIS, comme la plupart des lecteurs et des navigateurs. Atelier lit le titre en cours, sans rien enregistrer.
 
 Une mesure peut piloter la rotation, l’angle, la position, la taille, l’opacité, l’émission, l’intensité, la couleur ou la valeur affichée. Un objet **Texte** peut aussi afficher un nom de programme, l’adresse locale ou la version du système.
 
