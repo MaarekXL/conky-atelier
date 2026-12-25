@@ -3,6 +3,7 @@
 import blocks
 import metrics
 import scene_store as store
+import weather
 from language import tr
 from PyQt6.QtCore import QSize, Qt, QTimer
 from PyQt6.QtGui import QColor, QIcon, QPainter, QPixmap
@@ -19,6 +20,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 from scene_actions import Document
+from weather_dialog import CityDialog
 
 
 def swatch(name, size=QSize(64, 34)):
@@ -69,8 +71,7 @@ class Assistant(QDialog):
         self.sampler = metrics.Sampler()
         wanted = {source for sources in blocks.BLOCKS.values() for source in sources}
         self.sampler.prime(wanted & metrics.COUNTERS)
-        readings = self.sampler.sample(wanted - {s for s in wanted if metrics.split(s)[0] in metrics.COUNTERS})
-        self.missing = {source for source, value in readings.items() if value is None}
+        self.missing = {source for source in wanted if not self.sampler.available(source)}
         # Without a battery there is no time left either. A charging battery gives none for now.
         if "battery.charge" not in self.missing:
             self.missing.discard("battery.time")
@@ -93,16 +94,33 @@ class Assistant(QDialog):
             self.font_box.addItem(tr(name), name)
         self.font_box.currentIndexChanged.connect(self.rebuild)
         options.addWidget(self.font_box)
+        self.heading(options, "Style of the measurements")
+        self.look_box = QComboBox()
+        self.look_box.setMaxVisibleItems(16)
+        options.addWidget(self.look_box)
+        self.list_looks()
+        self.look_box.currentIndexChanged.connect(self.rebuild)
+        for b in self.layouts.buttons():
+            b.clicked.connect(self.list_looks)
         self.heading(options, "Measurements")
         self.checks = {}
+        grid = QGridLayout()
+        grid.setSpacing(7)
+        options.addLayout(grid)
+        place = 0
         for name, sources in blocks.BLOCKS.items():
             box = QCheckBox(tr(name))
             here = not sources or sources[0] not in self.missing
-            box.setChecked(here)
-            if not here:
+            box.setChecked(here and name != "Music")
+            wide = 1
+            if name == "Weather":
+                box.clicked.connect(self.ask_city)
+            elif not here:
                 box.setText(tr("{name} · not on this computer").format(name=tr(name)))
+                wide, place = 2, place + place % 2
             box.toggled.connect(self.rebuild)
-            options.addWidget(box)
+            grid.addWidget(box, place // 2, place % 2, 1, wide)
+            place += wide
             self.checks[name] = box
         options.addStretch()
         right = QVBoxLayout()
@@ -163,16 +181,35 @@ class Assistant(QDialog):
         layout.addLayout(grid)
         return group
 
+    def list_looks(self):
+        """The styles of the gauges or of the bars, depending on the layout."""
+        kind = blocks.MAIN.get(self.layouts.checkedButton().property("choice"))
+        names = store.STYLES.get(kind, ("",))
+        if [self.look_box.itemData(i) for i in range(self.look_box.count())] != list(names):
+            self.look_box.clear()
+            for name in names:
+                self.look_box.addItem(tr(name or store.USUAL.get(kind, "Usual")), name)
+        self.look_box.setEnabled(bool(kind))
+
+    def ask_city(self, wanted):
+        """The weather needs a city, chosen here the first time."""
+        if wanted and not weather.place():
+            CityDialog(self).exec()
+        sources = blocks.BLOCKS["Weather"]
+        self.missing = self.missing - {*sources} | {s for s in sources if not self.sampler.available(s)}
+        self.checks["Weather"].setChecked(wanted and bool(weather.place()))
+        self.rebuild()
+
     def names(self):
         return [name for name, box in self.checks.items() if box.isChecked()]
 
     def rebuild(self, *_):
         if not hasattr(self, "scene"):
             return  # still being built
-        names = self.names()
-        self.scene = blocks.dashboard(self.layouts.checkedButton().property("choice"),
-                                      self.palettes.checkedButton().property("choice"),
-                                      self.font_box.currentData(), names, self.sampler, self.missing)
+        names, layout = self.names(), self.layouts.checkedButton().property("choice")
+        self.scene = blocks.dashboard(layout, self.palettes.checkedButton().property("choice"),
+                                      self.font_box.currentData(), names, self.sampler, self.missing,
+                                      {blocks.MAIN.get(layout): self.look_box.currentData()})
         document = Document(self.scene, store.Assets("."))
         document.selected = []
         self.canvas.render_scene(document)

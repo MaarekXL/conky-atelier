@@ -21,7 +21,8 @@ from assistant import Assistant
 from gallery import Gallery
 from metric_picker import MetricPicker
 from model_viewer import Models
-from visual_editor import STYLE, Canvas, Studio
+from scene_canvas import Canvas
+from visual_editor import STYLE, Studio
 from project_dialog import ProjectDialog
 from model_fixtures import fixtures
 
@@ -184,7 +185,7 @@ def capture_fan(editor, model, out, ready):
     for row in range(choice.list.count()):
         choice.list.setCurrentRow(row)
         QTest.qWait(500)
-    choice.list.setCurrentRow(7)
+    choice.list.setCurrentItem(choice.find("XP style"))
     QTest.qWait(1500)
     save(choice.grab(), out / "Galerie.png")
     choice.reject()

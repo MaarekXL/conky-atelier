@@ -8,7 +8,7 @@ import metrics
 from portable import check, valid_id
 
 SHAPES = ("Cube", "Sphere", "Cylinder", "Ring", "Cone", "Plane", "Model")
-WIDGETS = ("Text", "Clock", "Date", "Counter", "Bar", "Gauge", "Chart", "Card", "Image")
+WIDGETS = ("Text", "Clock", "Date", "Counter", "Bar", "Gauge", "Chart", "Card", "Dial", "Image")
 MAX_ENTRIES = 64
 HISTORY = 24
 

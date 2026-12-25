@@ -20,6 +20,12 @@ Choisissez **Studio 3D** pour modifier la planète de démonstration ou **Fichie
 
 Le [guide](docs/guide.fr.md) explique le Studio pas à pas, donne les raccourcis et aide à résoudre les problèmes courants.
 
+### Prévu dans la 1.6, pas encore publié
+
+- 25 modèles dans la galerie, dont les styles XP, Windows 7, 95, Néon, Égaliseur et Cockpit.
+- Plus de 35 dessins de barres, de jauges, de graphiques et d’horloges à aiguilles.
+- La météo de votre ville et la musique en cours. Sans ville choisie, Atelier ne contacte aucun service météo.
+
 ### Nouveau dans les versions 1.4 et 1.5
 
 - Partir d’un des douze modèles 2D et 3D de la **Galerie…**, avec un aperçu en direct. Chacun s’adapte à votre ordinateur.

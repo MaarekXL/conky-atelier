@@ -68,7 +68,7 @@ class ProjectTests(unittest.TestCase):
         self.assertEqual({key: store.pack(scene)[key] for key in saved}, saved)
         self.assertEqual((scene["animations"], scene["bindings"]), ([], []))
         self.assertEqual((project.meta["name"], project.license), ("Ancien projet", "CC0"))
-        self.assertEqual({obj["kind"] for obj in scene["objects"]}, set(store.KINDS) - {"Card"})
+        self.assertEqual({obj["kind"] for obj in scene["objects"]}, set(store.KINDS) - {"Card", "Dial"})
 
     def test_model_saved_by_1_2_7_opens_in_the_viewer_and_the_studio(self):
         saved = self.earlier("1.2.7", "model", self.sources[0])
@@ -121,7 +121,7 @@ class ProjectTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("Unsupported .atelier version", result.stderr)
 
-    def test_1_3_2_opens_the_models_of_the_gallery(self):
+    def test_1_3_2_opens_usual_models_and_refuses_the_new_styles(self):
         import templates
 
         from test_gallery import COMPUTERS
@@ -129,15 +129,22 @@ class ProjectTests(unittest.TestCase):
         image = QImage(64, 48, QImage.Format.Format_RGB32)
         image.fill(0)
         meta = dict(name="Modèle", author="Atelier", version="1.0.0", category="3D", description="")
-        code = unpack("1.3.2", self.work)
+        code, opened = unpack("1.3.2", self.work), []
         for name in templates.TEMPLATES:
             with self.subTest(name):
                 scene = templates.build(name, self.assets, COMPUTERS["complete"])
                 path = self.work / f"{name}.atelier"
                 store.write(path, scene, self.assets, portable.Project.create(meta, scene["camera"], templates.LICENSE, image))
                 result = run(code, "earlier_project.py", "open", path)
+                if store.minimum(scene) == "1.6.0":
+                    self.assertEqual(result.returncode, 1)
+                    self.assertIn("Unsupported .atelier version", result.stderr)
+                    continue
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual(json.loads(result.stdout), scene)
+                known = [{key: value for key, value in obj.items() if key not in ("style", "number")} for obj in scene["objects"]]
+                self.assertEqual(json.loads(result.stdout), {**scene, "objects": known})
+                opened.append(name)
+        self.assertEqual(len(opened), 14)  # the first twelve, Helix and Globe use no new setting
 
 
 class UpgradeTests(DesktopCase):

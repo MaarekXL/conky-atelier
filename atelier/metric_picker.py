@@ -20,10 +20,10 @@ from PyQt6.QtWidgets import (
 GROUPS = {
     "cpu": "Processor", "memory": "Memory", "disk": "Disks", "net": "Network", "wifi": "Network",
     "gpu": "Graphics card", "battery": "Battery", "sensor": "Sensors", "process": "Programs", "system": "System",
-    "uptime": "System", "time": "Time",
+    "uptime": "System", "time": "Time", "weather": "Weather", "media": "Music",
 }
 WHOLE = {"cpu.freq", "gpu.freq", "sensor.fan", "process.count", "system.failed", "system.updates", "battery.charging",
-         "time.day"}
+         "time.day", "weather.humidity", "weather.rain", "weather.wind", "media.playing", "media.progress"}
 SOURCE = Qt.ItemDataRole.UserRole
 MIME = "application/x-atelier-measurement"
 

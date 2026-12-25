@@ -11,6 +11,7 @@ import metrics
 import motion
 import portable
 import scene_store as store
+import weather
 from assistant import Assistant
 from metric_picker import MIME
 from PyQt6.QtCore import QMimeData, QPoint, QPointF, Qt, QTimer
@@ -116,7 +117,7 @@ class SceneTests(unittest.TestCase):
     def test_free_spot_avoids_the_other_blocks(self):
         scene = store.empty()
         for name in ("Processor", "Memory", "Disk", "Battery"):
-            objects, bindings, size = blocks.block(name)
+            objects, _, size = blocks.block(name)
             place = blocks.free_spot(scene, size)
             self.assertIsNotNone(place)
             blocks.shift(objects, *place)
@@ -288,6 +289,37 @@ class StudioTests(unittest.TestCase):
         self.assertTrue(self.editor.flat.isChecked())
         self.assertIn("*", self.editor.title.text())  # closing the Studio offers to save it
 
+    def test_assistant_offers_the_styles_of_each_layout(self):
+        def act(window):
+            self.assertLessEqual(window.minimumSizeHint().height(), 680)  # fits a screen 768 pixels high
+            self.assertEqual(window.look_box.count(), len(store.STYLES["Gauge"]))
+            window.look_box.setCurrentIndex(window.look_box.findData("Dots"))
+            self.assertEqual({o["style"] for o in window.scene["objects"] if o["kind"] == "Gauge"}, {"Dots"})
+            window.layouts.buttons()[1].click()
+            self.assertEqual(window.look_box.count(), len(store.STYLES["Bar"]))
+            window.look_box.setCurrentIndex(window.look_box.findData("Gel"))
+            window.edit.click()
+
+        scene = self.guided(act)
+        self.assertEqual({o["style"] for o in scene["objects"] if o["kind"] == "Bar"}, {"Gel"})
+
+    def test_assistant_asks_for_the_city_of_the_weather(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(weather, "PLACE", Path(folder) / "weather.json"), \
+                patch.object(weather, "fetch", side_effect=OSError), patch("assistant.CityDialog") as dialog:
+            def act(window):
+                box = window.checks["Weather"]
+                self.assertFalse(box.isChecked())
+                box.click()
+                self.assertFalse(box.isChecked())  # no city was chosen
+                dialog.return_value.exec.side_effect = lambda: weather.choose("Paris", 48.85, 2.35)
+                box.click()
+                self.assertTrue(box.isChecked())
+                window.edit.click()
+
+            sources = {b["source"] for b in self.guided(act)["bindings"]}
+            self.assertIn("weather.temp", sources)
+            self.assertEqual(dialog.call_count, 2)
+
     def test_assistant_activates_in_a_few_clicks(self):
         with patch("visual_editor.QProcess.startDetached", return_value=(True, 1)) as start:
             self.guided(lambda window: window.start.click())
@@ -296,6 +328,36 @@ class StudioTests(unittest.TestCase):
         self.assertEqual(scene, self.editor.doc.data)
         wide, high = project.resolution
         self.assertAlmostEqual(wide / high, scene["size"][0] / scene["size"][1], delta=0.02)
+
+    def test_the_studio_appears_only_to_edit(self):
+        """From the library, an activation leads back to it, without a question about saving."""
+        v = self.editor
+        v.hide()
+        v.confirm = lambda: v.doc.data == v.saved or self.fail("a question about saving")
+        for button, seen in (("edit", True), ("start", False), ("cancel", False)):
+            with self.subTest(button):
+                v.saved = v.doc.data
+                shown = []
+
+                def act(window, button=button, shown=shown):
+                    shown.append(v.testAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen))
+                    getattr(window, button).click()
+
+                with patch("visual_editor.QProcess.startDetached", return_value=(True, 1)) as start, \
+                        patch.object(v, "close", v.hide):
+                    v.guide(lambda act=act: self.guided(act))
+                self.assertEqual((shown, v.isVisible(), start.call_count), ([True], seen, button == "start"))
+                if start.call_count:
+                    self.addCleanup(Path(start.call_args[0][1][2]).unlink, True)
+
+    def test_programs_are_not_offered_where_they_cannot_be_read(self):
+        def act(window):
+            self.assertFalse(window.checks["Programs"].isChecked())
+            self.assertIn("not on this computer", window.checks["Programs"].text())
+            window.cancel.click()
+
+        with patch("metrics.Sampler.pids", return_value=[]):
+            self.guided(act)
 
     def test_assistant_can_be_left_without_a_change(self):
         self.editor.add("Cube")

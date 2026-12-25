@@ -7,7 +7,7 @@ from math import cos, pi, sin, tau
 from pathlib import Path
 
 from PyQt6.QtCore import QBuffer, QIODevice, QPointF, QRectF, Qt
-from PyQt6.QtGui import QColor, QImage, QPainter, QPen, QPolygonF, QRadialGradient
+from PyQt6.QtGui import QColor, QImage, QPainter, QPen, QPolygonF, QRadialGradient, QVector3D
 
 
 def glb(points):
@@ -123,6 +123,42 @@ def crystal():
         a = tau * i / 6 + 0.4
         size = (0.62, 0.42, 0.54, 0.36, 0.58, 0.46)[i]
         spike(17 * cos(a), 17 * sin(a), 0.38 * cos(a), 0.38 * sin(a), 17 * size, -48, -48 + 118 * size)
+    return points
+
+
+def tube(path, radius, sides=8):
+    """A round tube along points in space."""
+    points, rows = [], []
+    for i, (x, y, z) in enumerate(path):
+        (a, b, c), (d, e, f) = path[max(0, i - 1)], path[min(len(path) - 1, i + 1)]
+        ahead = QVector3D(d - a, e - b, f - c).normalized()
+        side = QVector3D.crossProduct(ahead, QVector3D(0, 0, 1) if abs(ahead.z()) < 0.9 else QVector3D(0, 1, 0)).normalized()
+        up = QVector3D.crossProduct(side, ahead)
+        rows.append([(x + radius * v.x(), y + radius * v.y(), z + radius * v.z())
+                     for v in (side * cos(tau * k / sides) + up * sin(tau * k / sides) for k in range(sides))])
+    for low, high in zip(rows, rows[1:]):
+        for k in range(sides):
+            quad(points, low[k - 1], low[k], high[k], high[k - 1])
+    return points
+
+
+def helix(turns, radius, height, phase=0, steps=36):
+    """The path of a strand around the vertical axis."""
+    count = round(turns * steps)
+    return [(radius * cos(tau * i / steps + phase), height * (i / count - 0.5), radius * sin(tau * i / steps + phase))
+            for i in range(count + 1)]
+
+
+def meridians(radius, width):
+    """The lines of a globe."""
+    points = []
+    for k in range(6):
+        a = pi * k / 6
+        points += tube([(radius * cos(tau * i / 48) * cos(a), radius * sin(tau * i / 48), radius * cos(tau * i / 48) * sin(a))
+                        for i in range(49)], width, 4)
+    for k in range(-2, 3):
+        up, around = radius * sin(pi * k / 6), radius * cos(pi * k / 6)
+        points += tube([(around * cos(tau * i / 48), up, around * sin(tau * i / 48)) for i in range(49)], width, 4)
     return points
 
 

@@ -10,12 +10,13 @@ import language
 import metrics
 import scene_store as store
 import templates
+from language import tr
 from PyQt6.QtCore import QRect, Qt
 from PyQt6.QtGui import QColor, QImage, QPainter
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication
 from scene_actions import Document
-from visual_editor import Canvas
+from scene_canvas import Canvas
 
 SAMPLE = {
     "cpu.load": 46, "cpu.temp": 58, "cpu.freq": 2840, "memory.used": 57, "memory.free": 7, "memory.cache": 5.2,
@@ -23,7 +24,10 @@ SAMPLE = {
     "battery.power": 11.5, "gpu.load": 38, "gpu.active": 38, "gpu.temp": 51, "net.down": 640, "net.up": 340,
     "disk.read": 62, "disk.write": 33, "wifi.signal": 71, "uptime": 26, "time.hour": 10.15, "time.minute": 9,
     "time.second": 36, "sensor.fan": 1840, "system.host": "atelier", "system.name": "Debian GNU/Linux 13",
+    "net.address": "192.168.1.20", "weather.temp": 18, "weather.rain": 20, "weather.icon": "☀", "weather.city": "Lille",
+    "media.progress": 42,
 }
+WORDS = {"weather.sky": "Partly cloudy", "media.title": "Track title", "media.artist": "Track artist"}
 PROGRAMS = "firefox · 12 %", "python3 · 6 %", "code · 3 %", "nemo · 2 %"
 SPEEDS = "net.down", "net.up", "disk.read", "disk.write", "cpu.load"
 WIDE, HIGH = 376, 282
@@ -35,11 +39,8 @@ class Computer:
     def items(self, source):
         return [str(n) for n in range(12)] if source == "cpu.load" else [] if source == "sensor.fan" else ["one"]
 
-    def prime(self, names):
-        pass
-
-    def sample(self, names):
-        return dict.fromkeys(names, 1)
+    def available(self, source):
+        return True
 
     def top(self, source):
         return {"memory.free": 16, "memory.cache": 16, "disk.free": 470}.get(source)
@@ -51,7 +52,7 @@ def value(source):
         return PROGRAMS[int(item or 1) - 1]
     if name == "cpu.load" and item:
         return (int(item) * 37 + 22) % 97
-    return SAMPLE[name]
+    return tr(WORDS[name]) if name in WORDS else SAMPLE[name]
 
 
 def draw(name, folder):

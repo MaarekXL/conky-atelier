@@ -23,14 +23,14 @@ Archive ZIP sur un seul volume, sans chiffrement, commentaire global ni ZIP64. L
 
 Les six premiers membres sont obligatoires. Une scène utilise 24 ressources au maximum. Le nom d’une ressource est le SHA-256 de son contenu, en 64 caractères hexadécimaux minuscules. L’archive contient exactement les ressources citées dans `scene.json`. Tout autre membre est refusé.
 
-Les fichiers JSON sont en UTF-8, sans clé répétée. Tous les champs décrits sont obligatoires, sauf `font`, `size` et `align`, et tout champ inconnu est refusé. Les nombres sont finis. Un booléen n’est pas accepté à la place d’un nombre.
+Les fichiers JSON sont en UTF-8, sans clé répétée. Tous les champs décrits sont obligatoires, sauf `font`, `size`, `align`, `style` et `number`, et tout champ inconnu est refusé. Les nombres sont finis. Un booléen n’est pas accepté à la place d’un nombre.
 
 ## theme.json
 
 | Clé | Règle |
 |---|---|
 | `formatVersion` | Entier `2` |
-| `minAtelier` | Version minimale de l’application. Atelier écrit `1.2.8` pour une scène fixe et `1.2.9` dès qu’il y a une animation ou une liaison, et `1.3.1` dès qu’une source ajoutée dans cette version est utilisée. Il écrit `1.3.2` si la scène contient `font`, `size`, `align` ou un objet `Card`, et `1.5.2` si elle utilise `system.updates`. |
+| `minAtelier` | Version minimale de l’application. Atelier écrit `1.2.8` pour une scène fixe et `1.2.9` dès qu’il y a une animation ou une liaison, et `1.3.1` dès qu’une source ajoutée dans cette version est utilisée. Il écrit `1.3.2` si la scène contient `font`, `size`, `align` ou un objet `Card`, `1.5.2` si elle utilise `system.updates`, et `1.6.0` si elle contient `style`, `number`, un objet `Dial`, la météo ou le lecteur de musique. |
 | `id` | Identifiant du projet, 32 caractères hexadécimaux minuscules |
 | `name` | 1 à 100 caractères |
 | `author` | 1 à 100 caractères |
@@ -91,6 +91,8 @@ L’ordre du tableau est celui des calques. Pour les widgets, le dernier s’aff
 | `finish` | Matériau de départ, voir plus bas |
 | `text` | 0 à 120 caractères |
 | `align` | Facultatif. Position du texte dans son cadre : `left`, `center` ou `right` |
+| `style` | Facultatif, vide par défaut. Dessin de l’objet, voir plus bas |
+| `number` | Facultatif, `true` par défaut. Une jauge affiche sa valeur |
 | `texture` | Chaîne vide ou chemin d’une ressource PNG |
 | `model` | Chemin d’une ressource GLB pour `Model`, chaîne vide pour les autres types |
 
@@ -104,9 +106,19 @@ L’ordre du tableau est celui des calques. Pour les widgets, le dernier s’aff
 | `Clock`, `Date` | Heure `HH:mm` et date `dd/MM/yyyy` de l’ordinateur |
 | `Counter`, `Gauge` | `value` suivi de `text`, par exemple `%` |
 | `Bar` | `value` de 0 à 100 |
+| `Dial` | Horloge à aiguilles, à l’heure de l’ordinateur |
 | `Chart` | `text` contient des hauteurs de 0 à 100 séparées par des virgules |
 | `Card` | Rectangle aux coins arrondis, à placer sous d’autres widgets |
 | `Image` | Image de `texture`, obligatoire pour ce type |
+
+Styles acceptés depuis la 1.6.0, en plus du dessin habituel :
+
+| Objet | `style` |
+|---|---|
+| `Bar` | `Flat`, `Segments`, `Meter`, `Blocks`, `Gloss`, `Gel`, `Gradient`, `Dots`, `Stairs`, `Slanted`, `Outline`, `Marker`, `Glow` |
+| `Gauge` | `Ring`, `Thin`, `Thick`, `Segments`, `Dots`, `Ticks`, `Rays`, `Pie`, `Half`, `Needle`, `Spiral`, `Liquid`, `Double`, `Glow` |
+| `Chart` | `Line`, `Area`, `Grid`, `Glow`, `Steps`, `Dots`, `Mirror`, `Meter` |
+| `Dial` | `Numbers`, `Station`, `Glass`, `Minimal` |
 
 Les widgets, de `Text` à `Image`, sont dessinés face à l’écran. Ils utilisent seulement `rz` pour la rotation et sont masqués derrière la caméra. Les objets 3D ne les cachent pas.
 
@@ -229,6 +241,15 @@ Les plages d’entrée ci-dessous sont celles proposées par le Studio.
 | `process.count` | processus | 0 à 500 |
 | `system.failed` | services | 0 à 5 |
 | `system.updates` | paquets à mettre à jour, avec apt | 0 à 50 |
+| `weather.temp` | °C, ville choisie dans les préférences | −10 à 40 |
+| `weather.feels` | °C ressentis | −10 à 40 |
+| `weather.high` | °C, maximum du jour | −10 à 40 |
+| `weather.low` | °C, minimum du jour | −10 à 40 |
+| `weather.humidity` | % | 0 à 100 |
+| `weather.rain` | % de risque de pluie dans la journée | 0 à 100 |
+| `weather.wind` | km/h | 0 à 100 |
+| `media.progress` | % du morceau | 0 à 100 |
+| `media.playing` | booléen, musique en lecture | 0 à 1 |
 
 Depuis la 1.3.1, une source peut suivre un élément de l’ordinateur. Son nom s’ajoute après deux-points, en 120 caractères imprimables au maximum.
 
@@ -244,7 +265,7 @@ Depuis la 1.3.1, une source peut suivre un élément de l’ordinateur. Son nom 
 
 Un lecteur cherche l’élément dans la liste de l’ordinateur et ne s’en sert jamais comme chemin de fichier. Un élément absent rend la mesure indisponible.
 
-Six sources donnent un texte : `process.cpu`, `process.memory`, `net.address`, `system.host`, `system.name` et `system.kernel`. Elles vont uniquement avec la propriété `text`, sans repli. Le projet contient le nom de la source, jamais la valeur lue.
+Onze sources donnent un texte : `process.cpu`, `process.memory`, `net.address`, `system.host`, `system.name`, `system.kernel`, `weather.sky`, `weather.icon`, `weather.city`, `media.title` et `media.artist`. Elles vont uniquement avec la propriété `text`, sans repli. Le projet contient le nom de la source, jamais la valeur lue ni la ville choisie.
 
 ## Exemple
 

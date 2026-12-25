@@ -14,10 +14,10 @@ import app
 import library as lib
 import motion
 import performance
+import scene_store as store
 from desktop import DesktopCase
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QMessageBox, QPushButton
-from visual_editor import Studio
 
 
 class DesktopSceneTests(DesktopCase):
@@ -51,7 +51,7 @@ class DesktopSceneTests(DesktopCase):
         self.assertEqual(theme["placements"][lib.SCENE], ["bottom_left", 10, 20])
         self.assertEqual({p.name for p in (lib.SKINS / uid).iterdir()}, {theme["scene"], theme["preview"]})
         self.assertEqual(len(self.titles()), 1)
-        x, y, width, height = lib.window_rect(uid, 0)
+        x, y, _, height = lib.window_rect(uid, 0)
         area = QApplication.primaryScreen().availableGeometry()
         self.assertEqual((x, y + height), (10, area.height() - 20))
         # Back to a classic theme, then restored as at the next sign-in.
@@ -186,6 +186,31 @@ class DesktopSceneTests(DesktopCase):
         change.assert_not_called()
         self.assertEqual(len(self.errors), 1)
         self.assertTrue(path.exists())  # only files handed over by the Studio are removed
+
+    def test_a_scene_of_the_library_is_edited_and_replaced(self):
+        uid, path = self.project("Bureau")
+        window = self.manager()
+        window.activate_scene(path)
+        self.assertFalse(window.edit_button.isHidden())
+        with patch("app.QProcess.startDetached", return_value=(True, 1)) as start:
+            window.edit_button.click()
+        option, file = start.call_args[0][1][2:]
+        self.assertEqual(option, "--edit")
+        before = Path(file).read_bytes()
+        editor = self.studio()
+        editor.open_copy(Path(file))
+        self.assertEqual((editor.path, editor.doc.data == editor.saved), (None, True))
+        editor.add("Sphere")
+        with patch("visual_editor.QProcess.startDetached", return_value=(True, 1)) as start:
+            editor.activate()
+        self.assertEqual(Path(file).read_bytes(), before)
+        window.activate_scene(Path(start.call_args[0][1][2]))
+        self.assertEqual([self.state["active"], self.errors], [[uid], []])  # the same theme, not a second one
+        scene, _, _ = store.load(lib.SKINS / uid / self.state["themes"][uid]["scene"], store.Assets(self.work))
+        self.assertEqual([obj["kind"] for obj in scene["objects"]], ["Cube", "Sphere"])
+        classic = next(u for u, theme in self.state["themes"].items() if not theme.get("scene"))
+        window.refresh(classic)
+        self.assertTrue(window.edit_button.isHidden())
 
     def test_studio_button_from_preview_and_library_name(self):
         window = self.manager()
