@@ -340,6 +340,8 @@ class Assets:
             raise ValueError(tr("A scene supports up to 64 animations and 64 system links."))
         names = validate(scene)
         check(names <= self.paths.keys())
+        if len(portable.encode(list(map(motion.pack, scene["animations"])))) > BASE["animations.json"]:
+            raise ValueError(tr("These animations have too many keyframes for one scene."))
         if sum(self.pixels.get(key, 0) for key in names) > model_import.MAX_PIXELS:
             raise ValueError(tr("Textures exceed 32 megapixels in total."))
         total = sum(self.stats[o["model"]].triangles for o in scene["objects"] if o["model"])
@@ -397,6 +399,8 @@ def minimum(scene):
         later.append("1.6.0")
     if any(obj[key] != value for obj in scene["objects"] for key, value in MOVING.items()):
         later.append("1.7.0")
+    if any(entry[key] != value for entry in scene["animations"] for key, value in motion.EXTRAS.items()):
+        later.append("1.7.0")
     if later:
         return max(later)
     if any(scene[key] != value for key, value in EXTRAS.items()) or any(
@@ -431,7 +435,8 @@ def write(path, scene, assets, project, overwrite=False):
     data = {
         "scene.json": portable.encode(pack(scene)),
         "preview.png": project.preview,
-        **{key + ".json": portable.encode(scene[key]) for key in MOTION},
+        "animations.json": portable.encode(list(map(motion.pack, scene["animations"]))),
+        "bindings.json": portable.encode(scene["bindings"]),
         "LICENSE": project.license.encode(),
     }
     hashes = {k: digest(v) for k, v in data.items()}
@@ -489,7 +494,8 @@ def load(path, assets):
                 return raw
 
             scene = unpack(portable.decode(read("scene.json")))
-            scene.update({key: portable.decode(read(key + ".json")) for key in MOTION})
+            scene["animations"] = motion.unpack(portable.decode(read("animations.json")))
+            scene["bindings"] = portable.decode(read("bindings.json"))
             check(validate(scene) == names)
             project = portable.Project(
                 info["id"],

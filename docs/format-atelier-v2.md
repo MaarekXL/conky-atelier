@@ -30,7 +30,7 @@ Les fichiers JSON sont en UTF-8, sans clé répétée. Tous les champs décrits 
 | Clé | Règle |
 |---|---|
 | `formatVersion` | Entier `2` |
-| `minAtelier` | Version minimale de l’application. Atelier écrit `1.2.8` pour une scène fixe et `1.2.9` dès qu’il y a une animation ou une liaison, et `1.3.1` dès qu’une source ajoutée dans cette version est utilisée. Il écrit `1.3.2` si la scène contient `font`, `size`, `align` ou un objet `Card`, `1.5.2` si elle utilise `system.updates`, et `1.6.0` si elle contient `style`, `number`, un objet `Dial`, la météo ou le lecteur de musique, et `1.7.0` si elle contient `scroll`, `frames` ou `rate`. |
+| `minAtelier` | Version minimale de l’application. Atelier écrit `1.2.8` pour une scène fixe et `1.2.9` dès qu’il y a une animation ou une liaison, et `1.3.1` dès qu’une source ajoutée dans cette version est utilisée. Il écrit `1.3.2` si la scène contient `font`, `size`, `align` ou un objet `Card`, `1.5.2` si elle utilise `system.updates`, et `1.6.0` si elle contient `style`, `number`, un objet `Dial`, la météo ou le lecteur de musique, et `1.7.0` si elle contient `scroll`, `frames`, `rate`, ou un champ facultatif d’animation. |
 | `id` | Identifiant du projet, 32 caractères hexadécimaux minuscules |
 | `name` | 1 à 100 caractères |
 | `author` | 1 à 100 caractères |
@@ -154,19 +154,31 @@ Tableau de 64 entrées au maximum. Les identifiants sont uniques dans `animation
 | `repeat` | Entier de 0 à 1000. 0 répète sans fin. |
 | `color` | Couleur `#rrggbb` |
 | `cx`, `cy`, `cz` | Centre de l’orbite par rapport à l’objet, −2000 à 2000. Si l’objet se trouve déjà sur le cercle, l’orbite part de sa place (1.4.0). Sinon, elle part du premier axe |
+| `direction` | Facultatif, `Forward` par défaut. `Backward` joue à l’envers, `Alternate` inverse un cycle sur deux |
+| `ease` | Facultatif, `Usual` par défaut. Allure, voir plus bas |
+| `delay` | Facultatif, nul par défaut. Attente avant le départ, 0 à 600 secondes |
+| `sync` | Facultatif, vide par défaut. 32 caractères hexadécimaux partagés par les animations qui suivent la même horloge |
+| `keys` | Images clés, pour `Keyframes` seulement. Voir plus bas |
 
 | `kind` | Champs utilisés | Objets |
 |---|---|---|
-| `Spin` | `axis`, `speed`, `repeat` | Tous sauf `Light` |
-| `Pulse` | `amount`, `speed`, `repeat` | Tous sauf `Light` |
-| `Float` | `amount`, `speed`, `repeat` | Tous |
-| `Orbit` | `axis`, `amount`, `speed`, `cx`, `cy`, `cz`, `repeat` | Tous |
-| `Color change` | `color`, `duration`, `repeat` | Tous sauf `Image` |
-| `Glow` | `low`, `high`, `duration`, `repeat` | Formes, `Model` et `Light` |
-| `Resize` | `low`, `high`, `duration`, `repeat` | Tous sauf `Light` |
-| `Fade in` | `low`, `high`, `duration`, `repeat` | Tous sauf `Light` |
+| `Spin` | `axis`, `speed`, `repeat`, `direction`, `ease`, `delay` | Tous sauf `Light` |
+| `Pulse` | `amount`, `speed`, `repeat`, `delay` | Tous sauf `Light` |
+| `Float` | `amount`, `speed`, `repeat`, `delay` | Tous |
+| `Orbit` | `axis`, `amount`, `speed`, `cx`, `cy`, `cz`, `repeat`, `direction`, `ease`, `delay` | Tous |
+| `Color change` | `color`, `duration`, `repeat`, `ease`, `delay` | Tous sauf `Image` |
+| `Glow` | `low`, `high`, `duration`, `repeat`, `ease`, `delay` | Formes, `Model` et `Light` |
+| `Resize` | `low`, `high`, `duration`, `repeat`, `ease`, `delay` | Tous sauf `Light` |
+| `Fade in` | `low`, `high`, `duration`, `repeat`, `direction`, `ease`, `delay` | Tous sauf `Light` |
+| `Keyframes` | `keys`, `color`, `duration`, `repeat`, `direction`, `ease`, `delay` | Tous |
 
 Les champs inutilisés restent présents et respectent leurs plages. Un aller-retour dure `duration`. `Fade in` va dans un seul sens et garde l’opacité finale après la dernière répétition. Les rotations s’appliquent autour des axes propres de l’objet, après `rx`, `ry` et `rz`.
+
+Les champs facultatifs datent de la 1.7.0 et ne sont écrits que s’ils diffèrent de leur valeur par défaut.
+
+`ease` accepte `Usual`, `Linear`, `Accelerate`, `Slow down`, `Smooth`, `Overshoot` et `Bounce`. `Usual` est régulier pour `Spin`, `Orbit`, `Fade in` et `Keyframes`, et sinusoïdal pour un aller-retour. Une allure s’applique à chaque tour, à l’aller puis au retour, ou entre deux images clés. Un dépassement reste dans la plage de la propriété. Pendant `delay`, l’objet garde le début de l’animation.
+
+`keys` contient 2 à 12 images clés. Chacune donne `at`, sa place dans `duration`, de 0 à 100 % et en ordre strictement croissant, puis des propriétés de `bindings.json` avec les mêmes plages, sauf `spin`, `value` et `text`. Une propriété absente vaut 0 pour `move`, `turn` et `color`, 100 pour `scale`, `opacity` et `power`, et l’émission de l’objet pour `emission`. Avant la première image clé et après la dernière, la pose ne change pas.
 
 ## bindings.json
 

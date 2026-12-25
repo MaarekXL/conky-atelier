@@ -132,7 +132,8 @@ class ProjectTests(unittest.TestCase):
         result = run(code, "earlier_project.py", "open", self.path)
         self.assertEqual(result.returncode, 0, result.stderr)
         known = [{key: value for key, value in obj.items() if key not in store.MOVING} for obj in scene["objects"]]
-        self.assertEqual(json.loads(result.stdout), {**scene, "objects": known})
+        self.assertEqual(json.loads(result.stdout), {**scene, "objects": known,
+                                                     "animations": list(map(motion.pack, scene["animations"]))})
         scene["objects"].append(store.item("Text", scroll=20))
         store.write(self.path, scene, self.assets, project, overwrite=True)
         result = run(code, "earlier_project.py", "open", self.path)
@@ -161,7 +162,8 @@ class ProjectTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 known = [{key: value for key, value in obj.items() if key not in ("style", "number", *store.MOVING)}
                          for obj in scene["objects"]]
-                self.assertEqual(json.loads(result.stdout), {**scene, "objects": known})
+                self.assertEqual(json.loads(result.stdout), {**scene, "objects": known,
+                                                     "animations": list(map(motion.pack, scene["animations"]))})
                 opened.append(name)
         self.assertEqual(len(opened), 14)  # the first twelve, Helix and Globe use no new setting
 

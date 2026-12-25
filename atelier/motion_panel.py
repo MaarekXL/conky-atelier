@@ -1,5 +1,8 @@
 """Inspector sections for preset animations and system links of the current layer."""
 
+import uuid
+from copy import deepcopy
+
 import metrics
 import motion
 from blocks import link
@@ -33,6 +36,7 @@ PROPERTY_LABELS = {
     "value": "Value",
     "text": "Text",
 }
+TINTS = ("Glow", "Color change")
 AMOUNTS = {"Pulse": "Amplitude %", "Float": "Height", "Orbit": "Radius"}
 LEVELS = {
     "Glow": ("Minimum %", "Maximum %"),
@@ -228,8 +232,12 @@ class Section(QWidget):
 
 
 class Animations(Section):
-    def __init__(self, edit):
+    def __init__(self, edit, show):
         super().__init__("animations", "Animations", "+ Animation", edit)
+        self.show = show  # displays one moment of an animation
+        self.peers, self.partners = [], 0
+        self.place, self.placed = 0, None
+        self.keyframes()
         self.combo("axis", "Axis", [(a, a.upper()) for a in "xyz"])
         speed = self.spin("speed", "Speed", *motion.RANGES["speed"], suffix=" /min")
         speed.setToolTip(tr("Cycles per minute. A negative value reverses the direction."))
@@ -242,6 +250,194 @@ class Animations(Section):
             self.spin("c" + axis, "Center " + axis.upper(), *motion.RANGES["c" + axis])
         repeat = self.spin("repeat", "Repetitions", 0, 1000, decimals=0)
         repeat.setSpecialValueText(tr("Endless"))
+        self.combo("direction", "Direction", [(name, tr(name)) for name in motion.DIRECTIONS])
+        self.combo("ease", "Pace", [(name, tr(name)) for name in motion.EASES])
+        self.spin("delay", "Starts after", *motion.RANGES["delay"], decimals=2, suffix=" s")
+        self.offset = QDoubleSpinBox()
+        self.offset.setRange(0, 60)
+        self.offset.setDecimals(2)
+        self.offset.setSingleStep(0.1)
+        self.offset.setValue(0.2)
+        self.offset.setSuffix(" s")
+        self.offset.setMinimumWidth(0)
+        self.form.addRow(tr("Offset"), self.offset)
+        self.share = QPushButton(tr("Synchronize the selection"))
+        self.share.setToolTip(tr(
+            "Gives this animation to every selected object, in place of one of the same kind. "
+            "They keep the same clock and settings."))
+        self.share.clicked.connect(self.synchronize)
+        self.form.addRow(self.share)
+        self.partner = QLabel()
+        self.partner.setObjectName("muted")
+        self.partner.setWordWrap(True)
+        self.form.addRow(self.partner)
+        self.leave = QPushButton(tr("Make independent"))
+        self.leave.clicked.connect(self.detach)
+        self.form.addRow(self.leave)
+
+    def keyframes(self):
+        """Rows for one keyframe at a time."""
+        line = QHBoxLayout()
+        line.setContentsMargins(0, 0, 0, 0)
+        self.key_choice = QComboBox()
+        self.key_choice.setMinimumWidth(0)
+        self.key_choice.activated.connect(self.visit)
+        self.key_add, self.key_remove = QPushButton("+"), QPushButton("×")
+        self.key_add.setToolTip(tr("Add a keyframe after this one"))
+        self.key_remove.setToolTip(tr("Remove this keyframe"))
+        self.key_add.clicked.connect(self.add_key)
+        self.key_remove.clicked.connect(self.remove_key)
+        line.addWidget(self.key_choice, 1)
+        for button in (self.key_add, self.key_remove):
+            button.setFixedWidth(34)
+            line.addWidget(button)
+        head = QWidget()
+        head.setLayout(line)
+        self.key_rows = [head]
+        self.form.addRow(tr("Keyframe"), head)
+        self.marks = {}
+        self.mark("at", "Moment", (0, 100), " %")
+        for name, text in (("move", "Position"), ("turn", "Rotation °")):
+            line = QHBoxLayout()
+            line.setContentsMargins(0, 0, 0, 0)
+            line.setSpacing(3)
+            for axis in "xyz":
+                spin = self.mark(name + " " + axis)
+                spin.setPrefix(axis.upper() + " ")
+                spin.setButtonSymbols(QDoubleSpinBox.ButtonSymbols.NoButtons)
+                line.addWidget(spin)
+            row = QWidget()
+            row.setLayout(line)
+            title = QLabel(tr(text))
+            for widget in (title, row):
+                self.form.addRow(widget)
+                self.key_rows.append(widget)
+        for name in ("scale", "opacity", "emission", "power", "color"):
+            self.mark(name, "Tint" if name == "color" else PROPERTY_LABELS[name], suffix=" %")
+
+    def mark(self, prop, text=None, limits=None, suffix=""):
+        spin = QDoubleSpinBox()
+        spin.setRange(*(limits or motion.PROPERTIES[prop][0]))
+        spin.setDecimals(1)
+        spin.setSuffix(suffix)
+        spin.setKeyboardTracking(False)
+        spin.setMinimumWidth(0)
+        spin.valueChanged.connect(lambda value: self.set_key(prop, value))
+        self.marks[prop] = spin
+        if text:
+            self.form.addRow(tr(text), spin)
+        return spin
+
+    def load(self, obj, data, selected=()):
+        self.everyone = data["animations"]
+        self.peers = [other for other in selected if other["id"] != obj["id"]]
+        super().load(obj, data)
+
+    def together(self, entry, data=None):
+        """The entries that share the settings of this one, itself included."""
+        everyone = self.everyone if data is None else data["animations"]
+        return [e for e in everyone if e["id"] == entry["id"]
+                or entry["sync"] and (e["sync"], e["kind"]) == (entry["sync"], entry["kind"])]
+
+    def update_entry(self, values):
+        """Synchronized objects keep the same settings. Each one keeps its own delay."""
+        entry = self.entry
+        if entry is None:
+            return
+
+        def change(data):
+            objects = {obj["id"]: obj for obj in data["objects"]}
+            for other in self.together(entry, data):
+                if other["id"] != entry["id"] and values.keys() & {"delay", "sync"}:
+                    continue
+                other.update(self.suited(values, objects[other["target"]]))
+
+        self.edit(change)
+
+    @staticmethod
+    def suited(values, obj):
+        """Settings for this object, without the keyframe properties that it does not have."""
+        values = deepcopy(values)
+        if "keys" in values:
+            allowed = {"at", *motion.keyed(obj["kind"])}
+            values["keys"] = [{k: v for k, v in key.items() if k in allowed} for key in values["keys"]]
+            if any(key.keys() & {"color", "emission"} for key in values["keys"]):
+                obj["original"] = False  # a tint needs the editable material of an imported model
+        return values
+
+    def synchronize(self):
+        entry, step = self.entry, self.offset.value()
+        shared = entry["sync"] or uuid.uuid4().hex
+        chosen = {entry["target"], *(obj["id"] for obj in self.peers)}
+
+        def change(data):
+            objects = [obj for obj in data["objects"] if obj["id"] in chosen
+                       and entry["kind"] in motion.presets_for(obj["kind"])]
+            # An object that already has this kind of animation keeps a single one.
+            known = {e["target"]: e for e in reversed(data["animations"]) if e["kind"] == entry["kind"]}
+            known.update({e["target"]: e for e in self.together(entry, data)})
+            for rank, obj in enumerate(objects):
+                values = self.suited({**entry, "sync": shared, "delay": round(rank * step, 3)}, obj)
+                if entry["kind"] in TINTS:
+                    obj["original"] = False
+                own = known.get(obj["id"])
+                if own is None:
+                    data["animations"].append({**values, "id": uuid.uuid4().hex, "target": obj["id"]})
+                else:
+                    own.update({key: value for key, value in values.items() if key not in ("id", "target")})
+
+        self.edit(change, True)
+
+    def detach(self):
+        self.update_entry({"sync": ""})
+
+    @property
+    def shown_key(self):
+        return self.entry["keys"][self.place]
+
+    def visit(self, place):
+        self.place = place
+        self.arrange(self.entry)
+        self.show(self.entry, self.shown_key["at"])
+
+    def set_key(self, prop, value):
+        entry = self.entry
+        if entry is None:
+            return
+        keys = deepcopy(entry["keys"])
+        key = keys[self.place]
+        if prop not in ("at", "emission") and value == motion.neutral(self.obj, prop):
+            key.pop(prop, None)
+        else:
+            key[prop] = value
+        self.update_keys(keys)
+
+    def update_keys(self, keys):
+        self.update_entry({"keys": keys})
+        self.show(self.entry, self.shown_key["at"])
+
+    def add_key(self):
+        """The new keyframe starts from the pose already reached there."""
+        entry = self.entry
+        keys, place = deepcopy(entry["keys"]), self.place
+        if place == len(keys) - 1 and keys[-1]["at"] == 100:
+            place -= 1
+        end = keys[place + 1]["at"] if place + 1 < len(keys) else 200 - keys[place]["at"]
+        at = round((keys[place]["at"] + end) / 2, 1)
+        if at in (keys[place]["at"], end):
+            return
+        pose = motion.pose(entry, self.obj, at)
+        keys.insert(place + 1, {"at": at, **{
+            prop: round(value, 1) for prop, value in pose.items()
+            if prop == "emission" or round(value, 1) != motion.neutral(self.obj, prop)}})
+        self.place = place + 1
+        self.update_keys(keys)
+
+    def remove_key(self):
+        keys = deepcopy(self.entry["keys"])
+        del keys[self.place]
+        self.place = max(0, self.place - 1)
+        self.update_keys(keys)
 
     def caption(self, entry):
         return tr(entry["kind"])
@@ -249,7 +445,7 @@ class Animations(Section):
     def options(self):
         for kind in motion.presets_for(self.obj["kind"]):
             self.menu.addAction(tr(kind), lambda k=kind: self.create(
-                motion.animation(k, self.obj["id"]), k in ("Glow", "Color change")))
+                motion.animation(k, self.obj["id"]), k in TINTS))
 
     def set(self, key, value):
         super().set(key, int(value) if key == "repeat" else value)
@@ -263,6 +459,43 @@ class Animations(Section):
         for key in ("low", "high"):
             with QSignalBlocker(self.fields[key]):
                 self.fields[key].setRange(*motion.levels(entry["kind"]))
+        self.arrange_keys(entry)
+        others = [e for e in self.together(entry) if e["id"] != entry["id"]]
+        self.partner.setText(tr("Synchronized objects: {count}").format(count=len(others) + 1))
+        for widget, visible in ((self.offset, self.peers), (self.share, self.peers),
+                                (self.partner, others), (self.leave, others)):
+            self.form.setRowVisible(widget, bool(visible))
+
+    def arrange_keys(self, entry):
+        keys = entry["keys"]
+        if entry["id"] != self.placed:
+            self.placed, self.place = entry["id"], 0
+        self.place = max(0, min(self.place, len(keys) - 1))
+        for row in self.key_rows:
+            self.form.setRowVisible(row, bool(keys))
+        allowed = {"at", *motion.keyed(self.obj["kind"])} if keys else set()
+        for prop, spin in self.marks.items():
+            if prop[:4] in ("move", "turn"):
+                spin.setVisible(prop in allowed)
+            else:
+                self.form.setRowVisible(spin, prop in allowed)
+        self.show_row("color", "color" in motion.ANIMATIONS[entry["kind"]] and (not keys or "color" in allowed))
+        if not keys:
+            return
+        with QSignalBlocker(self.key_choice):
+            self.key_choice.clear()
+            self.key_choice.addItems([f"{i} · {self.marks['at'].textFromValue(key['at'])} %"
+                                      for i, key in enumerate(keys, 1)])
+            self.key_choice.setCurrentIndex(self.place)
+        self.key_add.setEnabled(len(keys) < motion.MAX_KEYS)
+        self.key_remove.setEnabled(len(keys) > motion.MIN_KEYS)
+        for prop in allowed:
+            with QSignalBlocker(self.marks[prop]):
+                if prop == "at":
+                    self.marks[prop].setRange(keys[self.place - 1]["at"] + 0.1 if self.place else 0,
+                                              keys[self.place + 1]["at"] - 0.1 if self.place + 1 < len(keys) else 100)
+                usual = 0 if prop == "at" else motion.neutral(self.obj, prop)
+                self.marks[prop].setValue(self.shown_key.get(prop, usual))
 
 
 class Bindings(Section):

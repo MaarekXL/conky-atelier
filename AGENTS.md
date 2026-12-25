@@ -17,7 +17,7 @@ Commencer par `./harness` pour identifier la version, les changements, les véri
 | Galerie, modèles et modèles de la communauté | `atelier/gallery.py`, `atelier/templates*.py`, `atelier/kit.py`, `atelier/forms.py`, `atelier/community.py`, `atelier/examples/gallery/` | `test_gallery.py`, `test_community.py`, `test_language.py`, `./harness render` |
 | Dessin des scènes et styles des widgets | `atelier/scene_canvas.py`, `atelier/Studio.qml`, `atelier/Widgets.js`, `atelier/pictures.py` | `test_styles.py`, `test_moving.py`, `test_performance.py`, `./harness render` |
 | Météo et musique | `atelier/weather.py`, `atelier/weather_dialog.py`, `atelier/media.py` | `test_weather.py` |
-| Animations et données système | `atelier/motion.py`, `atelier/motion_panel.py`, `atelier/metrics.py`, `docs/animations-1.2.9.md` | `test_motion.py`, `test_visual_editor.py`, `./harness render` |
+| Animations et données système | `atelier/motion.py`, `atelier/motion_panel.py`, `atelier/metrics.py`, `docs/animations-1.2.9.md` | `test_motion.py`, `test_keyframes.py`, `test_visual_editor.py`, `./harness render` |
 | Scène du Studio sur le bureau | `atelier/scene_player.py`, `atelier/library.py`, `atelier/app.py` | `test_desktop_scene.py`, `test_regressions.py` |
 | Bureau Wayland | `atelier/wayland.py`, `atelier/Layer.qml`, `docs/compatibilite.md` | `test_wayland.py`, avec Sway, Weston et grim installés |
 | Flatpak d’essai | `atelier/sandbox.py`, `atelier/autostart.py`, `packaging/flatpak/`, `packaging/build-flatpak.sh`, `docs/compatibilite.md` | `test_sandbox.py`, `test_autostart.py`, puis construction locale |

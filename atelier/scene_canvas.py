@@ -117,6 +117,11 @@ class Canvas(QQuickWidget):
         self.advance(0)
         self.state.emit(mode)
 
+    def seek(self, clock, seconds):
+        """Pause on one moment of an animation, and of those that share its clock."""
+        self.motion.elapsed[clock] = seconds
+        self.play("paused")
+
     def set_quality(self, name):
         self.quality = quality = performance.QUALITIES[name]
         self.panel.setProperty("samples", quality.samples)

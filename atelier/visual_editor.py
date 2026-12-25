@@ -10,6 +10,7 @@ import blocks
 import language
 import library
 import model_import
+import motion
 import performance
 import pictures
 import portable
@@ -425,7 +426,7 @@ class Studio(QMainWindow):
         self.shadow = QCheckBox(tr("Cast shadows"))
         self.shadow.toggled.connect(lambda value: self.change("shadow", value))
         form.addWidget(self.shadow)
-        self.animations = Animations(self.edit_motion)
+        self.animations = Animations(self.edit_motion, self.show_moment)
         self.bindings = Bindings(self.edit_motion)
         self.canvas.sampled.connect(self.bindings.show_reading)
         form.addWidget(self.animations)
@@ -525,6 +526,11 @@ class Studio(QMainWindow):
         self.refresh(False)
         if start and self.canvas.mode != "playing":
             self.canvas.play("playing")
+
+    def show_moment(self, entry, at):
+        """Hold the scene on one keyframe while it is being edited."""
+        if entry is not None:
+            self.canvas.seek(motion.clock(entry), motion.moment(entry, at))
 
     def message(self, exc):
         box = QMessageBox(self)
@@ -784,7 +790,7 @@ class Studio(QMainWindow):
             self.settings.setRowVisible(self.spins["rate"], obj["frames"] > 1)
             for key in ("metal", "rough", "reflection", "emission"):
                 self.settings.setRowVisible(self.spins[key], shape)
-            self.animations.load(obj, doc.data)
+            self.animations.load(obj, doc.data, [doc.items[i] for i in doc.selected])
             self.bindings.load(obj, doc.data)
             self.bindings.show_reading(self.canvas.readings)
         self._building = False

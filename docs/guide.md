@@ -148,8 +148,23 @@ Select an object, then **+ Animation**.
 | **Glow** | Varies the emitted light. Minimum, maximum and duration. |
 | **Resize** | Goes back and forth between two sizes. Duration. |
 | **Fade in** | Raises the opacity, once by default. Duration. |
+| **Keyframes** | Takes the object through the poses you choose (1.7.0). |
 
 **Repetitions** set to **Endless** never stops. Studio only offers the animations that suit the object, and you can combine several. **Color change** and **Glow** turn off the original materials of a model.
+
+### Keyframes · 1.7
+
+1. Choose **+ Animation → Keyframes**. The proposed animation raises the object, then brings it back.
+2. Choose a keyframe in the list. The scene pauses at that moment.
+3. Set its position, rotation, size, opacity or tint. These values add to the pose of the object. **Moment** places the keyframe in the duration.
+4. The “+” button adds one, up to 12. The “×” button removes the one shown. **Play** resumes the movement.
+
+### Direction, pace and synchronization · 1.7
+
+- **Direction** plays the animation forward, backward or back and forth.
+- **Pace** changes the rhythm: linear, accelerate, slow down, smooth, overshoot or bounce.
+- **Starts after** delays the animation. The object waits in its starting pose.
+- **Synchronize the selection** gives the animation shown to every selected object, in place of one of the same kind. They follow the same clock, and changing a setting changes it for all. **Offset** starts them one after the other, in the order of the layers. Each object keeps its own **Starts after**. **Make independent** detaches the object shown.
 
 **Play** and **Pause** control the whole scene. **Stop** returns to the editing pose, which is the one saved in the file.
 

@@ -122,7 +122,7 @@ Comparaison du 25 décembre 2026 avec la [version 3.0.0 de ConkyForge](https://g
 
 - [x] Faire défiler un texte trop long, dont le titre de la musique. Un texte court ne coûte rien.
 - [x] Afficher des GIF et des PNG animés, convertis à l’import en une planche contrôlée.
-- [ ] Ajouter les images clés, la lecture inversée, les courbes d’accélération et la synchronisation de plusieurs objets.
+- [x] Ajouter les images clés, la lecture inversée, les courbes d’accélération et la synchronisation de plusieurs objets.
 - [ ] Ajouter les effets verre, cristal, hologramme, énergie et lave, avec leur coût mesuré.
 
 ## Versions proposées

@@ -148,8 +148,23 @@ Sélectionnez un objet, puis **+ Animation**.
 | **Respiration lumineuse** | La lumière émise varie. Minimum, maximum et durée. |
 | **Redimensionnement** | Aller-retour entre deux tailles. Durée. |
 | **Apparition** | L’opacité augmente, une seule fois par défaut. Durée. |
+| **Images clés** | L’objet passe par les poses que vous choisissez (1.7.0). |
 
 **Répétitions** à **Sans fin** ne s’arrête jamais. Le Studio propose seulement les animations possibles pour l’objet, et plusieurs peuvent s’ajouter. **Changement de couleur** et **Respiration lumineuse** désactivent les matériaux d’origine d’un modèle.
+
+### Images clés · 1.7
+
+1. Choisissez **+ Animation → Images clés**. L’animation proposée monte l’objet puis le ramène.
+2. Choisissez une image clé dans la liste. La scène se met en pause sur ce moment.
+3. Réglez sa position, sa rotation, sa taille, son opacité ou sa teinte. Ces valeurs s’ajoutent à la pose de l’objet. **Moment** place l’image clé dans la durée.
+4. Le bouton « + » en ajoute une, jusqu’à 12. Le bouton « × » retire celle qui est affichée. **Lire** relance le mouvement.
+
+### Sens, allure et synchronisation · 1.7
+
+- **Sens** joue l’animation normalement, à l’envers ou en aller-retour.
+- **Allure** change le rythme : régulière, accélère, ralentit, fluide, dépasse ou rebondit.
+- **Départ après** retarde l’animation. L’objet attend dans sa pose de départ.
+- **Synchroniser la sélection** donne l’animation affichée à tous les objets sélectionnés, à la place d’une animation du même type. Elles suivent la même horloge, et un réglage modifié change pour tous. **Décalage** les fait partir l’un après l’autre, dans l’ordre des calques. Chaque objet garde son propre **Départ après**. **Rendre indépendante** détache l’objet affiché.
 
 **Lire** et **Pause** pilotent toute la scène. **Arrêter** revient à la pose d’édition, celle qui est enregistrée.
 

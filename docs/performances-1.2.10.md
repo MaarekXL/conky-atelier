@@ -213,6 +213,17 @@ Mesures du 25 décembre 2026 dans les mêmes conditions, avec un seul objet par 
 | Texte qui défile | 23,8 | 6,2 | 1,3 |
 | GIF de 320 × 240 à 10 images/s | 10,1 | 3,5 | 0,6 |
 
+### Images clés de la 1.7.0
+
+Mêmes conditions. Chaque animation compte 11 images clés qui changent la hauteur, l’angle, la taille et la couleur d’un cube.
+
+| Scène | Images/s | CPU (% d’un cœur) | GPU (%) |
+|---|---|---|---|
+| 1 cube, rotation | 23,8 | 7,0 | 1,9 |
+| 1 cube, images clés | 23,9 | 7,4 | 1,9 |
+| 10 cubes, rotation | 23,8 | 8,7 | 2,0 |
+| 10 cubes synchronisés, images clés | 23,9 | 14,0 | 1,9 |
+
 ## Limites
 
 La consommation dépend de l’ordinateur, de l’écran et des applications ouvertes. La charge GPU dépend des informations publiées par le pilote. Le tableau de la 1.2.10 compare Reactor à une scène différente. Ces relevés portent sur un seul ordinateur.

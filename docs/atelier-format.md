@@ -31,7 +31,7 @@ JSON files use UTF-8 and unique keys. Every field described here is required, ex
 | Key | Rule |
 |---|---|
 | `formatVersion` | Integer `2` |
-| `minAtelier` | Minimum application version. Atelier writes `1.2.8` for a still scene and `1.2.9` once there is an animation or link, and `1.3.1` once a source added in that version is used. It writes `1.3.2` if the scene holds `font`, `size`, `align` or a `Card` object, `1.5.2` if it uses `system.updates`, and `1.6.0` if it holds `style`, `number`, a `Dial` object, the weather or the music player, and `1.7.0` if it holds `scroll`, `frames` or `rate`. |
+| `minAtelier` | Minimum application version. Atelier writes `1.2.8` for a still scene and `1.2.9` once there is an animation or link, and `1.3.1` once a source added in that version is used. It writes `1.3.2` if the scene holds `font`, `size`, `align` or a `Card` object, `1.5.2` if it uses `system.updates`, and `1.6.0` if it holds `style`, `number`, a `Dial` object, the weather or the music player, and `1.7.0` if it holds `scroll`, `frames`, `rate`, or an optional animation field. |
 | `id` | Project identifier, 32 lowercase hexadecimal characters |
 | `name` | 1 to 100 characters |
 | `author` | 1 to 100 characters |
@@ -155,19 +155,31 @@ An array of at most 64 entries. Identifiers are unique across `animations.json` 
 | `repeat` | Integer from 0 to 1000. 0 repeats forever. |
 | `color` | Color `#rrggbb` |
 | `cx`, `cy`, `cz` | Orbit center relative to the object, −2000 to 2000. When the object already stands on the circle, the orbit starts from there (1.4.0). Otherwise it starts on the first axis |
+| `direction` | Optional, `Forward` by default. `Backward` plays in reverse, `Alternate` reverses every other cycle |
+| `ease` | Optional, `Usual` by default. Pace, see below |
+| `delay` | Optional, zero by default. Wait before the start, 0 to 600 seconds |
+| `sync` | Optional, empty by default. 32 hexadecimal characters shared by the animations that follow the same clock |
+| `keys` | Keyframes, for `Keyframes` only. See below |
 
 | `kind` | Fields used | Objects |
 |---|---|---|
-| `Spin` | `axis`, `speed`, `repeat` | All except `Light` |
-| `Pulse` | `amount`, `speed`, `repeat` | All except `Light` |
-| `Float` | `amount`, `speed`, `repeat` | All |
-| `Orbit` | `axis`, `amount`, `speed`, `cx`, `cy`, `cz`, `repeat` | All |
-| `Color change` | `color`, `duration`, `repeat` | All except `Image` |
-| `Glow` | `low`, `high`, `duration`, `repeat` | Shapes, `Model` and `Light` |
-| `Resize` | `low`, `high`, `duration`, `repeat` | All except `Light` |
-| `Fade in` | `low`, `high`, `duration`, `repeat` | All except `Light` |
+| `Spin` | `axis`, `speed`, `repeat`, `direction`, `ease`, `delay` | All except `Light` |
+| `Pulse` | `amount`, `speed`, `repeat`, `delay` | All except `Light` |
+| `Float` | `amount`, `speed`, `repeat`, `delay` | All |
+| `Orbit` | `axis`, `amount`, `speed`, `cx`, `cy`, `cz`, `repeat`, `direction`, `ease`, `delay` | All |
+| `Color change` | `color`, `duration`, `repeat`, `ease`, `delay` | All except `Image` |
+| `Glow` | `low`, `high`, `duration`, `repeat`, `ease`, `delay` | Shapes, `Model` and `Light` |
+| `Resize` | `low`, `high`, `duration`, `repeat`, `ease`, `delay` | All except `Light` |
+| `Fade in` | `low`, `high`, `duration`, `repeat`, `direction`, `ease`, `delay` | All except `Light` |
+| `Keyframes` | `keys`, `color`, `duration`, `repeat`, `direction`, `ease`, `delay` | All |
 
 Unused fields are still present and within range. A round trip lasts `duration`. `Fade in` goes one way and keeps the final opacity after the last repetition. Rotations apply around the object’s own axes, after `rx`, `ry` and `rz`.
+
+Optional fields date from 1.7.0 and are written only when they differ from their default.
+
+`ease` accepts `Usual`, `Linear`, `Accelerate`, `Slow down`, `Smooth`, `Overshoot` and `Bounce`. `Usual` is even for `Spin`, `Orbit`, `Fade in` and `Keyframes`, and follows a sine for a round trip. A pace applies to each turn, to the way there and back, or between two keyframes. An overshoot stays within the range of the property. During `delay`, the object holds the start of the animation.
+
+`keys` holds 2 to 12 keyframes. Each one gives `at`, its place in `duration`, from 0 to 100% in strictly increasing order, then properties of `bindings.json` with the same ranges, except `spin`, `value` and `text`. A missing property is 0 for `move`, `turn` and `color`, 100 for `scale`, `opacity` and `power`, and the emission of the object for `emission`. Before the first keyframe and after the last one, the pose does not change.
 
 ## bindings.json
 
