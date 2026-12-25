@@ -44,8 +44,10 @@ def main():
     signal.signal(signal.SIGTERM, stop)
     with tempfile.TemporaryDirectory(prefix="atelier-scene-") as folder:
         document = SceneDocument(Path(sys.argv[1]), folder)
-        for asset in document.assets.paths.values():
-            performance.shrink(asset, performance.QUALITIES[quality].texture)
+        sheets = {obj["texture"] for obj in document.data["objects"] if obj["frames"] > 1}  # already reduced
+        for key, asset in document.assets.paths.items():
+            if key not in sheets:
+                performance.shrink(asset, performance.QUALITIES[quality].texture)
         view = Canvas()
         view.set_quality(quality)
         view.setWindowTitle("Conky Atelier · " + document.project.meta["name"])

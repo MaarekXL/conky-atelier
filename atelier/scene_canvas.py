@@ -26,6 +26,11 @@ LIVE_WIDGET = {**LIVE_COMMON, "value": ("reading", float("nan")), "text": ("colu
                "missing": ("missing", False)}
 
 
+def restless(obj):
+    """Whether an object moves on its own."""
+    return obj["visible"] and (obj["kind"] == "Particles" or obj["frames"] > 1)
+
+
 class Measure(QThread):
     """Read sensors away from the interface. A battery can take 100 ms to answer."""
 
@@ -97,6 +102,7 @@ class Canvas(QQuickWidget):
         self.sampling = QTimer(self)
         self.sampling.timeout.connect(self.request)
         self.panel.modelLoaded.connect(self.hold_clips)
+        self.panel.rollingChanged.connect(self.schedule, Qt.ConnectionType.QueuedConnection)
         self.tick()
 
     def play(self, mode):
@@ -104,6 +110,7 @@ class Canvas(QQuickWidget):
         if mode == "stopped":
             self.motion.reset()
             self.panel.setProperty("drift", 0)
+            self.panel.setProperty("elapsed", 0)
         self.mode = mode
         self.last = time.monotonic()
         self.schedule()
@@ -115,6 +122,7 @@ class Canvas(QQuickWidget):
         self.panel.setProperty("samples", quality.samples)
         self.panel.setProperty("shadowsAllowed", quality.shadows)
         self.panel.setProperty("particleCount", quality.particles)
+        self.panel.setProperty("still", not quality.fps)
         self.schedule()
 
     def suspend(self, hidden):
@@ -139,17 +147,15 @@ class Canvas(QQuickWidget):
         return self.panel.ground(x, y)
 
     def animated(self):
-        return any(self.scene[key] for key in store.MOTION) or any(
-            obj["kind"] == "Particles" and obj["visible"] for obj in self.scene["objects"]
-        )
+        return any(self.scene[key] for key in store.MOTION) or any(map(restless, self.scene["objects"])) or any(
+            obj["scroll"] for obj in self.scene["objects"])
 
     def lively(self):
         """Whether something moves all the time."""
         links = self.scene["bindings"]
         charts = {obj["id"] for obj in self.scene["objects"] if obj["kind"] == "Chart"}
-        return bool(self.scene["animations"]) or any(
-            obj["kind"] == "Particles" and obj["visible"] for obj in self.scene["objects"]
-        ) or any(link["property"].startswith("spin") for link in links) or (
+        return bool(self.scene["animations"]) or self.panel.property("rolling") > 0 or any(
+            map(restless, self.scene["objects"])) or any(link["property"].startswith("spin") for link in links) or (
             any(link["smooth"] for link in links) and any(link["target"] in charts for link in links))
 
     def continuous(self):
@@ -213,6 +219,7 @@ class Canvas(QQuickWidget):
         elapsed, self.last = min(now - self.last, 0.25), now
         if self.isVisible():
             self.panel.setProperty("drift", (self.panel.property("drift") + elapsed * DRIFT) % 360)
+            self.panel.setProperty("elapsed", self.panel.property("elapsed") + elapsed)
             self.advance(elapsed)
             if not self.motion.moving and not self.lively():
                 self.animation.stop()  # everything has reached its reading, the next one starts it again

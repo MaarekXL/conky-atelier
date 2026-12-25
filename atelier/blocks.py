@@ -53,6 +53,7 @@ WHOLE = {"KiB/s": (0, 1_000_000), "MiB/s": (0, 100_000), "°C": (-50, 200), "rpm
 OPEN = {"uptime": (0, 100_000), "process.count": (0, 100_000), "cpu.average": (0, 1000), "system.failed": (0, 1000),
         "system.updates": (0, 10_000)}
 GAP, MARGIN = 6, 8
+TITLE_SPEED = 18  # of a long song title, in scene units per second
 TILE, WIDE, ROW = (112, 96), (230, 58), (156, 36)
 
 
@@ -117,13 +118,13 @@ class Maker:
     def label(self, text, x, y, width, height=9, align="center"):
         return self.add("Text", x, y, width, height, self.palette.muted, text=text[:120], name=text[:120], align=align)
 
-    def reading(self, source, x, y, width, height, align="center", color=None, suffix=""):
+    def reading(self, source, x, y, width, height, align="center", color=None, suffix="", **values):
         if source in self.missing:
             return
         text = metrics.is_text(source)
         obj = self.add("Text" if text else "Counter", x, y, width, height, color or self.palette.ink, align=align,
                        name=metrics.label(source)[:120],
-                       text="…" if text else unit_text(source) + suffix)
+                       text="…" if text else unit_text(source) + suffix, **values)
         self.link(obj, source, "text" if text else "value")
         name, entry = metrics.split(source)[0], self.bindings[-1]
         limits = OPEN.get(name) or WHOLE.get(metrics.unit(source))
@@ -182,7 +183,7 @@ def tile(name, make, clock=WIDE):
         make.reading("weather.sky", 0, -18, 100, 11)
         make.reading("weather.city", 0, -35, 100, 9.5, color=make.palette.muted)
     elif name == "Music":
-        make.reading("media.title", 0, 12, 100, 13)
+        make.reading("media.title", 0, 12, 100, 13, scroll=TITLE_SPEED)
         make.reading("media.artist", 0, -7, 100, 10.5, color=make.palette.muted)
         make.link(make.add("Bar", 0, -31, 96, 5, accents[2]), "media.progress")
     else:
@@ -221,7 +222,7 @@ def line(name, make):
         make.reading("weather.icon", -wide / 2 + 9, -8, 18, 17, color=accents[1])
         make.reading("weather.sky", 11, -8, wide - 22, 10, "left")
     elif name == "Music":
-        make.reading("media.title", 0, top - 13, wide, 10.5, "left")
+        make.reading("media.title", 0, top - 13, wide, 10.5, "left", scroll=TITLE_SPEED)
         make.reading("media.artist", wide / 4, top, wide / 2, 9.5, "right", make.palette.muted)
         make.link(make.add("Bar", 0, -19, wide, 5, accents[2]), "media.progress")
     else:

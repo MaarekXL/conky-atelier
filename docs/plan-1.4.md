@@ -108,7 +108,8 @@ Comparaison du 25 décembre 2026 avec la [version 3.0.0 de ConkyForge](https://g
 | Modèles prêts | Non comparés | 25, adaptés à l’ordinateur |
 | Styles | Barres, anneaux, spirales, égaliseurs | 13 styles de barres, 14 de jauges, 8 de graphiques et 4 d’horloges, en plus du dessin habituel |
 | Météo, musique, horloge à aiguilles | Oui | Oui |
-| Adresse IP publique, courriels non lus, texte défilant, image animée | Oui | Non |
+| Texte défilant, image animée | Oui | Oui, depuis la 1.7.0 |
+| Adresse IP publique, courriels non lus | Oui | Non |
 
 - [x] Ajouter des styles aux barres, aux jauges, aux graphiques, et une horloge à aiguilles.
 - [x] Ajouter treize modèles, dont les styles XP, Windows 7 et 95, sans logo ni image de Microsoft.
@@ -116,6 +117,13 @@ Comparaison du 25 décembre 2026 avec la [version 3.0.0 de ConkyForge](https://g
 - [x] Auditer le code et garder les règles dans `test_hygiene.py`.
 - [x] Mesurer la consommation des treize nouveaux modèles sur un vrai bureau. Résultats dans [Performances](performances-1.2.10.md#modèles-ajoutés-dans-la-160).
 - [ ] Décider de l’adresse IP publique et des courriels, qui demandent un service extérieur ou un mot de passe.
+
+## Étape 6 · Mouvement et effets
+
+- [x] Faire défiler un texte trop long, dont le titre de la musique. Un texte court ne coûte rien.
+- [x] Afficher des GIF et des PNG animés, convertis à l’import en une planche contrôlée.
+- [ ] Ajouter les images clés, la lecture inversée, les courbes d’accélération et la synchronisation de plusieurs objets.
+- [ ] Ajouter les effets verre, cristal, hologramme, énergie et lave, avec leur coût mesuré.
 
 ## Versions proposées
 
@@ -129,5 +137,6 @@ Comparaison du 25 décembre 2026 avec la [version 3.0.0 de ConkyForge](https://g
 | **1.5.2** | Étape 1, mises à jour disponibles. Publié avec la 1.6.0 |
 | **1.5.3** | Étape 2, parcours mesuré et corrigé. Publié avec la 1.6.0 |
 | **1.6.0** | Étape 5, styles, 25 modèles, météo et musique |
+| **1.7.0** | Étape 6, mouvement et effets. En cours |
 
 Les images clés et les effets holographiques, prévus pour la 1.3.1 et la 1.3.2 dans le [plan 1.3](plan-1.3.md), passent après la 1.4.0. Ils apportent moins à un nouvel utilisateur.

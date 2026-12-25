@@ -1,6 +1,6 @@
 # Conky Atelier guide
 
-This guide covers version 1.6.0. Features marked **1.3** are missing from 1.2.8 and earlier. [Français](guide.fr.md)
+This guide covers version 1.7.0. Features marked **1.3** are missing from 1.2.8 and earlier. [Français](guide.fr.md)
 
 - [Choose and adjust a theme](#choose-and-adjust-a-theme)
 - [Start from a gallery model](#start-from-a-gallery-model)
@@ -125,6 +125,12 @@ In **Layers**, the checkbox shows or hides an object. The arrows change the orde
 The panel on the right controls the selected object. Start from one of five materials: **Brushed metal**, **Chrome**, **Plastic**, **Carbon** and **Neon**. Then adjust the color, opacity, roughness, reflection and emission, or add an image with **Texture…**. On an imported model, the change applies to the whole model. **Original materials** restores its colors.
 
 Bars, gauges, charts and clocks with hands have several drawings (1.6.0): choose a style in the panel. **Show the value** shows or hides the number inside a gauge.
+
+**Image / icon…** also accepts GIF and animated PNG files (1.7.0). **Images per second** sets their speed, the same for the whole animation. Above 240 frames, Atelier keeps one out of two, three or more. A large animation is reduced.
+
+**Scroll a long text** moves a text that does not fit its frame, instead of shrinking it (1.7.0). Choose a speed: 20 is easy to read. A short text stays in place. The title in a **Music** block scrolls this way.
+
+These movements show during playback and on the desktop. With the **Still** quality, the animation shows its first frame and the text shows in full.
 
 For a shadow, check **Scene shadows** and **Cast shadows**, then add a surface to receive it. The background, lighting and camera settings are at the bottom of the panel.
 

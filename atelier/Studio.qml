@@ -16,7 +16,10 @@ Rectangle {
     property string stamp: ""
     property string dateText: ""
     property real drift: 0  // particle rotation, advanced by the same timer
+    property real elapsed: 0  // seconds played, for the pictures and texts that move
+    property int rolling: 0   // texts wider than their frame that move
     // Rendering quality, set by performance.py.
+    property bool still: false
     property int samples: 2
     property bool shadowsAllowed: true
     property int particleCount: 48
@@ -30,6 +33,7 @@ Rectangle {
     readonly property real unit: base * cam.zoom
     readonly property var typeface: ({Sans:["",Font.DemiBold], Thin:["",Font.Light], Serif:["serif",Font.DemiBold],
                                       Monospace:["monospace",Font.DemiBold]})[doc && doc.font ? doc.font : "Sans"]
+    FontMetrics { id: ruler; font.pixelSize: 100; font.weight: root.typeface[1]; font.family: root.typeface[0] || Qt.application.font.family }
     property bool flat: false    // front view without depth
     property bool locked: false  // a picture that cannot be edited
     property string comma: "."  // decimal mark of the interface
@@ -305,6 +309,19 @@ Rectangle {
             readonly property vector3d projected: root.project(obj,shiftX,shiftY,shiftZ)
             readonly property real factor: Math.min(20,swell * root.unit * (350/root.cam.zoom) / Math.max(1,projected.z))
             readonly property color ink: tint || obj.color || "#ffffff"
+            readonly property string words: missing ? "—" : (columns || obj.text || "")
+            readonly property int frames: kind==="Image" ? (obj.frames || 1) : 1
+            // A text that is too long moves at the size of a short one, instead of shrinking.
+            readonly property real speed: kind==="Text" && !root.still ? (obj.scroll||0)*factor : 0
+            readonly property int letters: speed ? Math.min(256,Math.max(1,height*Math.min(.88,100/ruler.height))) : 0
+            readonly property real run: speed ? ruler.advanceWidth(words)*letters/100 : 0
+            readonly property bool rolls: visible && run>width
+            property real since: 0  // a new text starts from its first letter
+            readonly property bool rewound: root.elapsed===0
+            onWordsChanged: since = root.elapsed
+            onRewoundChanged: if (rewound) since = 0
+            onRollsChanged: root.rolling += rolls ? 1 : -1
+            Component.onDestruction: if (rolls) root.rolling -= 1
             visible: !!obj.visible && !!obj.overlay && projected.z>0
             x: pos.x-width/2; y: pos.y-height/2
             rotation: -(obj.rz||0)-turnZ
@@ -320,16 +337,60 @@ Rectangle {
             }
             Image {
                 anchors.fill: parent
-                visible: tag.kind==="Image"
+                visible: tag.kind==="Image" && tag.frames===1
                 source: visible ? tag.obj.texture : ""
                 fillMode: Image.PreserveAspectFit
+            }
+            Loader {
+                // One cell of the sheet made by pictures.py.
+                anchors.centerIn: parent
+                active: tag.frames>1
+                sourceComponent: Item {
+                    readonly property int columns: Math.ceil(Math.sqrt(tag.frames))
+                    readonly property int rows: Math.ceil(tag.frames/columns)
+                    readonly property int cell: Math.floor(root.elapsed*tag.obj.rate) % tag.frames
+                    readonly property real ratio: Math.min(tag.width*columns/Math.max(1,sheet.implicitWidth), tag.height*rows/Math.max(1,sheet.implicitHeight))
+                    width: sheet.width/columns; height: sheet.height/rows
+                    clip: true
+                    Image {
+                        id: sheet
+                        source: tag.obj.texture
+                        width: implicitWidth*parent.ratio; height: implicitHeight*parent.ratio
+                        x: -(parent.cell % parent.columns)*parent.width
+                        y: -Math.floor(parent.cell/parent.columns)*parent.height
+                    }
+                }
+            }
+            Loader {
+                anchors.fill: parent
+                active: tag.rolls
+                sourceComponent: Item {
+                    id: belt
+                    readonly property real loop: tag.run+tag.letters*2
+                    readonly property real pause: 1.5  // time to read the first words
+                    readonly property real shift: Math.max(0,Math.max(0,root.elapsed-tag.since)%(loop/tag.speed+pause)-pause)*tag.speed
+                    clip: true
+                    Repeater {
+                        model: 2
+                        delegate: Text {
+                            required property int index
+                            x: index*belt.loop-belt.shift
+                            height: belt.height
+                            verticalAlignment: Text.AlignVCenter
+                            textFormat: Text.PlainText
+                            color: tag.ink
+                            font.pixelSize: tag.letters; font.weight: ruler.font.weight; font.family: ruler.font.family
+                            text: tag.words
+                        }
+                    }
+                }
             }
             Text {
                 anchors.fill: parent
                 // The number leaves room for a needle or stands on the base of a half circle.
                 z: 1
                 anchors.topMargin: tag.kind!=="Gauge" ? 0 : parent.height*({Needle:.62, Half:.2}[tag.obj.style] || 0)
-                visible: ["Clock","Date","Counter","Text"].includes(tag.kind) || (tag.kind==="Gauge" && tag.obj.number!==false)
+                visible: (["Clock","Date","Counter","Text"].includes(tag.kind) && !tag.rolls) || (tag.kind==="Gauge" && tag.obj.number!==false)
                 color: tag.filled ? (root.bright ? "#14212b" : "#ffffff") : tag.ink
                 textFormat: Text.PlainText
                 horizontalAlignment: tag.obj.align==="left" ? Text.AlignLeft : tag.obj.align==="right" ? Text.AlignRight : Text.AlignHCenter
@@ -341,7 +402,7 @@ Rectangle {
                 minimumPixelSize: 1
                 text: tag.kind==="Clock" ? root.stamp : tag.kind==="Date" ? root.dateText :
                       (tag.kind==="Counter" || tag.kind==="Gauge") ? (tag.missing ? "—" : String(tag.amount).replace(".",root.comma) + (tag.obj.text||"")) :
-                      tag.missing ? "—" : (tag.columns || tag.obj.text || "")
+                      tag.words
             }
             Rectangle {
                 visible: tag.kind==="Bar" && !tag.obj.style

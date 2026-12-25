@@ -23,14 +23,14 @@ Archive ZIP sur un seul volume, sans chiffrement, commentaire global ni ZIP64. L
 
 Les six premiers membres sont obligatoires. Une scène utilise 24 ressources au maximum. Le nom d’une ressource est le SHA-256 de son contenu, en 64 caractères hexadécimaux minuscules. L’archive contient exactement les ressources citées dans `scene.json`. Tout autre membre est refusé.
 
-Les fichiers JSON sont en UTF-8, sans clé répétée. Tous les champs décrits sont obligatoires, sauf `font`, `size`, `align`, `style` et `number`, et tout champ inconnu est refusé. Les nombres sont finis. Un booléen n’est pas accepté à la place d’un nombre.
+Les fichiers JSON sont en UTF-8, sans clé répétée. Tous les champs décrits sont obligatoires, sauf `font`, `size`, `align`, `style`, `number`, `scroll`, `frames` et `rate`, et tout champ inconnu est refusé. Les nombres sont finis. Un booléen n’est pas accepté à la place d’un nombre.
 
 ## theme.json
 
 | Clé | Règle |
 |---|---|
 | `formatVersion` | Entier `2` |
-| `minAtelier` | Version minimale de l’application. Atelier écrit `1.2.8` pour une scène fixe et `1.2.9` dès qu’il y a une animation ou une liaison, et `1.3.1` dès qu’une source ajoutée dans cette version est utilisée. Il écrit `1.3.2` si la scène contient `font`, `size`, `align` ou un objet `Card`, `1.5.2` si elle utilise `system.updates`, et `1.6.0` si elle contient `style`, `number`, un objet `Dial`, la météo ou le lecteur de musique. |
+| `minAtelier` | Version minimale de l’application. Atelier écrit `1.2.8` pour une scène fixe et `1.2.9` dès qu’il y a une animation ou une liaison, et `1.3.1` dès qu’une source ajoutée dans cette version est utilisée. Il écrit `1.3.2` si la scène contient `font`, `size`, `align` ou un objet `Card`, `1.5.2` si elle utilise `system.updates`, et `1.6.0` si elle contient `style`, `number`, un objet `Dial`, la météo ou le lecteur de musique, et `1.7.0` si elle contient `scroll`, `frames` ou `rate`. |
 | `id` | Identifiant du projet, 32 caractères hexadécimaux minuscules |
 | `name` | 1 à 100 caractères |
 | `author` | 1 à 100 caractères |
@@ -93,6 +93,9 @@ L’ordre du tableau est celui des calques. Pour les widgets, le dernier s’aff
 | `align` | Facultatif. Position du texte dans son cadre : `left`, `center` ou `right` |
 | `style` | Facultatif, vide par défaut. Dessin de l’objet, voir plus bas |
 | `number` | Facultatif, `true` par défaut. Une jauge affiche sa valeur |
+| `scroll` | Facultatif, nul par défaut. Vitesse d’un `Text` plus large que son cadre, 0 à 200 unités par seconde |
+| `frames` | Facultatif. Nombre d’images d’une `Image` animée, 1 à 240. Entier |
+| `rate` | Facultatif. Images par seconde, 0.1 à 60, et 12 par défaut |
 | `texture` | Chaîne vide ou chemin d’une ressource PNG |
 | `model` | Chemin d’une ressource GLB pour `Model`, chaîne vide pour les autres types |
 
@@ -119,6 +122,8 @@ Styles acceptés depuis la 1.6.0, en plus du dessin habituel :
 | `Gauge` | `Ring`, `Thin`, `Thick`, `Segments`, `Dots`, `Ticks`, `Rays`, `Pie`, `Half`, `Needle`, `Spiral`, `Liquid`, `Double`, `Glow` |
 | `Chart` | `Line`, `Area`, `Grid`, `Glow`, `Steps`, `Dots`, `Mirror`, `Meter` |
 | `Dial` | `Numbers`, `Station`, `Glass`, `Minimal` |
+
+Une `Image` animée utilise une planche PNG de cases égales, remplies de gauche à droite puis de haut en bas. Le nombre de colonnes est la racine carrée de `frames`, arrondie au-dessus, et le nombre de lignes est `frames` divisé par les colonnes, arrondi au-dessus. Chaque case garde un pixel transparent sur ses bords.
 
 Les widgets, de `Text` à `Image`, sont dessinés face à l’écran. Ils utilisent seulement `rz` pour la rotation et sont masqués derrière la caméra. Les objets 3D ne les cachent pas.
 

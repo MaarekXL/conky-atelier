@@ -60,7 +60,8 @@ def select(files):
         elif path in {"atelier/wayland.py", "atelier/Layer.qml"}:
             patterns.add("test_wayland.py")
         elif path in {"atelier/Studio.qml", "atelier/Widgets.js"}:
-            patterns.update(("test_dashboard.py", "test_performance.py", "test_styles.py", "test_visual_editor.py"))
+            patterns.update(("test_dashboard.py", "test_moving.py", "test_performance.py", "test_styles.py",
+                             "test_visual_editor.py"))
         elif path == "atelier/scene_player.py":
             patterns.update(("test_desktop_scene.py", "test_wayland.py"))
         elif path == "atelier/performance.py":
@@ -70,9 +71,9 @@ def select(files):
                       "atelier/metric_picker.py", "atelier/nvidia.py", "atelier/blocks.py", "atelier/assistant.py",
                       "atelier/templates.py", "atelier/templates_retro.py", "atelier/templates_styles.py", "atelier/kit.py",
                       "atelier/weather.py", "atelier/weather_dialog.py", "atelier/media.py",
-                      "atelier/gallery.py", "atelier/forms.py", "atelier/community.py"}:
+                      "atelier/gallery.py", "atelier/forms.py", "atelier/community.py", "atelier/pictures.py"}:
             patterns.update(("test_community.py", "test_dashboard.py", "test_desktop_scene.py", "test_gallery.py",
-                             "test_motion.py", "test_performance.py", "test_styles.py",
+                             "test_motion.py", "test_moving.py", "test_performance.py", "test_styles.py",
                              "test_visual_editor.py", "test_weather.py"))
         elif path in {"atelier/ModelView.qml", "atelier/model_import.py", "atelier/model_viewer.py"}:
             patterns.update(("test_models.py", "test_portable.py", "test_visual_editor.py"))

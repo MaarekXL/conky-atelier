@@ -121,6 +121,24 @@ class ProjectTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("Unsupported .atelier version", result.stderr)
 
+    def test_1_6_0_opens_a_styled_dashboard_and_refuses_movement(self):
+        code = unpack("1.6.0", self.work)
+        image = QImage(64, 48, QImage.Format.Format_RGB32)
+        image.fill(0)
+        meta = dict(name="Tableau", author="Atelier", version="1.0.0", category="3D", description="")
+        project = portable.Project.create(meta, store.DEFAULT_CAMERA, "CC0", image)
+        scene = blocks.dashboard("Tiles", "Night", "Sans", ["Clock", "Processor", "Weather"], looks={"Gauge": "Needle"})
+        store.write(self.path, scene, self.assets, project, overwrite=True)
+        result = run(code, "earlier_project.py", "open", self.path)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        known = [{key: value for key, value in obj.items() if key not in store.MOVING} for obj in scene["objects"]]
+        self.assertEqual(json.loads(result.stdout), {**scene, "objects": known})
+        scene["objects"].append(store.item("Text", scroll=20))
+        store.write(self.path, scene, self.assets, project, overwrite=True)
+        result = run(code, "earlier_project.py", "open", self.path)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Unsupported .atelier version", result.stderr)
+
     def test_1_3_2_opens_usual_models_and_refuses_the_new_styles(self):
         import templates
 
@@ -136,12 +154,13 @@ class ProjectTests(unittest.TestCase):
                 path = self.work / f"{name}.atelier"
                 store.write(path, scene, self.assets, portable.Project.create(meta, scene["camera"], templates.LICENSE, image))
                 result = run(code, "earlier_project.py", "open", path)
-                if store.minimum(scene) == "1.6.0":
+                if store.minimum(scene) >= "1.6.0":
                     self.assertEqual(result.returncode, 1)
                     self.assertIn("Unsupported .atelier version", result.stderr)
                     continue
                 self.assertEqual(result.returncode, 0, result.stderr)
-                known = [{key: value for key, value in obj.items() if key not in ("style", "number")} for obj in scene["objects"]]
+                known = [{key: value for key, value in obj.items() if key not in ("style", "number", *store.MOVING)}
+                         for obj in scene["objects"]]
                 self.assertEqual(json.loads(result.stdout), {**scene, "objects": known})
                 opened.append(name)
         self.assertEqual(len(opened), 14)  # the first twelve, Helix and Globe use no new setting

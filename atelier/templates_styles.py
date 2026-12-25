@@ -2,6 +2,7 @@
 
 from math import cos, pi, sin
 
+import blocks
 import forms
 import metrics
 from kit import Kit, graphics, rates, title
@@ -259,7 +260,7 @@ def morning(assets, sampler=None):
     c, d = cells[2]
     if kit.has("media.title"):
         card(cells[2], tr("Music"))
-        kit.reading("media.title", c, d + 5, half - 20, 14, "left")
+        kit.reading("media.title", c, d + 5, half - 20, 14, "left", scroll=blocks.TITLE_SPEED)
         kit.reading("media.artist", c, d - 11, half - 20, 10.5, "left", muted)
         kit.bar("media.progress", c, d - tall / 2 + 11, half - 20, 8, accents[2], style="Marker")
     else:

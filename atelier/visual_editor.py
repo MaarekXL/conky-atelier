@@ -11,6 +11,7 @@ import language
 import library
 import model_import
 import performance
+import pictures
 import portable
 import scene_store as store
 import templates
@@ -410,9 +411,13 @@ class Studio(QMainWindow):
             ("emission", "Emission %"),
             ("power", "Intensity"),
             ("value", "Value"),
+            ("scroll", "Scroll a long text"),
+            ("rate", "Images per second"),
         ):
             control = self.spin(key, *store.RANGES[key], step=0.25 if key == "power" else 1)
             settings.addRow(tr(text), control)
+        self.spins["scroll"].setSpecialValueText(tr("Off"))
+        self.spins["scroll"].setToolTip(tr("Moves a text wider than its frame. 20 is easy to read."))
         form.addLayout(settings)
         self.texture = button("Texture…", lambda: self.texture_file())
         self.clear = button("×", lambda: self.change("texture", ""))
@@ -743,7 +748,7 @@ class Studio(QMainWindow):
         self.swatch(self.bg, tr("Background"), doc.data["background"])
         if doc.current >= 0:
             obj = doc.items[doc.current]
-            for k in (*XYZ, "opacity", "metal", "rough", "reflection", "emission", "power", "value"):
+            for k in (*XYZ, "opacity", "metal", "rough", "reflection", "emission", "power", "value", "scroll", "rate"):
                 block(self.spins[k], "setValue", obj[k])
             self.name.setText(obj["name"])
             self.text.setText(obj["text"])
@@ -775,6 +780,8 @@ class Studio(QMainWindow):
             self.settings.setRowVisible(self.spins["opacity"], obj["kind"] != "Light")
             self.settings.setRowVisible(self.spins["value"], obj["kind"] in ("Counter", "Gauge", "Bar"))
             self.settings.setRowVisible(self.spins["power"], obj["kind"] == "Light")
+            self.settings.setRowVisible(self.spins["scroll"], obj["kind"] == "Text")
+            self.settings.setRowVisible(self.spins["rate"], obj["frames"] > 1)
             for key in ("metal", "rough", "reflection", "emission"):
                 self.settings.setRowVisible(self.spins[key], shape)
             self.animations.load(obj, doc.data)
@@ -879,17 +886,21 @@ class Studio(QMainWindow):
         self.refresh()
 
     def texture_file(self, new=False):
-        name, _ = QFileDialog.getOpenFileName(
-            self, tr("Texture…"), "", "PNG / JPEG (*.png *.jpg *.jpeg *.PNG *.JPG *.JPEG)"
-        )
+        picture = new or self.doc.items[self.doc.current]["kind"] == "Image"
+        kinds, files = ("PNG / GIF / JPEG", pictures.FILES) if picture else ("PNG / JPEG", "*.png *.jpg *.jpeg")
+        name, _ = QFileDialog.getOpenFileName(self, tr("Texture…"), "", f"{kinds} ({files} {files.upper()})")
         if not name:
             return
         try:
-            key = self.doc.assets.add(store.png(Path(name)), ".png")
+            data, frames, rate = pictures.read(Path(name)) if picture else (store.png(Path(name)), 1, store.MOVING["rate"])
+            values = dict(texture=self.doc.assets.add(data, ".png"), frames=frames, rate=rate)
             if new:
-                self.add("Image", texture=key, name=Path(name).stem[:120])
+                self.add("Image", **values, name=Path(name).stem[:120])
             else:
-                self.change("texture", key)
+                before = self.doc.snapshot()
+                self.doc.items[self.doc.current].update(values, original=False)
+                self.doc.commit(before)
+                self.refresh(False)
         except (ValueError, OSError) as exc:
             self.message(exc)
 

@@ -24,14 +24,14 @@ A single-volume ZIP archive without encryption, global comment or ZIP64. Stored 
 
 The first six members are required. A scene uses at most 24 assets. The name of an asset is the SHA-256 of its content, as 64 lowercase hexadecimal characters. The archive contains exactly the assets named in `scene.json`. Any other member is rejected.
 
-JSON files use UTF-8 and unique keys. Every field described here is required, except `font`, `size`, `align`, `style` and `number`, and unknown fields are rejected. Numbers are finite. A boolean is not accepted in place of a number.
+JSON files use UTF-8 and unique keys. Every field described here is required, except `font`, `size`, `align`, `style`, `number`, `scroll`, `frames` and `rate`, and unknown fields are rejected. Numbers are finite. A boolean is not accepted in place of a number.
 
 ## theme.json
 
 | Key | Rule |
 |---|---|
 | `formatVersion` | Integer `2` |
-| `minAtelier` | Minimum application version. Atelier writes `1.2.8` for a still scene and `1.2.9` once there is an animation or link, and `1.3.1` once a source added in that version is used. It writes `1.3.2` if the scene holds `font`, `size`, `align` or a `Card` object, `1.5.2` if it uses `system.updates`, and `1.6.0` if it holds `style`, `number`, a `Dial` object, the weather or the music player. |
+| `minAtelier` | Minimum application version. Atelier writes `1.2.8` for a still scene and `1.2.9` once there is an animation or link, and `1.3.1` once a source added in that version is used. It writes `1.3.2` if the scene holds `font`, `size`, `align` or a `Card` object, `1.5.2` if it uses `system.updates`, and `1.6.0` if it holds `style`, `number`, a `Dial` object, the weather or the music player, and `1.7.0` if it holds `scroll`, `frames` or `rate`. |
 | `id` | Project identifier, 32 lowercase hexadecimal characters |
 | `name` | 1 to 100 characters |
 | `author` | 1 to 100 characters |
@@ -94,6 +94,9 @@ The array order is the layer order. For widgets, the last one is drawn on top. E
 | `align` | Optional. Place of the text in its frame: `left`, `center` or `right` |
 | `style` | Optional, empty by default. Drawing of the object, see below |
 | `number` | Optional, `true` by default. A gauge shows its value |
+| `scroll` | Optional, zero by default. Speed of a `Text` wider than its frame, 0 to 200 units per second |
+| `frames` | Optional. Number of frames of an animated `Image`, 1 to 240. Integer |
+| `rate` | Optional. Frames per second, 0.1 to 60, and 12 by default |
 | `texture` | Empty string or path of a PNG asset |
 | `model` | Path of a GLB asset for `Model`, empty string for other kinds |
 
@@ -120,6 +123,8 @@ Styles accepted since 1.6.0, besides the usual drawing:
 | `Gauge` | `Ring`, `Thin`, `Thick`, `Segments`, `Dots`, `Ticks`, `Rays`, `Pie`, `Half`, `Needle`, `Spiral`, `Liquid`, `Double`, `Glow` |
 | `Chart` | `Line`, `Area`, `Grid`, `Glow`, `Steps`, `Dots`, `Mirror`, `Meter` |
 | `Dial` | `Numbers`, `Station`, `Glass`, `Minimal` |
+
+An animated `Image` uses a PNG sheet of equal cells, filled from left to right then downward. The number of columns is the square root of `frames`, rounded up, and the number of rows is `frames` divided by the columns, rounded up. Each cell keeps a clear pixel on its edges.
 
 Widgets, from `Text` to `Image`, are drawn facing the screen. They only use `rz` for rotation and are hidden behind the camera. 3D objects do not cover them.
 

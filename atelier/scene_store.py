@@ -38,6 +38,8 @@ RANGES = {
     **{k: (0.01, 20) for k in ("sx", "sy", "sz")},
     **{k: (0, 100) for k in ("value", "rough", "metal", "reflection", "emission", "opacity")},
     "power": (0, 20),
+    "scroll": (0, 200),  # scene units per second, for a text wider than its frame
+    "rate": (0.1, 60),  # frames per second of an animated picture
 }
 # Space taken on screen at scale 1, in scene units. Same values in Studio.qml.
 EXTENTS = {"Image": (50, 50), "Gauge": (50, 50), "Dial": (50, 50), "Chart": (86, 24), "Bar": (86, 6), "Card": (86, 48)}
@@ -59,6 +61,7 @@ SIZES = {"Standard": SIZE, "Column": (320, 900), "Banner": (1400, 220), "Square"
 SIDES = (120, 3840)
 PIXELS = SIZE[0] / 241  # pixels of a scene unit
 MAX_ITEMS = 64
+MAX_FRAMES = 240  # of an animated picture, see pictures.py
 MAX_ASSETS = 24
 MAX_SIZE = 128 << 20
 BASE = {k: v for k, v in portable.LIMITS.items() if k != portable.MODEL}
@@ -69,7 +72,8 @@ ASSET = re.compile(r"assets/[a-f0-9]{64}\.(glb|png)")
 EXAMPLES = Path(__file__).with_name("examples")
 # Written only when they differ, so that earlier versions still read the other scenes.
 EXTRAS = {"font": "Sans", "size": list(SIZE)}
-OBJECT_EXTRAS = {"align": "center", "style": "", "number": True}
+MOVING = {"scroll": 0, "frames": 1, "rate": 12}  # since 1.7.0
+OBJECT_EXTRAS = {"align": "center", "style": "", "number": True, **MOVING}
 DEFAULT_CAMERA = {"yaw": 0, "pitch": 0, "zoom": 1, "panX": 0, "panY": 0}
 
 
@@ -258,6 +262,8 @@ def validate(scene):
             check(type(obj[k]) is bool)
         for k, limits in RANGES.items():
             within(obj[k], *limits)
+        check(type(obj["frames"]) is int and 1 <= obj["frames"] <= (MAX_FRAMES if obj["kind"] == "Image" else 1))
+        check(obj["kind"] == "Text" or not obj["scroll"])
         color(obj["color"])
         for key, suffix in (("model", ".glb"), ("texture", ".png")):
             path = obj[key]
@@ -389,6 +395,8 @@ def minimum(scene):
     later = [metrics.LATER[link["source"]] for link in scene["bindings"] if link["source"] in metrics.LATER]
     if any(obj["kind"] == "Dial" or obj["style"] or not obj["number"] for obj in scene["objects"]):
         later.append("1.6.0")
+    if any(obj[key] != value for obj in scene["objects"] for key, value in MOVING.items()):
+        later.append("1.7.0")
     if later:
         return max(later)
     if any(scene[key] != value for key, value in EXTRAS.items()) or any(

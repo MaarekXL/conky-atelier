@@ -203,6 +203,16 @@ Mesures du 25 décembre 2026 avec la version 1.6.0 installée, sur le même ordi
 
 La puce consommait de 5,2 à 6,6 W sans modèle, en trois relevés, et de 5,2 à 6,8 W avec. Là encore, l’écart ne permet pas de classer les modèles.
 
+### Textes et images animés de la 1.7.0
+
+Mesures du 25 décembre 2026 dans les mêmes conditions, avec un seul objet par scène et 7 secondes par relevé.
+
+| Scène | Images/s | CPU (% d’un cœur) | GPU (%) |
+|---|---|---|---|
+| Texte fixe | 0 | 0,3 | 0 |
+| Texte qui défile | 23,8 | 6,2 | 1,3 |
+| GIF de 320 × 240 à 10 images/s | 10,1 | 3,5 | 0,6 |
+
 ## Limites
 
 La consommation dépend de l’ordinateur, de l’écran et des applications ouvertes. La charge GPU dépend des informations publiées par le pilote. Le tableau de la 1.2.10 compare Reactor à une scène différente. Ces relevés portent sur un seul ordinateur.
