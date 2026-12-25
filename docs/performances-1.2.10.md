@@ -181,6 +181,28 @@ Mesures du 24 décembre 2026 avec la version 1.4.0 installée, sur Debian 13, X1
 
 La puce consommait de 5,1 à 5,8 W sans modèle et de 5,2 à 5,9 W avec. L’écart est trop faible pour classer les modèles sur ce critère.
 
+### Modèles ajoutés dans la 1.6.0
+
+Mesures du 25 décembre 2026 avec la version 1.6.0 installée, sur le même ordinateur et avec les mêmes réglages. Chaque modèle a tourné 3 secondes après son démarrage, sans répétition.
+
+| Modèle | Images/s | CPU (% d’un cœur) | GPU (%) | Mémoire (Mio) |
+|---|---|---|---|---|
+| Style XP | 2,1 | 4,2 | 0,2 | 113 |
+| Style Windows 7 | 2,4 | 4,8 | 0,3 | 112 |
+| Style 95 | 1,9 | 4,3 | 0,2 | 110 |
+| Gel | 1,2 | 1,8 | 0,1 | 108 |
+| Console de poche | 1,2 | 5,6 | 0,1 | 106 |
+| Anneaux | 2,5 | 3,1 | 0,2 | 110 |
+| Néon | 1,5 | 2,4 | 0,2 | 113 |
+| Égaliseur | 1,8 | 5,1 | 0,2 | 110 |
+| Liquide | 1,8 | 5,4 | 0,2 | 105 |
+| Cockpit | 2,4 | 3,9 | 0,2 | 111 |
+| Matin | 2,1 | 2,4 | 0,2 | 108 |
+| Hélice | 23,8 | 10,8 | 4,3 | 115 |
+| Globe | 23,9 | 10,2 | 4,9 | 124 |
+
+La puce consommait de 5,2 à 6,6 W sans modèle, en trois relevés, et de 5,2 à 6,8 W avec. Là encore, l’écart ne permet pas de classer les modèles.
+
 ## Limites
 
 La consommation dépend de l’ordinateur, de l’écran et des applications ouvertes. La charge GPU dépend des informations publiées par le pilote. Le tableau de la 1.2.10 compare Reactor à une scène différente. Ces relevés portent sur un seul ordinateur.

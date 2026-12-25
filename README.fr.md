@@ -4,10 +4,10 @@ Gestionnaire de thèmes Qt 6 et tableau de bord système pour Conky sous Debian 
 
 ## Installation
 
-Téléchargez le [paquet Debian](packages/conky-atelier_1.5.0-1_all.deb), puis exécutez cette commande depuis le dossier de téléchargement.
+Téléchargez le [paquet Debian](packages/conky-atelier_1.6.0-1_all.deb), puis exécutez cette commande depuis le dossier de téléchargement.
 
 ```sh
-sudo apt install ./conky-atelier_1.5.0-1_all.deb
+sudo apt install ./conky-atelier_1.6.0-1_all.deb
 ```
 
 Ouvrez **Conky Atelier** depuis le menu des applications. Le gestionnaire démarre aussi à l’ouverture de session et reste accessible depuis son icône dans le panneau. Au premier lancement, il ajoute six thèmes officiels à la bibliothèque. **Réglages → Langue** permet de choisir le français, l’anglais ou la langue du système.
@@ -20,15 +20,15 @@ Choisissez **Studio 3D** pour modifier la planète de démonstration ou **Fichie
 
 Le [guide](docs/guide.fr.md) explique le Studio pas à pas, donne les raccourcis et aide à résoudre les problèmes courants.
 
-### Prévu dans la 1.6, pas encore publié
+### Nouveau dans la 1.6
 
-- 25 modèles dans la galerie, dont les styles XP, Windows 7, 95, Néon, Égaliseur et Cockpit.
-- Plus de 35 dessins de barres, de jauges, de graphiques et d’horloges à aiguilles.
-- La météo de votre ville et la musique en cours. Sans ville choisie, Atelier ne contacte aucun service météo.
+- Choisir parmi 25 modèles dans la **Galerie…**, dont les styles XP, Windows 7, 95, Néon, Égaliseur et Cockpit.
+- Changer le dessin des barres, des jauges, des graphiques et des horloges à aiguilles, avec 39 styles.
+- Afficher la météo de votre ville, la musique en cours et le nombre de mises à jour disponibles. Sans ville choisie, Atelier ne contacte aucun service météo.
 
 ### Nouveau dans les versions 1.4 et 1.5
 
-- Partir d’un des douze modèles 2D et 3D de la **Galerie…**, avec un aperçu en direct. Chacun s’adapte à votre ordinateur.
+- Partir d’un modèle 2D ou 3D de la galerie, avec un aperçu en direct. Chacun s’adapte à votre ordinateur.
 - Ajouter à la galerie des modèles d’autres personnes et [partager les vôtres](docs/modeles-communaute.md) (1.5).
 - Afficher les scènes et Reactor sur les bureaux Wayland qui proposent `layer-shell`, comme Sway et labwc (1.5, expérimental).
 

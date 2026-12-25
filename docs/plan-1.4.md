@@ -1,6 +1,6 @@
 # Conky Atelier 1.4 · Galerie, studio rapide et mesures complètes
 
-**Statut** — Étape 1 publiée dans la 1.3.1. Étape 2 publiée dans la 1.3.2. Étape 3 publiée dans la 1.4.0. Étape 4 commencée dans la 1.5.0, publication à faire. Cocher uniquement les tâches dont le résultat a été vérifié.
+**Statut** — Étape 1 publiée dans la 1.3.1. Étape 2 publiée dans la 1.3.2. Étape 3 publiée dans la 1.4.0. Étape 4 commencée dans la 1.5.0, publication à faire. Étape 5 publiée dans la 1.6.0, un point reste ouvert. Cocher uniquement les tâches dont le résultat a été vérifié.
 
 ## Objectif
 
@@ -114,7 +114,7 @@ Comparaison du 25 décembre 2026 avec la [version 3.0.0 de ConkyForge](https://g
 - [x] Ajouter treize modèles, dont les styles XP, Windows 7 et 95, sans logo ni image de Microsoft.
 - [x] Ajouter la météo et la musique. Rien n’est envoyé avant le choix d’une ville.
 - [x] Auditer le code et garder les règles dans `test_hygiene.py`.
-- [ ] Mesurer la consommation des treize nouveaux modèles sur un vrai bureau.
+- [x] Mesurer la consommation des treize nouveaux modèles sur un vrai bureau. Résultats dans [Performances](performances-1.2.10.md#modèles-ajoutés-dans-la-160).
 - [ ] Décider de l’adresse IP publique et des courriels, qui demandent un service extérieur ou un mot de passe.
 
 ## Versions proposées
@@ -126,8 +126,8 @@ Comparaison du 25 décembre 2026 avec la [version 3.0.0 de ConkyForge](https://g
 | **1.4.0** | Étape 3, douze modèles et galerie. La 1.3.3 prévue avec six modèles n’est pas nécessaire. |
 | **1.5.0** | Étape 4, modèles de la communauté et Wayland `layer-shell` |
 | **1.5.1** | Étape 4, Flatpak d’essai. Paquet Debian sans nouveauté visible, non publié |
-| **1.5.2** | Étape 1, mises à jour disponibles. Non publié |
-| **1.5.3** | Étape 2, parcours mesuré et corrigé. Non publié |
-| **1.6.0** | Étape 5, styles, 25 modèles, météo et musique. Non publié |
+| **1.5.2** | Étape 1, mises à jour disponibles. Publié avec la 1.6.0 |
+| **1.5.3** | Étape 2, parcours mesuré et corrigé. Publié avec la 1.6.0 |
+| **1.6.0** | Étape 5, styles, 25 modèles, météo et musique |
 
 Les images clés et les effets holographiques, prévus pour la 1.3.1 et la 1.3.2 dans le [plan 1.3](plan-1.3.md), passent après la 1.4.0. Ils apportent moins à un nouvel utilisateur.
