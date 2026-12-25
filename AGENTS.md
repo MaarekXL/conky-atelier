@@ -7,6 +7,7 @@ Commencer par `./harness` pour identifier la version, les changements, les véri
 | Composant | Sources | Tests à consulter |
 |---|---|---|
 | Bibliothèque, import, processus, restauration | `atelier/library.py`, `atelier/app.py` | `test_regressions.py`, `test_studio.py` |
+| Accueil au premier lancement | `atelier/welcome.py`, `atelier/app.py`, `atelier/library.py` | `test_welcome.py`, `test_language.py`, `./harness render` |
 | Profils, migrations, rendu Cairo | `atelier/studio.py`, `dashboard.lua`, `materiel.lua`, `conky.conf` | `test_studio.py`, `test_upgrade.py` |
 | Éditeur, placement | `atelier/editor.py`, `atelier/placement.py` | `test_studio.py`, `test_reactor.py` |
 | Textes français et anglais, guides, format documenté | `atelier/language.py`, `docs/guide*.md`, `docs/*tutor*.md`, `docs/*format*.md`, `README*.md` | `test_language.py` |

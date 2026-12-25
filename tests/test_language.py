@@ -289,6 +289,9 @@ class WindowTests(DesktopCase):
         manager = app.Window(state)
         self.addCleanup(manager.tray.hide)
         self.addCleanup(manager.preview.stop)
+        manager.present()
+        yield "welcome", manager.welcome
+        manager.welcome.close()
         manager.show()
         yield "manager", manager
         shown = []

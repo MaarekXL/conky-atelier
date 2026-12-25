@@ -180,7 +180,7 @@ Comparaison du 25 décembre 2026 avec la [version 3.0.0 de ConkyForge](https://g
 - [x] Accorder les couleurs d’une scène au fond d’écran, ou à une image choisie, avec des textes lisibles. Recherche essayée sur les vrais réglages de Cinnamon, GNOME, KDE, Xfce et MATE.
 - [x] Choisir l’écran d’un thème du Studio ou de Reactor, et le suivre quand l’écran est débranché puis rebranché. Essayé sur deux écrans virtuels avec Muffin, Mutter, KWin, Xfwm4, Marco et Sway.
 - [ ] Essayer le choix de l’écran avec deux vrais moniteurs.
-- [ ] Accueillir au premier lancement.
+- [x] Accueillir au premier lancement : six modèles qui s’affichent d’un clic, couleurs du fond d’écran, retour au thème précédent. Essayé dans des sessions neuves de GNOME et de KDE.
 
 ## Versions proposées
 
@@ -201,6 +201,6 @@ Comparaison du 25 décembre 2026 avec la [version 3.0.0 de ConkyForge](https://g
 | **1.11.0** | Étape 10, plans, estompe et 36 modèles. Non publié |
 | **1.12.0** | Étape 11, consolidation : MATE, KDE, règles et panneau du Studio. Non publié |
 | **1.12.1** | Étape 12, polices de Google Fonts, capteurs AMD, Intel et NVIDIA, adresses IP. Non publié |
-| **1.13.0** | Étape 13, accord avec le bureau. En cours |
+| **1.13.0** | Étape 13, accord avec le bureau. Non publié |
 
 Les images clés et les effets holographiques, prévus pour la 1.3.1 et la 1.3.2 dans le [plan 1.3](plan-1.3.md), passent après la 1.4.0. Ils apportent moins à un nouvel utilisateur.

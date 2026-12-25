@@ -36,6 +36,8 @@ def load():
     if state.get("version", 1) < 3:
         language.select(state.get("language", "system"))
         studio.migrate(state, SKINS, fresh)
+        if fresh:
+            state["welcome"] = True  # until the window of the first launch is closed
         save(state)
     return state
 
@@ -298,6 +300,7 @@ def start_part(uid, theme, index):
         env.update(studio.environment(theme))
     elif theme.get("bundled") or theme.get("scene"):
         env["CONKY_ATELIER_LANGUAGE"] = language.current
+    performance.wake_x11()
     try:
         if sandbox.ACTIVE:
             sandbox.start(unit(uid, index), cfg.parent, env, args, notify)

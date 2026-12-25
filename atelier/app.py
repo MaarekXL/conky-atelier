@@ -48,6 +48,8 @@ QListWidget::item:selected { background: #354e43; color: #e6f4d9; }
 QPushButton, QToolButton { background: #30413e; color: #f0f3ea; padding: 7px 11px; border: 1px solid #485b53; border-radius: 5px; }
 QPushButton:hover, QToolButton:hover { background: #40564d; }
 QPushButton:checked { background: #c1e797; color: #1b2b21; }
+QToolButton#card { padding: 8px; }
+QToolButton#card:checked { background: #354e43; border: 2px solid #c1e797; padding: 7px; }
 QPushButton:disabled, QPushButton#primary:disabled, QPushButton#customize:disabled, QToolButton:disabled { color: #899690; background: #293330; }
 QToolButton::menu-indicator { subcontrol-position: right center; }
 QMenu { background: #25322f; color: #edf2e8; padding: 4px; }
@@ -104,6 +106,7 @@ class Window(QMainWindow):
         self.state = state
         state.setdefault("profiles", {})
         self.displayed = set()
+        self.welcome = None
         self.worker = None
         self.autostart = None
         self.power_timer = QTimer(self, interval=15000)
@@ -242,9 +245,19 @@ class Window(QMainWindow):
         return menu
 
     def present(self):
-        self.showNormal()
-        self.raise_()
-        self.activateWindow()
+        shown = self
+        if self.state.get("welcome"):
+            if not self.welcome:
+                from welcome import Welcome  # with the models, that the manager does not need afterwards
+                self.welcome = Welcome(self)
+            shown = self.welcome
+        shown.showNormal()
+        shown.raise_()
+        shown.activateWindow()
+
+    def front(self):
+        """The window that the user sees, for a message. None when the manager only runs."""
+        return next((window for window in (self.welcome, self) if window and window.isVisible()), None)
 
     def closeEvent(self, event):
         # Without a notification area, as on GNOME, the applications menu shows the window again.
@@ -262,8 +275,8 @@ class Window(QMainWindow):
         self.statusBar().showMessage(str(msg), 15000)
         if not self.isVisible() and not self.tray.isSystemTrayAvailable():
             self.present()
-        if self.isVisible():
-            QMessageBox.warning(self, "Conky Atelier", str(msg))
+        if self.front():
+            QMessageBox.warning(self.front(), "Conky Atelier", str(msg))
         else:
             self.tray.showMessage("Conky Atelier", str(msg))
 
@@ -321,6 +334,8 @@ class Window(QMainWindow):
         tray.addAction(tr("Settings…"), self.settings)
         tray.addAction(tr("Quit manager"), self.quit)
         self.details()
+        if self.welcome:
+            self.welcome.tell()
 
     def details(self):
         uid = self.selected()
@@ -485,7 +500,7 @@ class Window(QMainWindow):
             return
         box = QMessageBox(QMessageBox.Icon.Warning, "Conky Atelier",
                           tr("“{name}” takes {n} ms per frame, too long for {fps} FPS on this computer.").format(
-                              name=theme["name"], n=language.decimal(cost, 1), fps=performance.QUALITIES[quality].fps), parent=self)
+                              name=theme["name"], n=language.decimal(cost, 1), fps=performance.QUALITIES[quality].fps), parent=self.front() or self)
         box.setTextFormat(Qt.TextFormat.PlainText)
         roles = QMessageBox.ButtonRole
         reduce = box.addButton(performance.describe(lighter), roles.AcceptRole)
@@ -626,6 +641,7 @@ class Window(QMainWindow):
         if done:
             self.statusBar().showMessage(tr("On the desktop") + " · " + theme["name"], 5000)
             self.check_speed(uid)
+        return done
 
     def activate(self, uid):
         """A direct activation replaces the desktop, including pending selections."""
@@ -911,7 +927,7 @@ def main():
     def switch_language():
         nonlocal window
         previous = window
-        visible = previous.isVisible()
+        visible = previous.isVisible() or bool(previous.welcome and previous.welcome.isVisible())
         uid = previous.selected()
         configure_language()
         window = Window(state)

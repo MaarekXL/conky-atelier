@@ -639,6 +639,15 @@ FRENCH = {
     "Complete themes, ready to use.": "Des thèmes complets, prêts à l’emploi.", "Conky theme": "Thème Conky", "Create": "Créer",
     "Double-click to activate. Right-click for the other actions.": "Double-clic pour activer. Clic droit pour les autres actions.",
     "Draw a dashboard: texts, icons, gauges, images.": "Dessiner un tableau de bord : textes, icônes, jauges, images.",
+    "Welcome": "Bienvenue", "Welcome to Conky Atelier": "Bienvenue dans Conky Atelier", "Done": "Terminé",
+    "Click a model: it appears on your desktop right away. Try as many as you like.": "Cliquez sur un modèle : il s’affiche aussitôt sur votre bureau. Essayez-en autant que vous voulez.",
+    "All models…": "Tous les modèles…", "One moment…": "Un instant…",
+    "Match the colors of my wallpaper": "Accorder les couleurs à mon fond d’écran",
+    "On your desktop: {name}": "Sur votre bureau : {name}", "Put {name} back": "Remettre {name}",
+    "Your theme comes back at each sign-in. Atelier stays in the panel, near the clock.":
+        "Votre thème revient à chaque session. Atelier reste dans le panneau, près de l’horloge.",
+    "Your theme comes back at each sign-in. Atelier stays in the applications menu.":
+        "Votre thème revient à chaque session. Atelier reste dans le menu des applications.",
     "My themes": "Mes thèmes", "Search a theme…": "Chercher un thème…", "Studio scene": "Scène du Studio",
     "Tick measurements, the page is laid out for you.": "Cocher des mesures : la mise en page se fait toute seule.", "Bars": "Barres",
     "Charts": "Graphiques", "Dials": "Cadrans", "Frames": "Cadres", "Icons": "Icônes", "Models": "Modèles", "Skies": "Ciels",

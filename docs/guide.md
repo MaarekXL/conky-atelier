@@ -17,6 +17,8 @@ For a first try, start with the [fan tutorial](fan-tutorial.md).
 
 ## Choose and adjust a theme
 
+At the first launch, the **Welcome** window offers six models (1.13). Click one: it appears on the desktop right away. Try as many as you like, the library keeps only the last one. **Match the colors of my wallpaper** repaints the model, except **Cherry trees** and **Campfire**, which are drawings. A button puts the original theme back. **Done** closes this window for good: it does not come back at later launches.
+
 1. Open Conky Atelier from the applications menu. When you close the window, the manager stays in the system tray. GNOME has no tray: open Atelier again from the menu, and stop it with **Settings → Quit manager** (1.13).
 2. On the left, **Create** offers the four ways to start, and **My themes** holds your library. A green dot marks the theme on display. The search field filters the list (1.9.0).
 3. Select a theme, then **Activate**, or double-click it. A right click gives the other actions. The new theme replaces the one on display. If it fails to start, Atelier tries to restore the previous desktop.

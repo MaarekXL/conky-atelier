@@ -89,8 +89,13 @@ class StudioTests(unittest.TestCase):
         del window.error
         with patch.object(window.tray, "isSystemTrayAvailable", return_value=False), patch.object(app.QMessageBox, "warning") as told:
             window.error("Broken")
-        self.assertTrue(window.isVisible())
-        told.assert_called_once()
+            self.assertTrue(window.welcome.isVisible())  # the first launch
+            self.assertIs(told.call_args[0][0], window.welcome)
+            window.welcome.close()
+            window.error("Broken")
+            self.assertTrue(window.isVisible())
+            self.assertIs(told.call_args[0][0], window)
+        self.assertEqual(told.call_count, 2)
 
     def test_each_way_to_create_opens_its_window(self):
         window = self.window()

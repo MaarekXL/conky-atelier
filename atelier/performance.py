@@ -147,6 +147,22 @@ def shrink(path, limit):
     path.write_bytes(model_import.pack(doc, blob))
 
 
+def wake_x11(patience=3):
+    """Under Wayland, wait until the X11 server of the desktop is ready for a window.
+
+    GNOME starts it at the first request: a theme that wakes it up itself can stay invisible."""
+    if os.getenv("XDG_SESSION_TYPE") != "wayland" or not os.getenv("DISPLAY"):
+        return
+    try:
+        screen = Screen()
+    except OSError:
+        return
+    end = time.monotonic() + patience
+    while not screen.manager() and time.monotonic() < end:
+        time.sleep(0.05)
+    screen.close()
+
+
 class Cookie(ctypes.Structure):
     _fields_ = [("sequence", ctypes.c_uint)]
 

@@ -185,6 +185,27 @@ class PerformanceTests(unittest.TestCase):
                     for name in ("SKIP_TASKBAR", "SKIP_PAGER", "BELOW"):
                         self.assertIn(screen.atom("_NET_WM_STATE_" + name), states)
 
+    def test_a_theme_waits_for_the_x11_server_of_wayland(self):
+        began = time.monotonic()
+        performance.wake_x11()
+        self.assertLess(time.monotonic() - began, 0.1)  # an X11 session is ready
+        with patch.dict(os.environ, XDG_SESSION_TYPE="wayland"):
+            began = time.monotonic()
+            performance.wake_x11(0.3)
+            self.assertGreaterEqual(time.monotonic() - began, 0.3)  # no window manager: it gives up
+            self.addCleanup(subprocess.run, ["xprop", "-root", "-remove", "_NET_SUPPORTING_WM_CHECK"])
+            window = QWidget()
+            window.setWindowTitle("Manager")
+            self.addCleanup(window.deleteLater)
+            late = subprocess.Popen(["sh", "-c", "sleep 0.4; xprop -root -f _NET_SUPPORTING_WM_CHECK 32x "
+                                     f"-set _NET_SUPPORTING_WM_CHECK {int(window.winId())}"])
+            began = time.monotonic()
+            performance.wake_x11(20)
+            self.assertLess(time.monotonic() - began, 15)
+            self.assertEqual(late.wait(), 0)
+            with patch.dict(os.environ, DISPLAY=":987"):
+                performance.wake_x11()  # no server at all
+
     def test_fullscreen_window_is_detected(self):
         screen = performance.Screen()
         self.addCleanup(screen.close)

@@ -17,6 +17,8 @@ Pour un premier essai, suivez plutôt le [tutoriel du ventilateur](tutoriel-vent
 
 ## Choisir et régler un thème
 
+Au premier lancement, la fenêtre **Bienvenue** propose six modèles (1.13). Cliquez sur l’un d’eux : il s’affiche aussitôt sur le bureau. Essayez-en autant que vous voulez, la bibliothèque ne garde que le dernier. **Accorder les couleurs à mon fond d’écran** repeint le modèle, sauf **Cerisiers** et **Feu de camp**, qui sont des dessins. Un bouton remet le thème d’origine. **Terminé** ferme cette fenêtre pour de bon : elle ne revient pas aux lancements suivants.
+
 1. Ouvrez Conky Atelier depuis le menu des applications. Fermer la fenêtre laisse le gestionnaire actif dans le panneau, près de l’horloge. GNOME n’a pas cette zone : rouvrez Atelier depuis le menu, et arrêtez-le avec **Réglages → Quitter le gestionnaire** (1.13).
 2. À gauche, **Créer** propose les quatre façons de commencer, et **Mes thèmes** contient votre bibliothèque. Un point vert signale le thème affiché. Le champ de recherche filtre la liste (1.9.0).
 3. Sélectionnez un thème, puis **Activer**, ou double-cliquez dessus. Un clic droit donne les autres actions. Le nouveau thème remplace celui qui est affiché. En cas d’échec, Atelier tente de rétablir le bureau précédent.

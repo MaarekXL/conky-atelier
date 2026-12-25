@@ -58,12 +58,13 @@ Essai du 25 décembre 2026 avec la 1.13.0, dans des machines virtuelles Debian 1
 
 « Tout passe » : démarrage d’Atelier avec la session, thème placé hors des panneaux et derrière les fenêtres, boutons du son, des dossiers et des applications, menu du bureau entre les boutons, thème visible après un clic sur le bureau et avec « Afficher le bureau », verrouillage, vraie fermeture de session, thème rétabli à la connexion suivante, vrai arrêt de l’ordinateur. Atelier pose d’abord sa question, puis le bureau ouvre sa propre fenêtre.
 
-Ces essais ont corrigé six défauts dans la 1.13.0 :
+Ces essais ont corrigé sept défauts dans la 1.13.0 :
 
 - **KDE, Wayland :** un carré blanc et une icône de trop dans la barre des tâches, à cause de la fenêtre témoin prévue pour X11.
 - **KDE, Wayland :** le thème disparaissait avec « Afficher le bureau ». Sa surface porte maintenant le nom `desktop`, que KWin reconnaît.
 - **KDE :** le fond d’écran fourni par la distribution n’était pas reconnu tant que vous n’en aviez pas choisi un autre.
 - **GNOME :** ce bureau n’a pas de zone de notification. La fenêtre d’Atelier s’ouvrait à chaque connexion, et la fermer arrêtait le gestionnaire, donc le changement de profil sur batterie.
+- **GNOME, Wayland :** un thème Conky classique restait souvent invisible après la connexion. GNOME ne démarre son serveur X11 qu’à la première demande, et la fenêtre arrivait trop tôt. Atelier attend maintenant que ce serveur soit prêt : 16 ouvertures de session réussies sur 16, contre 3 sur 7 avant la correction.
 - **Polices :** les flèches du réseau manquaient sans Cantarell. Le paquet installe maintenant les polices des thèmes officiels.
 - **Partout :** activer une scène qui s’était arrêtée toute seule ne la relançait pas.
 
