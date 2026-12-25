@@ -14,7 +14,7 @@ import wayland
 from PyQt6.QtCore import QEventLoop, QTimer
 from PyQt6.QtWidgets import QApplication
 from reactor import desktop_window, notify_ready, place, rendered
-from visual_editor import Canvas
+from scene_canvas import Canvas
 
 LOAD_SECONDS = 9  # below the start timeout of the service
 

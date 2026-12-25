@@ -8,6 +8,7 @@ import uuid
 import zipfile
 import zlib
 from copy import deepcopy
+from math import cos, radians, sin
 from pathlib import Path
 
 import metrics
@@ -15,6 +16,7 @@ import model_import
 import motion
 import portable
 from language import tr
+from motion import within
 from portable import check
 from PyQt6.QtCore import QBuffer, QIODevice
 from PyQt6.QtGui import QImage
@@ -38,9 +40,19 @@ RANGES = {
     "power": (0, 20),
 }
 # Space taken on screen at scale 1, in scene units. Same values in Studio.qml.
-EXTENTS = {"Image": (50, 50), "Gauge": (50, 50), "Chart": (86, 24), "Bar": (86, 6), "Card": (86, 48)}
+EXTENTS = {"Image": (50, 50), "Gauge": (50, 50), "Dial": (50, 50), "Chart": (86, 24), "Bar": (86, 6), "Card": (86, 48)}
 FONTS = ("Sans", "Thin", "Serif", "Monospace")
 ALIGNS = ("left", "center", "right")
+# Drawings of Widgets.js, after the usual one. Any of them needs Atelier 1.6.0.
+STYLES = {
+    "Bar": ("", "Flat", "Segments", "Meter", "Blocks", "Gloss", "Gel", "Gradient", "Dots", "Stairs", "Slanted", "Outline",
+            "Marker", "Glow"),
+    "Gauge": ("", "Ring", "Thin", "Thick", "Segments", "Dots", "Ticks", "Rays", "Pie", "Half", "Needle", "Spiral", "Liquid",
+              "Double", "Glow"),
+    "Chart": ("", "Line", "Area", "Grid", "Glow", "Steps", "Dots", "Mirror", "Meter"),
+    "Dial": ("", "Numbers", "Station", "Glass", "Minimal"),
+}
+USUAL = {"Bar": "Rounded", "Gauge": "Arc", "Chart": "Columns", "Dial": "Ticks"}  # name of the first style
 # Window on the desktop, in pixels. The first size is fixed, the others follow the height of the screen.
 SIZE = (460, 524)
 SIZES = {"Standard": SIZE, "Column": (320, 900), "Banner": (1400, 220), "Square": (520, 520), "Large": (900, 640)}
@@ -57,6 +69,7 @@ ASSET = re.compile(r"assets/[a-f0-9]{64}\.(glb|png)")
 EXAMPLES = Path(__file__).with_name("examples")
 # Written only when they differ, so that earlier versions still read the other scenes.
 EXTRAS = {"font": "Sans", "size": list(SIZE)}
+OBJECT_EXTRAS = {"align": "center", "style": "", "number": True}
 DEFAULT_CAMERA = {"yaw": 0, "pitch": 0, "zoom": 1, "panX": 0, "panY": 0}
 
 
@@ -97,7 +110,7 @@ def item(kind, **values):
         "texture": "",
         "model": "",
         "original": False,
-        "align": "center",
+        **OBJECT_EXTRAS,
     }
     finish(obj, "Plastic")
     if kind in WIDGETS:
@@ -132,6 +145,9 @@ def extent(kind):
 def box(obj):
     """Left, bottom, right and top of an object seen from the front."""
     wide, high = (side * obj[key] / 2 for side, key in zip(extent(obj["kind"]), ("sx", "sy")))
+    if obj["rz"]:
+        c, s = abs(cos(radians(obj["rz"]))), abs(sin(radians(obj["rz"])))
+        wide, high = wide * c + high * s, wide * s + high * c
     return obj["x"] - wide, obj["y"] - high, obj["x"] + wide, obj["y"] + high
 
 
@@ -207,10 +223,6 @@ def fan(assets):
     return scene
 
 
-def number(value, low, high):
-    check(type(value) in (float, int) and low <= value <= high)
-
-
 def color(value):
     check(isinstance(value, str) and re.fullmatch("#[0-9a-fA-F]{6}", value))
 
@@ -219,9 +231,9 @@ def validate(scene):
     check(isinstance(scene, dict) and scene.keys() == empty().keys())
     portable.validate_camera(scene["camera"])
     color(scene["background"])
-    number(scene["light"], 0, 10)
-    number(scene["azimuth"], -180, 180)
-    number(scene["elevation"], -90, 90)
+    within(scene["light"], 0, 10)
+    within(scene["azimuth"], -180, 180)
+    within(scene["elevation"], -90, 90)
     check(type(scene["shadows"]) is bool)
     check(scene["font"] in FONTS)
     check(isinstance(scene["size"], list) and len(scene["size"]) == 2)
@@ -241,10 +253,11 @@ def validate(scene):
             check(isinstance(obj[k], str) and len(obj[k]) <= 120 and "\0" not in obj[k])
             obj[k].encode()
         check(obj["name"].strip() and obj["finish"] in FINISHES and obj["align"] in ALIGNS)
-        for k in ("visible", "shadow", "original"):
+        check(obj["style"] in STYLES.get(obj["kind"], ("",)))
+        for k in ("visible", "shadow", "original", "number"):
             check(type(obj[k]) is bool)
         for k, limits in RANGES.items():
-            number(obj[k], *limits)
+            within(obj[k], *limits)
         color(obj["color"])
         for key, suffix in (("model", ".glb"), ("texture", ".png")):
             path = obj[key]
@@ -374,6 +387,8 @@ def summary(path):
 def minimum(scene):
     """Oldest Atelier that reads this scene."""
     later = [metrics.LATER[link["source"]] for link in scene["bindings"] if link["source"] in metrics.LATER]
+    if any(obj["kind"] == "Dial" or obj["style"] or not obj["number"] for obj in scene["objects"]):
+        later.append("1.6.0")
     if later:
         return max(later)
     if any(scene[key] != value for key, value in EXTRAS.items()) or any(
@@ -388,7 +403,8 @@ def minimum(scene):
 def pack(scene):
     """scene.json without the settings that keep their usual value."""
     data = {k: v for k, v in scene.items() if k not in MOTION and (k not in EXTRAS or v != EXTRAS[k])}
-    data["objects"] = [{k: v for k, v in obj.items() if k != "align" or v != "center"} for obj in scene["objects"]]
+    data["objects"] = [{k: v for k, v in obj.items() if k not in OBJECT_EXTRAS or v != OBJECT_EXTRAS[k]}
+                       for obj in scene["objects"]]
     return data
 
 
@@ -396,7 +412,8 @@ def unpack(scene):
     check(isinstance(scene, dict) and not scene.keys() & set(MOTION) and isinstance(scene["objects"], list))
     for obj in scene["objects"]:
         check(isinstance(obj, dict))
-        obj.setdefault("align", "center")
+        for key, value in OBJECT_EXTRAS.items():
+            obj.setdefault(key, value)
     return {**empty(), **scene} if empty().keys() - EXTRAS.keys() - set(MOTION) <= scene.keys() else scene
 
 

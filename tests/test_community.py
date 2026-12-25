@@ -19,7 +19,8 @@ from PyQt6.QtGui import QImage
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QMessageBox
 from test_gallery import Modest
-from visual_editor import STYLE, Canvas
+from scene_canvas import Canvas
+from visual_editor import STYLE
 
 TERMS = "CC BY 4.0\nhttps://creativecommons.org/licenses/by/4.0/"
 
@@ -59,7 +60,7 @@ class CommunityCase(unittest.TestCase):
 
 class FileTests(CommunityCase):
     def test_a_licensed_scene_is_added_and_removed(self):
-        path, project, _ = self.model()
+        path, *_ = self.model()
         entry = community.add(path)
         self.assertEqual((entry.name, entry.kind, entry.author, entry.license), ("Aurora", "2D", "Ada", TERMS))
         self.assertEqual(community.entries(), [entry])
@@ -180,7 +181,7 @@ class WindowTests(CommunityCase):
         self.assertTrue(gallery.start.isEnabled())
 
     def test_a_file_damaged_after_it_was_added_cannot_be_activated(self):
-        path, project, _ = self.model(template="Clockwork")
+        path, *_ = self.model(template="Clockwork")
         entry = community.add(path)
         gallery = self.window()
         damaged = self.altered(path, lambda name, data: data[:-1] + b"x" if name.startswith("assets/") else data)
@@ -193,7 +194,7 @@ class WindowTests(CommunityCase):
     def test_the_studio_keeps_the_author_and_the_license(self):
         from visual_editor import Studio
 
-        path, project, scene = self.model()
+        path, project, _ = self.model()
         community.add(path)
         studio = Studio(demo=False)
         studio.show()

@@ -20,12 +20,14 @@ class HarnessTests(unittest.TestCase):
     def test_scoped_renderers_and_new_tests(self):
         self.assertEqual(harness.select(["atelier/Reactor.qml", "README.md"]),
                          ["test_performance.py", "test_reactor.py", "test_wayland.py"])
-        self.assertEqual(harness.select(["atelier/ModelView.qml"]), ["test_models.py", "test_portable.py", "test_visual_editor.py"])
+        self.assertEqual(harness.select(["atelier/ModelView.qml"]),
+                         ["test_models.py", "test_portable.py", "test_visual_editor.py"])
         self.assertEqual(harness.select(["atelier/Studio.qml"]),
-                         ["test_dashboard.py", "test_performance.py", "test_visual_editor.py"])
+                         ["test_dashboard.py", "test_performance.py", "test_styles.py", "test_visual_editor.py"])
         self.assertEqual(harness.select(["atelier/motion.py"]),
-                         ["test_community.py", "test_dashboard.py", "test_desktop_scene.py", "test_gallery.py", "test_language.py", "test_motion.py", "test_performance.py",
-                          "test_visual_editor.py"])
+                         ["test_community.py", "test_dashboard.py", "test_desktop_scene.py", "test_gallery.py",
+                          "test_language.py", "test_motion.py", "test_performance.py", "test_styles.py",
+                          "test_visual_editor.py", "test_weather.py"])
         self.assertEqual(harness.select(["docs/guide.md"]), ["test_language.py"])
         self.assertEqual(harness.select(["dashboard.lua"]), ["test_studio.py"])
         self.assertEqual(harness.select(["tests/test_regressions.py"]), ["test_regressions.py"])

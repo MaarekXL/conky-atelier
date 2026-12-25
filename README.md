@@ -20,6 +20,12 @@ Open **Studio 3D** to edit the sample planet or choose **File → New scene** to
 
 The [guide](docs/guide.md) covers Studio step by step, lists the shortcuts and helps with common problems.
 
+### Planned for 1.6, not published yet
+
+- 25 models in the gallery, including the XP, Windows 7, 95, Neon, Equalizer and Cockpit styles.
+- More than 35 drawings of bars, gauges, charts and clocks with hands.
+- The weather of your city and the music playing. Until you choose a city, Atelier contacts no weather service.
+
 ### New in 1.4 and 1.5
 
 - Start from one of twelve 2D and 3D models in the **Gallery…**, with a live preview. Each one adapts to your computer.

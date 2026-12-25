@@ -286,7 +286,8 @@ def start_part(uid, theme, index):
             env["CONKY_ATELIER_PLACEMENT"] = json.dumps(place)
     elif place:
         args += ["-a", place[0], "-x", str(place[1]), "-y", str(place[2])]
-    env.update((key, os.environ[key]) for key in ("DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE") if key in os.environ)
+    session = ("DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE")
+    env.update((key, os.environ[key]) for key in session if key in os.environ)
     if theme.get("design"):
         env.update(studio.environment(theme))
     elif theme.get("bundled") or theme.get("scene"):
@@ -332,7 +333,8 @@ def ensure_theme(uid, theme):
                         "journalctl", "--user", "-b", "-u", name, "-n", "8", "-o", "cat", "--no-pager", check=False)
                     raise RuntimeError(tr("Conky exited during startup.") + "\n" + log)
                 errors = [line for line in invocation_log(name).splitlines()
-                          if re.match(r"conky: (?:Syntax error .*while reading config file|llua_load:|llua_do_call: .*execution failed)", line)]
+                          if re.match(r"conky: (?:Syntax error .*while reading config file|llua_load:|"
+                                      r"llua_do_call: .*execution failed)", line)]
                 if errors:
                     raise RuntimeError(tr("Conky could not load the theme.") + "\n" + "\n".join(dict.fromkeys(errors)))
     except Exception:

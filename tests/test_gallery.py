@@ -22,7 +22,8 @@ from PyQt6.QtGui import QImage
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication
 from scene_actions import Document
-from visual_editor import Canvas, Studio
+from scene_canvas import Canvas
+from visual_editor import Studio
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import gallery_pictures
@@ -40,6 +41,9 @@ class Modest:
             return []
         return [str(n) for n in range(self.cores)] if name == "cpu.load" else (
             [f"board/fan{n}" for n in range(self.fans)] if name == "sensor.fan" else ["one"])
+
+    def available(self, source):
+        return self.sample([source])[source] is not None
 
     def prime(self, names):
         pass
@@ -64,6 +68,8 @@ COMPUTERS = {
     "bare": Modest("battery", "gpu", "net", "wifi", "cpu.temp", "cpu.freq", "memory.swap", "memory.pressure", "disk", "sensor"),
     "one processor": Modest(cores=1),
     "64 processors": Modest(cores=64, fans=5),
+    "programs hidden": Modest("process"),
+    "no city or player": Modest("weather", "media"),
 }
 SCREENS = (1366, 768), (1920, 1080), (3840, 2160)
 
@@ -84,15 +90,15 @@ class TemplateTests(unittest.TestCase):
                 with self.subTest(model=name, computer=label):
                     yield name, computer, templates.build(name, self.assets, computer)
 
-    def test_twelve_models_of_each_kind(self):
+    def test_models_of_each_kind(self):
         kinds = [entry.kind for entry in templates.TEMPLATES.values()]
-        self.assertEqual((kinds.count("2D"), kinds.count("3D")), (6, 6))
+        self.assertEqual((kinds.count("2D"), kinds.count("3D")), (17, 8))
 
     def test_models_are_valid_everywhere(self):
         for name, _, scene in self.every():
             self.assets.verify(scene)
             self.assertEqual(blocks.is_flat(scene), templates.TEMPLATES[name].kind == "2D")
-            self.assertIn(store.minimum(scene), ("1.3.1", "1.3.2"))
+            self.assertIn(store.minimum(scene), ("1.3.1", "1.3.2", "1.6.0"))
             self.assertGreaterEqual(len(scene["objects"]), 5)
 
     def test_models_only_show_what_the_computer_measures(self):
@@ -124,6 +130,15 @@ class TemplateTests(unittest.TestCase):
                     # Two texts may share a line when they start from opposite edges.
                     if across > 0.5 and first["align"] == second["align"]:
                         self.assertLess(along, 2.6, (first["name"], second["name"]))
+
+    def test_programs_leave_room_to_the_system_where_they_cannot_be_read(self):
+        for name in templates.TEMPLATES:
+            with self.subTest(name):
+                sources = [{b["source"] for b in templates.build(name, self.assets, COMPUTERS[computer])["bindings"]}
+                           for computer in ("complete", "programs hidden")]
+                shown, hidden = ({s for s in found if s.startswith("process")} for found in sources)
+                self.assertFalse(hidden)
+                self.assertEqual(bool(shown), any(s.startswith("system") for s in sources[1] - sources[0]))
 
     def test_city_has_a_building_for_each_processor(self):
         for cores, expected in ((1, 1), (4, 4), (12, 12), (64, 16)):
@@ -326,16 +341,16 @@ class GalleryTests(unittest.TestCase):
                 return {item.data(Qt.ItemDataRole.UserRole) for item in rows if not item.isHidden()}
 
             window.search.setText("network")
-            self.assertEqual((shown(), window.name), ({"Streams"}, "Streams"))
+            self.assertEqual((shown(), window.name), ({"Streams", "Globe"}, "Streams"))
             window.search.setText("3d PROCESSOR")
-            self.assertEqual(shown(), {"Fusion", "Planets", "City", "Turbine"})
+            self.assertEqual(shown(), {"Fusion", "Planets", "City", "Turbine", "Helix"})
             window.search.setText("nothing like this")
             self.assertEqual(shown(), set())
             self.assertFalse(window.empty.isHidden())
             self.assertFalse(window.start.isEnabled() or window.edit.isEnabled())
             window.search.clear()
             window.kinds.buttons()[1].click()
-            self.assertEqual(len(shown()), 6)
+            self.assertEqual(len(shown()), 17)
             self.assertTrue(window.start.isEnabled())
             window.cancel.click()
 
@@ -346,8 +361,8 @@ class GalleryTests(unittest.TestCase):
         folders = []
 
         def act(window):
-            window.list.setCurrentRow(1)
-            window.list.setCurrentRow(11)
+            window.list.setCurrentItem(window.find("Terminal"))
+            window.list.setCurrentItem(window.find("Clockwork"))
             folders.extend(temp.name for temp, *_ in window.built.values())
             window.edit.click()
 
@@ -366,7 +381,7 @@ class GalleryTests(unittest.TestCase):
 
     def test_a_model_is_activated_from_the_gallery(self):
         def act(window):
-            window.list.setCurrentRow(5)
+            window.list.setCurrentItem(window.find("Glass"))
             window.start.click()
 
         with patch("visual_editor.QProcess.startDetached", return_value=(True, 1)) as start:
@@ -377,13 +392,34 @@ class GalleryTests(unittest.TestCase):
         self.assertEqual(scene, self.editor.doc.data)
         self.assertEqual((project.meta["name"], project.meta["category"]), ("Glass", "2D"))
 
+    def test_the_library_picture_is_complete(self):
+        """A model with 3D files waits for them. The gauges are in the first picture."""
+        for name in ("Glass", "Clockwork"):
+            with self.subTest(name):
+                def act(window, name=name):
+                    window.list.setCurrentItem(window.find(name))
+                    window.start.click()
+
+                self.editor.saved = self.editor.doc.data
+                pictures, take = [], self.editor.canvas.picture
+                with patch("visual_editor.QProcess.startDetached", return_value=(True, 1)) as start, \
+                        patch.object(self.editor.canvas, "picture", lambda: pictures.append(take()) or pictures[-1]):
+                    self.browse(act)
+                self.assertEqual(start.call_count, 1)
+                self.addCleanup(Path(start.call_args[0][1][2]).unlink, True)
+                QTest.qWait(400)
+                first, later = pictures[0], take()
+                points = [(x, y) for x in range(0, first.width(), 3) for y in range(0, first.height(), 3)]
+                changed = sum(first.pixel(*p) != later.pixel(*p) for p in points)
+                self.assertLess(changed / len(points), 0.02 if name == "Glass" else 0.25)
+
     def test_the_cost_is_measured_once_for_each_model(self):
         def act(window):
             window.weigh()
             self.assertRegex(window.cost.text(), r"when a reading changes · [\d.]+ ms per frame")
             with patch("performance.frame_cost", side_effect=AssertionError):
                 window.weigh()
-            window.list.setCurrentRow(6)
+            window.list.setCurrentItem(window.find("Fusion"))
             self.assertEqual(window.cost.text(), "Drawn 24 times a second")
             window.reject()
 

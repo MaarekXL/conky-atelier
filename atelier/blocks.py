@@ -27,10 +27,13 @@ PALETTES = {
     "Violet": Palette("#17122b", "#282046", "#f1edff", "#ada3d3", ("#b794ff", "#6ee7f9", "#ff8fd0", "#ffd27a")),
     "Terminal": Palette("#030a05", "#0c1d11", "#b9ffc4", "#6fbf7f", ("#3dff6e", "#c8ff4d", "#43ffc9", "#ffcf4a")),
     "Paper": Palette("#f1f3f4", "#ffffff", "#1c2a30", "#55666e", ("#00796b", "#b25000", "#1f63c4", "#c03540")),
+    "Luna": Palette("#ece9d8", "#fbfaf4", "#10203c", "#525c6c", ("#1d7526", "#245edb", "#a0440d", "#b22a2a")),
+    "Aero": Palette("#0d2b45", "#1b4564", "#f2faff", "#a9cbe2", ("#6fdc6a", "#5cc0f8", "#ffcf4d", "#ff9c8f")),
+    "Synthwave": Palette("#150a2e", "#2a1452", "#ffe9ff", "#c29be0", ("#ff5cb1", "#2de2f5", "#ffd84a", "#ab80ff")),
+    "Crystal display": Palette("#a3b48e", "#b3c39e", "#182012", "#36432b", ("#26331c", "#34431a", "#1d3d37", "#4c2419")),
 }
 DEFAULT = "Night"
 LETTERS = ("Text", "Clock", "Date", "Counter")
-GRAPHS = ("Bar", "Gauge", "Chart")
 # Sources of each block. The first one tells whether this computer can feed it.
 BLOCKS = {
     "Clock": (),
@@ -40,10 +43,13 @@ BLOCKS = {
     "Network": ("net.down", "net.up"),
     "Battery": ("battery.charge", "battery.time"),
     "Programs": ("process.cpu:1", "process.cpu:2", "process.cpu:3"),
+    "Weather": ("weather.temp", "weather.sky", "weather.icon", "weather.city"),
+    "Music": ("media.title", "media.artist", "media.progress"),
 }
 LAYOUTS = ("Tiles", "Column", "Banner", "Minimal")
+MAIN = {"Tiles": "Gauge", "Column": "Bar", "Banner": "Gauge"}  # widget that shows most measurements of a layout
 # A counter shows the whole reading, a dial only its usual range.
-WHOLE = {"KiB/s": (0, 1_000_000), "MiB/s": (0, 100_000), "°C": (-50, 200), "rpm": (0, 100_000), "W": (0, 2000)}
+WHOLE = {"KiB/s": (0, 1_000_000), "MiB/s": (0, 100_000), "°C": (-50, 200), "rpm": (0, 100_000), "km/h": (0, 500), "W": (0, 2000)}
 OPEN = {"uptime": (0, 100_000), "process.count": (0, 100_000), "cpu.average": (0, 1000), "system.failed": (0, 1000),
         "system.updates": (0, 10_000)}
 GAP, MARGIN = 6, 8
@@ -74,7 +80,7 @@ def paint(scene, name):
             return known[color]
         if obj["kind"] == "Card":
             return new.surface
-        return new.ink if obj["kind"] in LETTERS else accent(color)
+        return new.ink if obj["kind"] in (*LETTERS, "Dial") else accent(color)
 
     for obj in scene["objects"]:
         if not obj["original"] and not obj["texture"]:
@@ -88,14 +94,17 @@ def paint(scene, name):
 class Maker:
     """Collect the objects and links of one group, around its center."""
 
-    def __init__(self, palette, sampler=None, missing=()):
-        self.palette, self.sampler, self.missing = palette, sampler, missing
+    def __init__(self, palette, sampler=None, missing=(), looks=None):
+        """looks gives the style of the bars, gauges and charts that do not set their own."""
+        self.palette, self.sampler, self.missing, self.looks = palette, sampler, missing, looks or {}
         self.objects, self.bindings = [], []
         self.group = uuid.uuid4().hex
 
     def add(self, kind, x, y, width, height, color, **values):
         """width and height are the space on screen, in scene units."""
         base = store.extent(kind)
+        if self.looks.get(kind):
+            values.setdefault("style", self.looks[kind])
         obj = store.item(kind, x=round(x, 2), y=round(y, 2), z=0, sx=round(width / base[0], 3),
                          sy=round(height / base[1], 3), color=color, group=self.group, **values)
         self.objects.append(obj)
@@ -167,6 +176,15 @@ def tile(name, make, clock=WIDE):
     elif name == "Programs":
         for i, source in enumerate(sources):
             make.reading(source, 0, 16 - 21 * i, 104, 10.5)
+    elif name == "Weather":
+        make.reading("weather.icon", -28, 8, 40, 32, color=accents[1])
+        make.reading("weather.temp", 22, 9, 62, 19)
+        make.reading("weather.sky", 0, -18, 100, 11)
+        make.reading("weather.city", 0, -35, 100, 9.5, color=make.palette.muted)
+    elif name == "Music":
+        make.reading("media.title", 0, 12, 100, 13)
+        make.reading("media.artist", 0, -7, 100, 10.5, color=make.palette.muted)
+        make.link(make.add("Bar", 0, -31, 96, 5, accents[2]), "media.progress")
     else:
         color = accents[("Processor", "Memory", "Disk", "Battery").index(name)]
         make.link(make.add("Gauge", 0, 2, 56, 56, color, text="%"), sources[0])
@@ -183,7 +201,7 @@ def line(name, make):
     """A low card for a column: title, value and bar."""
     accents, ink = make.palette.accents, make.palette.ink
     title, sources = tr(name), BLOCKS[name]
-    size = {"Clock": (156, 46), "Network": (156, 56), "Programs": (156, 62)}.get(name, ROW)
+    size = {"Clock": (156, 46), "Network": (156, 56), "Programs": (156, 62), "Weather": (156, 46), "Music": (156, 56)}.get(name, ROW)
     top, wide = size[1] / 2 - 11, ROW[0] - 16
     make.card(title, size)
     if name == "Clock":
@@ -198,6 +216,14 @@ def line(name, make):
     elif name == "Programs":
         for i, source in enumerate(sources):
             make.reading(source, 0, top - 13.5 * (i + 1), wide, 9.5, "left")
+    elif name == "Weather":
+        make.reading("weather.temp", wide / 4, top, wide / 2, 11, "right")
+        make.reading("weather.icon", -wide / 2 + 9, -8, 18, 17, color=accents[1])
+        make.reading("weather.sky", 11, -8, wide - 22, 10, "left")
+    elif name == "Music":
+        make.reading("media.title", 0, top - 13, wide, 10.5, "left")
+        make.reading("media.artist", wide / 4, top, wide / 2, 9.5, "right", make.palette.muted)
+        make.link(make.add("Bar", 0, -19, wide, 5, accents[2]), "media.progress")
     else:
         color = accents[("Processor", "Memory", "Disk", "Battery").index(name)]
         make.reading(sources[0], wide / 4, top, wide / 2, 9.5, "right")
@@ -212,20 +238,21 @@ def plain(name, make):
         make.add("Clock", 0, 10, 220, 56, make.palette.ink)
         make.add("Date", 0, -30, 200, 13, make.palette.muted)
         return 230, 92
-    if name == "Programs":
+    wordy = name in ("Programs", "Music")
+    if wordy:
         make.reading(sources[0], 0, 7, 104, 13)
     else:
         make.reading(sources[0], 0, 8, 72, 18, color=make.palette.accents[0])
-    make.label(title, 0, -9, 72 if name != "Programs" else 104, 9)
-    return (110 if name == "Programs" else 76), 36
+    make.label(title, 0, -9, 104 if wordy else 72, 9)
+    return (110 if wordy else 76), 36
 
 
 STYLES = {"Tiles": tile, "Banner": strip, "Column": line, "Minimal": plain}
 
 
-def block(name, style="Tiles", palette=DEFAULT, sampler=None, missing=()):
+def block(name, style="Tiles", palette=DEFAULT, sampler=None, missing=(), looks=None):
     """Objects, links and size of one linked block."""
-    make = Maker(PALETTES[palette], sampler, missing)
+    make = Maker(PALETTES[palette], sampler, missing, looks)
     size = STYLES[style](name, make)
     return *make.parts, size
 
@@ -277,14 +304,14 @@ def sized(*sides):
     return [max(low, min(high, round((side + 2 * MARGIN) * store.PIXELS))) for side in sides]
 
 
-def dashboard(layout, palette, font, names, sampler=None, missing=()):
+def dashboard(layout, palette, font, names, sampler=None, missing=(), looks=None):
     """A complete flat scene, with a window that fits its content."""
     scene = store.empty()
     scene.update(background=PALETTES[palette].background, font=font)
     names = [name for name in BLOCKS if name in names]
     lines = []
     for row in arrange(layout, names):
-        cells = [block(name, layout, palette, sampler, missing) for name in row]
+        cells = [block(name, layout, palette, sampler, missing, looks) for name in row]
         lines.append((cells, sum(c[2][0] for c in cells) + GAP * (len(cells) - 1), max(c[2][1] for c in cells)))
     width = max((wide for _, wide, _ in lines), default=100)
     height = sum(high for *_, high in lines) + GAP * max(0, len(lines) - 1)

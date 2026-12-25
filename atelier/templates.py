@@ -1,4 +1,4 @@
-"""The twelve models of the gallery. Each one adapts to what this computer can measure."""
+"""The models of the gallery. Each one adapts to what this computer can measure."""
 
 from math import cos, radians, sin, tau
 from typing import NamedTuple
@@ -6,129 +6,12 @@ from typing import NamedTuple
 import blocks
 import forms
 import metrics
-import motion
-import scene_store as store
+import templates_retro as retro
+import templates_styles as styles
+from kit import Kit, graphics, rates, title
 from language import tr
 
 LICENSE = "Template supplied with Conky Atelier. You may use, modify and share it freely."
-
-
-class Kit(blocks.Maker):
-    """Objects, links and animations of a scene under construction. Coordinates start at its center."""
-
-    def __init__(self, assets, sampler, palette, size, font="Sans"):
-        super().__init__(blocks.PALETTES[palette], sampler)
-        self.assets = assets
-        self.known = {}
-        self.scene = store.empty()
-        self.scene.update(background=self.palette.background, font=font, size=list(size))
-        self.wide, self.high = store.view(self.scene)
-        self.group = ""
-        self.front = []
-
-    def add(self, kind, x, y, width, height, color, **values):
-        self.front.append(super().add(kind, x, y, width, height, color, **values))
-        return self.front[-1]
-
-    def has(self, source):
-        """Whether this computer gives the measurement. A rate needs two readings, so its device is enough."""
-        if source not in self.known:
-            name, item = metrics.split(source)
-            if self.sampler is None:
-                self.known[source] = True
-            elif name in metrics.COUNTERS and name in metrics.ITEMS and name != "process.cpu":
-                self.known[source] = bool(self.sampler.items(name))
-            else:
-                self.sampler.prime({source} & metrics.COUNTERS)
-                self.known[source] = name in metrics.COUNTERS or self.sampler.sample([source])[source] is not None
-        return self.known[source]
-
-    def first(self, *sources):
-        return next((source for source in sources if self.has(source)), None)
-
-    def solid(self, kind, finish="Plastic", color=None, **values):
-        """A 3D object. s is a common scale."""
-        size = values.pop("s", None)
-        obj = store.item(kind, **({} if size is None else dict(sx=size, sy=size, sz=size)))
-        store.finish(obj, finish)
-        obj.update(values, **({"color": color} if color else {}))
-        self.objects.append(obj)
-        return obj
-
-    def form(self, points, finish, color=None, **values):
-        name, unit = forms.model(self.assets, points)
-        return self.solid("Model", finish, color, model=name, s=round(unit, 5), **values)
-
-    def shine(self, kind, color, level=95, **values):
-        """A shape that gives its own color: the lights of the scene hardly change it."""
-        looks = dict(metal=100, rough=100, reflection=0, emission=level, shadow=False, **values)
-        return (self.solid if isinstance(kind, str) else self.form)(kind, "Neon", color, **looks)
-
-    def picture(self, texture, x, y, width, height, **values):
-        return self.add("Image", x, y, width, height, "#ffffff", texture=texture, **values)
-
-    def move(self, obj, kind, **values):
-        self.scene["animations"].append({**motion.animation(kind, obj["id"]), **values})
-
-    def drive(self, obj, source, prop, low, high, limits=None, smooth=0.6, fallback=None, color=None):
-        """Link a movement or a color. fallback keeps a missing sensor from looking broken."""
-        entry = blocks.link(self.sampler, source, obj["id"], prop)
-        entry.update(out_low=low, out_high=high, smooth=smooth, fallback=fallback)
-        if limits:
-            entry["in_low"], entry["in_high"] = limits
-        if color:
-            entry["color"] = color
-        self.bindings.append(entry)
-
-    def line(self, x, y, width, height=0.6, color=None):
-        return self.add("Card", x, y, width, height, color or self.palette.surface, name=tr("Line"))
-
-    def gauge(self, source, x, y, side, color):
-        self.link(self.add("Gauge", x, y, side, side, color, text=blocks.unit_text(source),
-                           name=metrics.label(source)[:120]), source)
-
-    def bar(self, source, x, y, width, height, color):
-        self.link(self.add("Bar", x, y, width, height, color, name=metrics.label(source)[:120]), source)
-
-    def graph(self, source, x, y, width, height, color, top=None):
-        self.link(self.add("Chart", x, y, width, height, color, name=metrics.label(source)[:120]), source)
-        if top:
-            self.bindings[-1].update(in_high=top, out_high=top)
-
-    def done(self, **camera):
-        self.scene["objects"] = self.objects
-        self.scene["bindings"] = self.bindings
-        self.scene["camera"].update(camera)
-        self.face(self.scene["camera"])
-        return self.scene
-
-    def face(self, camera):
-        """Place the objects of the front layer in the plane that faces a turned camera."""
-        yaw, pitch, zoom = radians(camera["yaw"]), radians(camera["pitch"]), camera["zoom"]
-        for obj in self.front:
-            x, y = camera["panX"] + obj["x"] / zoom, camera["panY"] + obj["y"] / zoom
-            up, back = y * cos(pitch), y * sin(pitch)
-            obj.update(x=round(x * cos(yaw) + back * sin(yaw), 2), y=round(up, 2), z=round(back * cos(yaw) - x * sin(yaw), 2),
-                       sx=round(obj["sx"] / zoom, 3), sy=round(obj["sy"] / zoom, 3))
-
-
-def title(source):
-    """A short name, as on the cards of the assistant."""
-    name = metrics.split(source)[0]
-    return tr({"cpu.load": "Processor", "memory.used": "Memory", "disk.used": "Disk", "battery.charge": "Battery",
-               "cpu.temp": "Temperature", "memory.swap": "Swap", "gpu.load": "Graphics", "gpu.active": "Graphics",
-               "wifi.signal": "Wi-Fi", "net.down": "Download", "net.up": "Upload", "disk.read": "Disk read",
-               "disk.write": "Disk write"}[name])
-
-
-def graphics(kit):
-    return kit.first("gpu.load", "gpu.active")
-
-
-def rates(kit):
-    """Speeds shown by the graphs, with a range for an ordinary use."""
-    return [(source, top) for source, top in (("net.down", 1024), ("net.up", 512), ("disk.read", 100), ("disk.write", 50))
-            if kit.has(source)]
 
 
 # --- 2D -----------------------------------------------------------------------------------------------------------
@@ -145,7 +28,8 @@ def minimal(assets, sampler=None):
         y = 38 - 38 * i
         kit.reading(source, kit.wide / 2 - 72, y + 5, 108, 23, "right")
         kit.label(title(source), kit.wide / 2 - 72, y - 11, 108, 9.5, "right")
-    kit.reading("process.cpu:1", left + 98, -48, 196, 11, "left", accents[0])
+    for source in kit.programs(1):
+        kit.reading(source, left + 98, -48, 196, 11, "left", accents[0])
     return kit.done()
 
 
@@ -217,10 +101,10 @@ def terminal(assets, sampler=None):
         else:
             text("—", x, line / 2, muted)
     y -= 25
-    prompt("top --rows 4")
-    for rank in range(1, 5):
+    prompt("top --rows 4" if kit.has("process.cpu:1") else "uname -a")
+    for source in kit.programs(4):
         y -= 16
-        kit.reading(f"process.cpu:{rank}", left + line / 2, y, line, 11, "left")
+        kit.reading(source, left + line / 2, y, line, 11, "left")
     return blocks.fitted(kit.done(), wide=True)
 
 
@@ -272,10 +156,10 @@ def sidebar(assets, sampler=None):
         y -= 18
         kit.graph("net.down", 0, y, line, 20, accents[0], 1024)
         y -= 14
-    section(tr("Programs"), accents[1])
-    for rank in range(1, 5):
+    section(tr("Programs" if kit.has("process.cpu:1") else "System"), accents[1])
+    for source in kit.programs(4):
         y -= 13
-        kit.reading(f"process.cpu:{rank}", 0, y, line, 9.5, "left")
+        kit.reading(source, 0, y, line, 9.5, "left")
     return blocks.fitted(kit.done(), wide=True)
 
 
@@ -314,8 +198,8 @@ def glass(assets, sampler=None):
     pane(0, 62, kit.wide - 28, 118, tr("Clock"))
     kit.add("Clock", -92, 70, 210, 66, ink)
     kit.add("Date", -92, 22, 200, 13, ink, opacity=75)
-    for i in range(3):
-        kit.reading(f"process.cpu:{i + 1}", 124, 88 - 24 * i, 170, 12.5, "left")
+    for i, source in enumerate(kit.programs(3)):
+        kit.reading(source, 124, 88 - 24 * i, 170, 12.5, "left")
     shown = [s for s in ("cpu.load", "memory.used", "disk.used", "battery.charge", graphics(kit), "cpu.temp", "memory.swap")
              if s and kit.has(s)][:4]
     gap = 10
@@ -429,7 +313,8 @@ def city(assets, sampler=None):
     if kit.has("cpu.temp"):
         kit.reading("cpu.temp", kit.wide / 4, top - 20, kit.wide / 2 - 32, 11, "right", muted)
     kit.add("Clock", -kit.wide / 4, -top, kit.wide / 2 - 32, 17, ink, align="left")
-    kit.reading("process.cpu:1", kit.wide / 4, -top, kit.wide / 2 - 32, 11, "right", muted)
+    for source in kit.programs(1):
+        kit.reading(source, kit.wide / 4, -top, kit.wide / 2 - 32, 11, "right", muted)
     return kit.done(yaw=38, pitch=-32, zoom=1.02, panY=-8)
 
 
@@ -465,7 +350,7 @@ def turbine(assets, sampler=None):
 
 def crystal(assets, sampler=None):
     kit = Kit(assets, sampler, "Ocean", (560, 640))
-    ink, muted, accents = kit.palette.ink, kit.palette.muted, kit.palette.accents
+    ink, muted = kit.palette.ink, kit.palette.muted
     gem = kit.form(forms.crystal(), "Neon", "#46c8ff", name=tr("Crystal"), y=30, opacity=88, metal=45, rough=22, reflection=90,
                    emission=18)
     gem.update({key: round(gem[key] * 1.12, 5) for key in ("sx", "sy", "sz")})
@@ -541,12 +426,25 @@ TEMPLATES = {
     "Sidebar": Template("2D", "The whole computer in a column along the edge of the screen.", sidebar),
     "Streams": Template("2D", "Large live graphs of the network and the disks.", streams),
     "Glass": Template("2D", "Translucent cards on a colored light.", glass),
+    "XP style": Template("2D", "The blue and green windows of 2001, with their block progress bars.", retro.xp),
+    "Windows 7 style": Template("2D", "Glass panes, glossy bars and desktop gadgets, as in 2009.", retro.seven),
+    "95 style": Template("2D", "Gray windows with raised edges, as in 1995.", retro.ninety_five),
+    "Gel": Template("2D", "Pinstripes and gel bars from the early 2000s.", retro.gel),
+    "Pocket": Template("2D", "The liquid crystal screen of a pocket game.", retro.pocket),
+    "Rings": Template("2D", "Five rings around the time.", styles.rings),
+    "Neon": Template("2D", "Glowing circles above a sunset of the eighties.", styles.neon),
+    "Equalizer": Template("2D", "One light column for each processor, as on a hi-fi system.", styles.equalizer),
+    "Liquid": Template("2D", "Round tanks that fill with the readings.", styles.liquid),
+    "Cockpit": Template("2D", "Dials, graduations and warning lights.", styles.cockpit),
+    "Morning": Template("2D", "A station clock, the weather of your city and the music playing.", styles.morning),
     "Fusion": Template("3D", "A glowing core. Its rings spin faster with the processor.", fusion),
     "Planets": Template("3D", "The processor is the sun. Each planet grows with its reading.", planets),
     "City": Template("3D", "One building for each processor. It rises with the load.", city),
     "Turbine": Template("3D", "The real fans of the computer, or the processor when none is declared.", turbine),
     "Crystal": Template("3D", "A crystal that lights up with the memory and reddens when it runs short.", crystal),
     "Clockwork": Template("3D", "Meshed gears and hands that give the time.", clockwork),
+    "Helix": Template("3D", "A double helix that turns faster with the processor.", styles.helix),
+    "Globe": Template("3D", "A globe of light. Two satellites follow the network.", styles.globe),
 }
 
 
