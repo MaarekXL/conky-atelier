@@ -242,6 +242,10 @@ class Sampler:
         self.rates[key] = now, value, speed
         return speed
 
+    def counts(self, source):
+        """Whether a rate can be measured here. It needs two readings, so its device is enough."""
+        return bool(self.pids() if split(source)[0] == "process.cpu" else self.items(source))
+
     def items(self, source):
         """Elements of this computer for a measurement."""
         kind = ITEMS.get(split(source)[0])

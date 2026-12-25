@@ -27,6 +27,8 @@ from motion_panel import Animations, Bindings
 from project_dialog import ProjectDialog
 from PyQt6.QtCore import (
     QDate,
+    QElapsedTimer,
+    QEventLoop,
     QLibraryInfo,
     QObject,
     QProcess,
@@ -866,7 +868,41 @@ class Studio(QMainWindow):
         self.refresh()
         self.canvas.play("playing")
         if activate:
+            wait = QElapsedTimer()
+            wait.start()
+            while not self.canvas.panel.modelsReady() and wait.elapsed() < 5000:
+                QApplication.processEvents(QEventLoop.ProcessEventsFlag.ExcludeUserInputEvents, 20)
+            for _ in range(2):  # the gauges are painted after a first image
+                self.canvas.grabFramebuffer()
+                QApplication.processEvents(QEventLoop.ProcessEventsFlag.ExcludeUserInputEvents)
             self.activate()
+
+    def guide(self, choose):
+        """Open the gallery or the assistant alone. This window appears only to edit the scene."""
+        hidden = Qt.WidgetAttribute.WA_DontShowOnScreen
+        self.setAttribute(hidden)
+        self.show()
+        before = self.temp
+        choose()
+        if self.temp is before or self.activated:
+            self.saved = self.doc.data  # the library keeps the scene and can open it again
+            self.close()
+            return
+        self.hide()
+        self.setAttribute(hidden, False)
+        self.show()
+
+    def open_copy(self, path):
+        """Edit a scene of the library. Its file there is replaced by an activation only."""
+        temp = tempfile.TemporaryDirectory()
+        assets = store.Assets(temp.name)
+        try:
+            data, project, _ = store.load(path, assets)
+        except (OSError, ValueError) as exc:
+            temp.cleanup()
+            self.message(exc)
+            return
+        self.switch(data, temp, assets, project)
 
     def set_flat(self, on):
         camera = self.doc.data["camera"]
@@ -1398,11 +1434,15 @@ def main():
     ):
         qt.installTranslator(translator)
     path = sys.argv[2] if len(sys.argv) > 2 else None
-    guided = {"--assistant": "assistant", "--gallery": "gallery"}.get(path)
-    view = Studio(None if guided else path, demo=not guided)
-    view.show()
+    guided = {"--assistant": Studio.assistant, "--gallery": Studio.gallery}.get(path)
+    copy = path == "--edit"
+    view = Studio(None if guided or copy else path, demo=not (guided or copy))
     if guided:
-        QTimer.singleShot(0, getattr(view, guided))
+        QTimer.singleShot(0, lambda: (view.guide(lambda: guided(view)), view.isVisible() or qt.quit()))
+    else:
+        view.show()
+    if copy:
+        QTimer.singleShot(0, lambda: view.open_copy(Path(sys.argv[3])))
     return qt.exec()
 
 

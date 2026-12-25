@@ -1,6 +1,6 @@
 # Conky Atelier guide
 
-This guide covers version 1.5.2. Features marked **1.3** are missing from 1.2.8 and earlier. [Français](guide.fr.md)
+This guide covers version 1.5.3. Features marked **1.3** are missing from 1.2.8 and earlier. [Français](guide.fr.md)
 
 - [Choose and adjust a theme](#choose-and-adjust-a-theme)
 - [Start from a gallery model](#start-from-a-gallery-model)
@@ -18,7 +18,7 @@ For a first try, start with the [fan tutorial](fan-tutorial.md).
 
 1. Open Conky Atelier from the applications menu. When you close the window, the manager stays in the system tray.
 2. Select a theme, then **Activate**. It replaces the one on display. If it fails to start, Atelier tries to restore the previous desktop.
-3. **Customize** changes the colors, font, size and sections of the five classic themes and Reactor 3D. For a Studio scene, it changes the quality.
+3. **Customize** changes the colors, font, size and sections of the five classic themes and Reactor 3D. For a Studio scene, it changes the quality, and **Edit in Studio** opens the scene again (1.5.3). Then click **Activate** in Studio to replace the one on the desktop.
 4. **Options → Position on desktop…** sets a corner and margins, or lets you drag the theme with the mouse.
 
 **Options → Remove from desktop** stops a theme and keeps it in the library.

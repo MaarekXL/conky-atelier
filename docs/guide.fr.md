@@ -1,6 +1,6 @@
 # Guide de Conky Atelier
 
-Ce guide décrit la version 1.5.2. Les fonctions marquées **1.3** manquent dans la 1.2.8 et les versions plus anciennes. [English](guide.md)
+Ce guide décrit la version 1.5.3. Les fonctions marquées **1.3** manquent dans la 1.2.8 et les versions plus anciennes. [English](guide.md)
 
 - [Choisir et régler un thème](#choisir-et-régler-un-thème)
 - [Partir d’un modèle de la galerie](#partir-dun-modèle-de-la-galerie)
@@ -18,7 +18,7 @@ Pour un premier essai, suivez plutôt le [tutoriel du ventilateur](tutoriel-vent
 
 1. Ouvrez Conky Atelier depuis le menu des applications. Fermer la fenêtre laisse le gestionnaire actif dans le panneau, près de l’horloge.
 2. Sélectionnez un thème, puis **Activer**. Il remplace celui qui est affiché. En cas d’échec, Atelier tente de rétablir le bureau précédent.
-3. **Personnaliser** règle les couleurs, la police, la taille et les sections des cinq thèmes classiques et de Reactor 3D. Pour une scène du Studio, ce bouton règle la qualité.
+3. **Personnaliser** règle les couleurs, la police, la taille et les sections des cinq thèmes classiques et de Reactor 3D. Pour une scène du Studio, ce bouton règle la qualité, et **Modifier dans le Studio** rouvre la scène (1.5.3). Cliquez ensuite sur **Activer** dans le Studio pour remplacer celle du bureau.
 4. **Options → Placer sur le bureau…** choisit un coin et des marges, ou permet de déplacer le thème à la souris.
 
 **Options → Retirer du bureau** arrête un thème et le garde dans la bibliothèque.

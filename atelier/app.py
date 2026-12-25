@@ -152,6 +152,8 @@ class Window(QMainWindow):
         self.customize_button.setObjectName("customize")
         actions.addWidget(self.customize_button)
         actions.addWidget(self.activate_button)
+        self.edit_button = button(tr("Edit in Studio"), self.edit_scene)
+        actions.addWidget(self.edit_button)
         self.more_menu = QMenu(self)
         self.more_menu.addAction(tr("Position on desktop…"), self.place)
         self.more_menu.addAction(tr("Rename…"), self.rename)
@@ -256,7 +258,9 @@ class Window(QMainWindow):
         self.more.setEnabled(bool(uid))
         self.activate_button.setEnabled(bool(uid) and self.displayed != {uid})
         official = bool(uid and self.state["themes"][uid].get("design"))
-        self.customize_button.setVisible(official or bool(uid and self.state["themes"][uid].get("scene")))
+        scene = bool(uid and self.state["themes"][uid].get("scene"))
+        self.customize_button.setVisible(official or scene)
+        self.edit_button.setVisible(scene)
         self.more_menu.actions()[-1].setEnabled(not official)
         if not uid:
             self.name.setText(tr("No themes"))
@@ -472,12 +476,16 @@ class Window(QMainWindow):
         self.refresh(selected)
         return done
 
-    def models(self, source=None):
-        editor = source in ("--studio", "--assistant", "--gallery")
+    def edit_scene(self):
+        uid = self.selected()
+        self.models("--edit", lib.SKINS / uid / self.state["themes"][uid]["scene"])
+
+    def models(self, source=None, *rest):
+        editor = source in ("--studio", "--assistant", "--gallery", "--edit")
         viewer = Path(__file__).resolve().with_name("visual_editor.py" if editor else "model_viewer.py")
         args = [str(viewer), language.current]
         if source and source != "--studio":
-            args.append(str(source))
+            args += map(str, (source, *rest))
         started, _ = QProcess.startDetached("/usr/bin/python3", args)
         if not started:
             self.error(tr("The 3D preview could not be loaded."))

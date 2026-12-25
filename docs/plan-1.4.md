@@ -41,7 +41,25 @@ Cette étape passe en premier : les modèles de la galerie en dépendent.
 - [x] Mode 2D : vue de face, grille, alignement automatique, sans profondeur à gérer.
 - [x] Assistant : disposition, couleurs, mesures, puis **Activer**.
 - [x] Adapter la taille de la scène à l’écran.
-- [ ] Mesurer le parcours : du premier lancement au bureau personnalisé en moins de deux minutes.
+- [x] Mesurer le parcours : du premier lancement au bureau personnalisé en moins de deux minutes.
+
+Mesure du 25 décembre 2026, avec la 1.5.3 en Flatpak, sans aucune donnée enregistrée, sur un bureau virtuel et avec le rendu logiciel. De vrais clics suivent chaque parcours. Le temps des gestes est une estimation : 2,65 s par clic, pour choisir, viser et cliquer.
+
+| Parcours | Clics | Attente de la machine | Gestes estimés | Total |
+|---|---|---|---|---|
+| Galerie, puis **Activer sur le bureau** | 4 | 2,8 s | 11 s | 14 s |
+| Assistant : disposition, couleurs, mesures | 6 | 2,7 s | 16 s | 19 s |
+| Galerie, puis nouvelles couleurs dans le Studio | 8 | 3,9 s | 21 s | 25 s |
+
+Il reste au moins 95 secondes pour lire et hésiter. Aucune personne découvrant l’application n’a encore été chronométrée.
+
+Défauts trouvés et corrigés dans la 1.5.3 :
+
+- Un modèle avec des pièces 3D, comme **Horlogerie**, pouvait afficher une erreur au lieu de s’activer.
+- Le Studio restait ouvert devant le bureau après une activation ou une annulation. La bibliothèque revient maintenant seule.
+- Une scène de la bibliothèque ne pouvait plus être modifiée. Le bouton **Modifier dans le Studio** la rouvre.
+- L’image de la bibliothèque n’avait pas les jauges.
+- Dans le Flatpak, les programmes ne sont pas lisibles et laissaient des lignes vides. Des informations sur le système les remplacent.
 
 ## Étape 3 · Galerie de douze modèles
 
@@ -88,5 +106,6 @@ Chaque modèle est une scène modifiable, créée pour Atelier, avec sa miniatur
 | **1.5.0** | Étape 4, modèles de la communauté et Wayland `layer-shell` |
 | **1.5.1** | Étape 4, Flatpak d’essai. Paquet Debian sans nouveauté visible, non publié |
 | **1.5.2** | Étape 1, mises à jour disponibles. Non publié |
+| **1.5.3** | Étape 2, parcours mesuré et corrigé. Non publié |
 
 Les images clés et les effets holographiques, prévus pour la 1.3.1 et la 1.3.2 dans le [plan 1.3](plan-1.3.md), passent après la 1.4.0. Ils apportent moins à un nouvel utilisateur.

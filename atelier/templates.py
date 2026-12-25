@@ -33,15 +33,22 @@ class Kit(blocks.Maker):
     def has(self, source):
         """Whether this computer gives the measurement. A rate needs two readings, so its device is enough."""
         if source not in self.known:
-            name, item = metrics.split(source)
+            name = metrics.split(source)[0]
             if self.sampler is None:
                 self.known[source] = True
-            elif name in metrics.COUNTERS and name in metrics.ITEMS and name != "process.cpu":
-                self.known[source] = bool(self.sampler.items(name))
+            elif name in metrics.COUNTERS:
+                self.known[source] = self.sampler.counts(name)
+                self.sampler.prime([source])
             else:
-                self.sampler.prime({source} & metrics.COUNTERS)
-                self.known[source] = name in metrics.COUNTERS or self.sampler.sample([source])[source] is not None
+                self.known[source] = self.sampler.sample([source])[source] is not None
         return self.known[source]
+
+    def programs(self, count):
+        """The most active programs, or facts about the system where programs cannot be read."""
+        found = [f"process.cpu:{rank}" for rank in range(1, count + 1)]
+        if not self.has(found[0]):
+            found = [source for source in ("system.name", "system.kernel", "system.host") if self.has(source)]
+        return found[:count]
 
     def first(self, *sources):
         return next((source for source in sources if self.has(source)), None)
@@ -145,7 +152,8 @@ def minimal(assets, sampler=None):
         y = 38 - 38 * i
         kit.reading(source, kit.wide / 2 - 72, y + 5, 108, 23, "right")
         kit.label(title(source), kit.wide / 2 - 72, y - 11, 108, 9.5, "right")
-    kit.reading("process.cpu:1", left + 98, -48, 196, 11, "left", accents[0])
+    for source in kit.programs(1):
+        kit.reading(source, left + 98, -48, 196, 11, "left", accents[0])
     return kit.done()
 
 
@@ -217,10 +225,10 @@ def terminal(assets, sampler=None):
         else:
             text("—", x, line / 2, muted)
     y -= 25
-    prompt("top --rows 4")
-    for rank in range(1, 5):
+    prompt("top --rows 4" if kit.has("process.cpu:1") else "uname -a")
+    for source in kit.programs(4):
         y -= 16
-        kit.reading(f"process.cpu:{rank}", left + line / 2, y, line, 11, "left")
+        kit.reading(source, left + line / 2, y, line, 11, "left")
     return blocks.fitted(kit.done(), wide=True)
 
 
@@ -272,10 +280,10 @@ def sidebar(assets, sampler=None):
         y -= 18
         kit.graph("net.down", 0, y, line, 20, accents[0], 1024)
         y -= 14
-    section(tr("Programs"), accents[1])
-    for rank in range(1, 5):
+    section(tr("Programs" if kit.has("process.cpu:1") else "System"), accents[1])
+    for source in kit.programs(4):
         y -= 13
-        kit.reading(f"process.cpu:{rank}", 0, y, line, 9.5, "left")
+        kit.reading(source, 0, y, line, 9.5, "left")
     return blocks.fitted(kit.done(), wide=True)
 
 
@@ -314,8 +322,8 @@ def glass(assets, sampler=None):
     pane(0, 62, kit.wide - 28, 118, tr("Clock"))
     kit.add("Clock", -92, 70, 210, 66, ink)
     kit.add("Date", -92, 22, 200, 13, ink, opacity=75)
-    for i in range(3):
-        kit.reading(f"process.cpu:{i + 1}", 124, 88 - 24 * i, 170, 12.5, "left")
+    for i, source in enumerate(kit.programs(3)):
+        kit.reading(source, 124, 88 - 24 * i, 170, 12.5, "left")
     shown = [s for s in ("cpu.load", "memory.used", "disk.used", "battery.charge", graphics(kit), "cpu.temp", "memory.swap")
              if s and kit.has(s)][:4]
     gap = 10
@@ -429,7 +437,8 @@ def city(assets, sampler=None):
     if kit.has("cpu.temp"):
         kit.reading("cpu.temp", kit.wide / 4, top - 20, kit.wide / 2 - 32, 11, "right", muted)
     kit.add("Clock", -kit.wide / 4, -top, kit.wide / 2 - 32, 17, ink, align="left")
-    kit.reading("process.cpu:1", kit.wide / 4, -top, kit.wide / 2 - 32, 11, "right", muted)
+    for source in kit.programs(1):
+        kit.reading(source, kit.wide / 4, -top, kit.wide / 2 - 32, 11, "right", muted)
     return kit.done(yaw=38, pitch=-32, zoom=1.02, panY=-8)
 
 

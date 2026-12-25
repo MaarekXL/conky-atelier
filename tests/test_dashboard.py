@@ -297,6 +297,36 @@ class StudioTests(unittest.TestCase):
         wide, high = project.resolution
         self.assertAlmostEqual(wide / high, scene["size"][0] / scene["size"][1], delta=0.02)
 
+    def test_the_studio_appears_only_to_edit(self):
+        """From the library, an activation leads back to it, without a question about saving."""
+        v = self.editor
+        v.hide()
+        v.confirm = lambda: v.doc.data == v.saved or self.fail("a question about saving")
+        for button, seen in (("edit", True), ("start", False), ("cancel", False)):
+            with self.subTest(button):
+                v.saved = v.doc.data
+                shown = []
+
+                def act(window, button=button, shown=shown):
+                    shown.append(v.testAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen))
+                    getattr(window, button).click()
+
+                with patch("visual_editor.QProcess.startDetached", return_value=(True, 1)) as start, \
+                        patch.object(v, "close", v.hide):
+                    v.guide(lambda act=act: self.guided(act))
+                self.assertEqual((shown, v.isVisible(), start.call_count), ([True], seen, button == "start"))
+                if start.call_count:
+                    self.addCleanup(Path(start.call_args[0][1][2]).unlink, True)
+
+    def test_programs_are_not_offered_where_they_cannot_be_read(self):
+        def act(window):
+            self.assertFalse(window.checks["Programs"].isChecked())
+            self.assertIn("not on this computer", window.checks["Programs"].text())
+            window.cancel.click()
+
+        with patch("metrics.Sampler.pids", return_value=[]):
+            self.guided(act)
+
     def test_assistant_can_be_left_without_a_change(self):
         self.editor.add("Cube")
         before = deepcopy(self.editor.doc.data)

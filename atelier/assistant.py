@@ -71,6 +71,7 @@ class Assistant(QDialog):
         self.sampler.prime(wanted & metrics.COUNTERS)
         readings = self.sampler.sample(wanted - {s for s in wanted if metrics.split(s)[0] in metrics.COUNTERS})
         self.missing = {source for source, value in readings.items() if value is None}
+        self.missing |= {s for s in wanted if metrics.split(s)[0] in metrics.COUNTERS and not self.sampler.counts(s)}
         # Without a battery there is no time left either. A charging battery gives none for now.
         if "battery.charge" not in self.missing:
             self.missing.discard("battery.time")

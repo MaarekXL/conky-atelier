@@ -41,6 +41,9 @@ class Modest:
         return [str(n) for n in range(self.cores)] if name == "cpu.load" else (
             [f"board/fan{n}" for n in range(self.fans)] if name == "sensor.fan" else ["one"])
 
+    def counts(self, source):
+        return bool(self.items(source))
+
     def prime(self, names):
         pass
 
@@ -64,6 +67,7 @@ COMPUTERS = {
     "bare": Modest("battery", "gpu", "net", "wifi", "cpu.temp", "cpu.freq", "memory.swap", "memory.pressure", "disk", "sensor"),
     "one processor": Modest(cores=1),
     "64 processors": Modest(cores=64, fans=5),
+    "programs hidden": Modest("process"),
 }
 SCREENS = (1366, 768), (1920, 1080), (3840, 2160)
 
@@ -124,6 +128,15 @@ class TemplateTests(unittest.TestCase):
                     # Two texts may share a line when they start from opposite edges.
                     if across > 0.5 and first["align"] == second["align"]:
                         self.assertLess(along, 2.6, (first["name"], second["name"]))
+
+    def test_programs_leave_room_to_the_system_where_they_cannot_be_read(self):
+        for name in templates.TEMPLATES:
+            with self.subTest(name):
+                sources = [{b["source"] for b in templates.build(name, self.assets, COMPUTERS[computer])["bindings"]}
+                           for computer in ("complete", "programs hidden")]
+                shown, hidden = ({s for s in found if s.startswith("process")} for found in sources)
+                self.assertFalse(hidden)
+                self.assertEqual(bool(shown), any(s.startswith("system") for s in sources[1] - sources[0]))
 
     def test_city_has_a_building_for_each_processor(self):
         for cores, expected in ((1, 1), (4, 4), (12, 12), (64, 16)):
@@ -376,6 +389,27 @@ class GalleryTests(unittest.TestCase):
         scene, project, _ = store.load(path, store.Assets(self.editor.temp.name))
         self.assertEqual(scene, self.editor.doc.data)
         self.assertEqual((project.meta["name"], project.meta["category"]), ("Glass", "2D"))
+
+    def test_the_library_picture_is_complete(self):
+        """A model with 3D files waits for them. The gauges are in the first picture."""
+        for row, name in ((5, "Glass"), (11, "Clockwork")):
+            with self.subTest(name):
+                def act(window, row=row):
+                    window.list.setCurrentRow(row)
+                    window.start.click()
+
+                self.editor.saved = self.editor.doc.data
+                pictures, take = [], self.editor.canvas.picture
+                with patch("visual_editor.QProcess.startDetached", return_value=(True, 1)) as start, \
+                        patch.object(self.editor.canvas, "picture", lambda: pictures.append(take()) or pictures[-1]):
+                    self.browse(act)
+                self.assertEqual(start.call_count, 1)
+                self.addCleanup(Path(start.call_args[0][1][2]).unlink, True)
+                QTest.qWait(400)
+                first, later = pictures[0], take()
+                points = [(x, y) for x in range(0, first.width(), 3) for y in range(0, first.height(), 3)]
+                changed = sum(first.pixel(*p) != later.pixel(*p) for p in points)
+                self.assertLess(changed / len(points), 0.02 if name == "Glass" else 0.25)
 
     def test_the_cost_is_measured_once_for_each_model(self):
         def act(window):
