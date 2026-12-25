@@ -240,6 +240,7 @@ FRENCH = {
     "Objects · {n}     Selected · {s}": "Objets · {n}     Sélection · {s}",
     "Object": "Objet", "Appearance": "Aspect", "Original materials": "Matériaux d’origine",
     "Brushed metal": "Métal brossé", "Carbon": "Carbone", "Plastic": "Plastique", "Neon": "Néon",
+    "Hologram": "Hologramme", "Energy": "Énergie", "Lava": "Lave",
     "Opacity %": "Opacité %", "Metalness %": "Métallique %", "Reflection %": "Réflexion %",
     "Roughness %": "Rugosité %", "Emission %": "Émission %", "Value": "Valeur", "Intensity": "Intensité",
     "Color": "Couleur", "Change texture…": "Changer la texture…", "Cast shadows": "Projeter une ombre",

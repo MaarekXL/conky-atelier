@@ -224,6 +224,26 @@ Mêmes conditions. Chaque animation compte 11 images clés qui changent la haute
 | 10 cubes, rotation | 23,8 | 8,7 | 2,0 |
 | 10 cubes synchronisés, images clés | 23,9 | 14,0 | 1,9 |
 
+### Effets 3D de la 1.7.0
+
+Mêmes conditions, avec 6 secondes par relevé. La sphère occupe les trois quarts de la largeur du panneau.
+
+| Scène | Qualité | Images/s | CPU (% d’un cœur) | GPU (%) | ms par image |
+|---|---|---|---|---|---|
+| Plastique, rotation | Équilibré | 23,9 | 8,1 | 3,0 | 3,4 |
+| Verre immobile | Équilibré | 0 | 0,3 | 0 | 2,9 |
+| Verre, rotation | Équilibré | 23,9 | 8,8 | 3,2 | 2,6 |
+| Cristal, rotation | Équilibré | 23,9 | 8,6 | 5,6 | 5,2 |
+| Hologramme | Équilibré | 23,9 | 7,5 | 4,6 | 3,5 |
+| Énergie | Équilibré | 23,8 | 7,5 | 3,9 | 3,1 |
+| Lave | Équilibré | 23,9 | 7,1 | 6,5 | 5,2 |
+| 10 petites sphères, deux de chaque effet | Équilibré | 23,9 | 11,3 | 9,6 | 3,4 |
+| 10 petites sphères, deux de chaque effet | Ultra | 58,9 | 24,9 | 25,5 | 7,9 |
+| 10 petites sphères en plastique | Ultra | 59,0 | 22,2 | 12,8 | 3,9 |
+| Grande sphère en cristal dépoli | Ultra | 59,0 | 18,7 | 18,4 | 5,3 |
+
+Une scène fixe avec du verre ou du cristal n’est pas redessinée. Hologramme, énergie et lave bougent en permanence et coûtent donc comme une animation, sauf en **Image fixe**.
+
 ## Limites
 
 La consommation dépend de l’ordinateur, de l’écran et des applications ouvertes. La charge GPU dépend des informations publiées par le pilote. Le tableau de la 1.2.10 compare Reactor à une scène différente. Ces relevés portent sur un seul ordinateur.

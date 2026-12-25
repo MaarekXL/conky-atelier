@@ -30,7 +30,7 @@ Les fichiers JSON sont en UTF-8, sans clé répétée. Tous les champs décrits 
 | Clé | Règle |
 |---|---|
 | `formatVersion` | Entier `2` |
-| `minAtelier` | Version minimale de l’application. Atelier écrit `1.2.8` pour une scène fixe et `1.2.9` dès qu’il y a une animation ou une liaison, et `1.3.1` dès qu’une source ajoutée dans cette version est utilisée. Il écrit `1.3.2` si la scène contient `font`, `size`, `align` ou un objet `Card`, `1.5.2` si elle utilise `system.updates`, et `1.6.0` si elle contient `style`, `number`, un objet `Dial`, la météo ou le lecteur de musique, et `1.7.0` si elle contient `scroll`, `frames`, `rate`, ou un champ facultatif d’animation. |
+| `minAtelier` | Version minimale de l’application. Atelier écrit `1.2.8` pour une scène fixe et `1.2.9` dès qu’il y a une animation ou une liaison, et `1.3.1` dès qu’une source ajoutée dans cette version est utilisée. Il écrit `1.3.2` si la scène contient `font`, `size`, `align` ou un objet `Card`, `1.5.2` si elle utilise `system.updates`, et `1.6.0` si elle contient `style`, `number`, un objet `Dial`, la météo ou le lecteur de musique, et `1.7.0` si elle contient `scroll`, `frames`, `rate`, un effet de `finish` ou un champ facultatif d’animation. |
 | `id` | Identifiant du projet, 32 caractères hexadécimaux minuscules |
 | `name` | 1 à 100 caractères |
 | `author` | 1 à 100 caractères |
@@ -127,7 +127,7 @@ Une `Image` animée utilise une planche PNG de cases égales, remplies de gauche
 
 Les widgets, de `Text` à `Image`, sont dessinés face à l’écran. Ils utilisent seulement `rz` pour la rotation et sont masqués derrière la caméra. Les objets 3D ne les cachent pas.
 
-`finish` garde le nom du dernier matériau choisi dans le Studio. Le rendu utilise les valeurs de l’objet, pas ce nom.
+`finish` garde le nom du dernier matériau choisi dans le Studio. Le rendu utilise les valeurs de l’objet, pas ce nom, sauf pour les effets `Glass`, `Crystal`, `Hologram`, `Energy` et `Lava`.
 
 | `finish` | `color` | `metal` | `rough` | `reflection` | `emission` |
 |---|---|---:|---:|---:|---:|
@@ -136,6 +136,13 @@ Les widgets, de `Text` à `Image`, sont dessinés face à l’écran. Ils utilis
 | `Plastic` | `#32ccb2` | 5 | 32 | 45 | 0 |
 | `Carbon` | `#263c4b` | 48 | 65 | 27 | 0 |
 | `Neon` | `#44f5d1` | 10 | 25 | 30 | 75 |
+| `Glass` | `#cfeeff` | 0 | 0 | 80 | 0 |
+| `Crystal` | `#b7a4ff` | 0 | 0 | 90 | 10 |
+| `Hologram` | `#46d9ff` | 0 | 0 | 0 | 60 |
+| `Energy` | `#7d5cff` | 0 | 0 | 0 | 70 |
+| `Lava` | `#ff5a14` | 0 | 0 | 0 | 70 |
+
+Les cinq derniers datent de la 1.7.0 et sont réservés aux formes et à `Model`. Un shader fourni avec Atelier les dessine, si `original` est faux. `Glass` et `Crystal` utilisent `color`, `opacity`, `rough`, `reflection` et `emission`. `Hologram`, `Energy` et `Lava` utilisent `color`, `opacity` et `emission`, et bougent seuls. `texture` est alors ignorée. Un projet ne peut pas fournir de shader.
 
 ## animations.json
 

@@ -393,6 +393,8 @@ class Studio(QMainWindow):
         form.addWidget(self.number)
         self.finish = QComboBox()
         for name in store.FINISHES:
+            if name == next(iter(store.EFFECTS)):
+                self.finish.insertSeparator(self.finish.count())
             self.finish.addItem(tr(name), name)
         self.finish.activated.connect(lambda _: self.change("finish", self.finish.currentData()))
         self.original = QCheckBox(tr("Original materials"))
@@ -778,9 +780,10 @@ class Studio(QMainWindow):
             self.finish.setCurrentIndex(self.finish.findData(obj["finish"]))
             self.shadow.setVisible(shape)
             block(self.shadow, "setChecked", obj["shadow"])
-            self.texture.setVisible(shape or obj["kind"] == "Image")
+            used = store.EFFECTS.get(obj["finish"]) if not obj["original"] else None
+            self.texture.setVisible(shape and not used or obj["kind"] == "Image")
             self.texture.setText(tr("Change texture…") if obj["texture"] else tr("Texture…"))
-            self.clear.setVisible(shape and bool(obj["texture"]))
+            self.clear.setVisible(shape and not used and bool(obj["texture"]))
             self.swatch(self.color, tr("Color"), obj["color"])
             self.color.setVisible(obj["kind"] != "Image")
             self.settings.setRowVisible(self.spins["opacity"], obj["kind"] != "Light")
@@ -789,7 +792,7 @@ class Studio(QMainWindow):
             self.settings.setRowVisible(self.spins["scroll"], obj["kind"] == "Text")
             self.settings.setRowVisible(self.spins["rate"], obj["frames"] > 1)
             for key in ("metal", "rough", "reflection", "emission"):
-                self.settings.setRowVisible(self.spins[key], shape)
+                self.settings.setRowVisible(self.spins[key], shape and (not used or key in used))
             self.animations.load(obj, doc.data, [doc.items[i] for i in doc.selected])
             self.bindings.load(obj, doc.data)
             self.bindings.show_reading(self.canvas.readings)
@@ -838,6 +841,8 @@ class Studio(QMainWindow):
                     obj["original"] = False
         doc.commit(before)
         self.refresh(key == "name")
+        if key == "finish" and value in store.FLOWING and self.canvas.mode == "stopped":
+            self.canvas.play("playing")
 
     def choose_color(self, key):
         is_bg = key == "background"

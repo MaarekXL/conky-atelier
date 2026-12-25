@@ -124,6 +124,18 @@ Dans **Calques**, la case affiche ou masque un objet. Les flèches changent l’
 
 Le panneau de droite règle l’objet sélectionné. Cinq matériaux servent de départ : **Métal brossé**, **Chrome**, **Plastique**, **Carbone** et **Néon**. Ajustez ensuite la couleur, l’opacité, la rugosité, les reflets et l’émission, ou ajoutez une image avec **Texture…**. Sur un modèle importé, le changement porte sur tout le modèle. **Matériaux d’origine** rétablit ses couleurs.
 
+La même liste propose cinq effets pour les formes et les modèles (1.7.0) :
+
+| Effet | Rendu et réglages |
+|---|---|
+| **Verre** | Déforme ce qui se trouve derrière. La rugosité le dépolit. |
+| **Cristal** | Ajoute des facettes et décompose la lumière. Mêmes réglages que le verre. |
+| **Hologramme** | Surface transparente, lignes et bande lumineuse. L’émission règle son intensité. |
+| **Énergie** | Filaments lumineux en mouvement. L’émission règle leur éclat. |
+| **Lave** | Croûte sombre et coulées. L’émission règle la chaleur. |
+
+La couleur et l’opacité agissent sur chacun, et les animations aussi. Hologramme, énergie et lave bougent seuls pendant la lecture. Le verre et le cristal montrent les objets 3D opaques placés derrière eux, mais pas un autre effet transparent. Les widgets s’affichent toujours par-dessus.
+
 Les barres, les jauges, les graphiques et les horloges à aiguilles ont plusieurs dessins (1.6.0) : choisissez un style dans le panneau. **Afficher la valeur** montre ou cache le nombre au centre d’une jauge.
 
 **Image / icône…** accepte aussi les GIF et les PNG animés (1.7.0). **Images par seconde** règle leur vitesse, la même pour toute l’animation. Au-delà de 240 images, Atelier en garde une sur deux, sur trois ou plus. Une grande animation est réduite.

@@ -31,7 +31,22 @@ FINISHES = {
     "Plastic": ("#32ccb2", 5, 32, 45, 0),
     "Carbon": ("#263c4b", 48, 65, 27, 0),
     "Neon": ("#44f5d1", 10, 25, 30, 75),
+    # Drawn by a shader, since 1.7.0.
+    "Glass": ("#cfeeff", 0, 0, 80, 0),
+    "Crystal": ("#b7a4ff", 0, 0, 90, 10),
+    "Hologram": ("#46d9ff", 0, 0, 0, 60),
+    "Energy": ("#7d5cff", 0, 0, 0, 70),
+    "Lava": ("#ff5a14", 0, 0, 0, 70),
 }
+# Material settings that each effect uses.
+EFFECTS = {
+    "Glass": ("rough", "reflection", "emission"),
+    "Crystal": ("rough", "reflection", "emission"),
+    "Hologram": ("emission",),
+    "Energy": ("emission",),
+    "Lava": ("emission",),
+}
+FLOWING = ("Hologram", "Energy", "Lava")  # these move on their own
 RANGES = {
     **{k: (-2000, 2000) for k in ("x", "y", "z")},
     **{k: (-360, 360) for k in ("rx", "ry", "rz")},
@@ -257,6 +272,7 @@ def validate(scene):
             check(isinstance(obj[k], str) and len(obj[k]) <= 120 and "\0" not in obj[k])
             obj[k].encode()
         check(obj["name"].strip() and obj["finish"] in FINISHES and obj["align"] in ALIGNS)
+        check(obj["finish"] not in EFFECTS or obj["kind"] in motion.SHAPES)
         check(obj["style"] in STYLES.get(obj["kind"], ("",)))
         for k in ("visible", "shadow", "original", "number"):
             check(type(obj[k]) is bool)
@@ -398,6 +414,8 @@ def minimum(scene):
     if any(obj["kind"] == "Dial" or obj["style"] or not obj["number"] for obj in scene["objects"]):
         later.append("1.6.0")
     if any(obj[key] != value for obj in scene["objects"] for key, value in MOVING.items()):
+        later.append("1.7.0")
+    if any(obj["finish"] in EFFECTS for obj in scene["objects"]):
         later.append("1.7.0")
     if any(entry[key] != value for entry in scene["animations"] for key, value in motion.EXTRAS.items()):
         later.append("1.7.0")

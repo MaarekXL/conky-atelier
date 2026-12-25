@@ -31,7 +31,7 @@ JSON files use UTF-8 and unique keys. Every field described here is required, ex
 | Key | Rule |
 |---|---|
 | `formatVersion` | Integer `2` |
-| `minAtelier` | Minimum application version. Atelier writes `1.2.8` for a still scene and `1.2.9` once there is an animation or link, and `1.3.1` once a source added in that version is used. It writes `1.3.2` if the scene holds `font`, `size`, `align` or a `Card` object, `1.5.2` if it uses `system.updates`, and `1.6.0` if it holds `style`, `number`, a `Dial` object, the weather or the music player, and `1.7.0` if it holds `scroll`, `frames`, `rate`, or an optional animation field. |
+| `minAtelier` | Minimum application version. Atelier writes `1.2.8` for a still scene and `1.2.9` once there is an animation or link, and `1.3.1` once a source added in that version is used. It writes `1.3.2` if the scene holds `font`, `size`, `align` or a `Card` object, `1.5.2` if it uses `system.updates`, and `1.6.0` if it holds `style`, `number`, a `Dial` object, the weather or the music player, and `1.7.0` if it holds `scroll`, `frames`, `rate`, an effect in `finish`, or an optional animation field. |
 | `id` | Project identifier, 32 lowercase hexadecimal characters |
 | `name` | 1 to 100 characters |
 | `author` | 1 to 100 characters |
@@ -128,7 +128,7 @@ An animated `Image` uses a PNG sheet of equal cells, filled from left to right t
 
 Widgets, from `Text` to `Image`, are drawn facing the screen. They only use `rz` for rotation and are hidden behind the camera. 3D objects do not cover them.
 
-`finish` keeps the name of the last material chosen in Studio. Rendering uses the values of the object, not this name.
+`finish` keeps the name of the last material chosen in Studio. Rendering uses the values of the object, not this name, except for the effects `Glass`, `Crystal`, `Hologram`, `Energy` and `Lava`.
 
 | `finish` | `color` | `metal` | `rough` | `reflection` | `emission` |
 |---|---|---:|---:|---:|---:|
@@ -137,6 +137,13 @@ Widgets, from `Text` to `Image`, are drawn facing the screen. They only use `rz`
 | `Plastic` | `#32ccb2` | 5 | 32 | 45 | 0 |
 | `Carbon` | `#263c4b` | 48 | 65 | 27 | 0 |
 | `Neon` | `#44f5d1` | 10 | 25 | 30 | 75 |
+| `Glass` | `#cfeeff` | 0 | 0 | 80 | 0 |
+| `Crystal` | `#b7a4ff` | 0 | 0 | 90 | 10 |
+| `Hologram` | `#46d9ff` | 0 | 0 | 0 | 60 |
+| `Energy` | `#7d5cff` | 0 | 0 | 0 | 70 |
+| `Lava` | `#ff5a14` | 0 | 0 | 0 | 70 |
+
+The last five date from 1.7.0 and suit shapes and `Model` only. A shader shipped with Atelier draws them when `original` is false. `Glass` and `Crystal` use `color`, `opacity`, `rough`, `reflection` and `emission`. `Hologram`, `Energy` and `Lava` use `color`, `opacity` and `emission`, and move on their own. `texture` is then ignored. A project cannot bring its own shader.
 
 ## animations.json
 

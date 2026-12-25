@@ -124,6 +124,18 @@ In **Layers**, the checkbox shows or hides an object. The arrows change the orde
 
 The panel on the right controls the selected object. Start from one of five materials: **Brushed metal**, **Chrome**, **Plastic**, **Carbon** and **Neon**. Then adjust the color, opacity, roughness, reflection and emission, or add an image with **Texture…**. On an imported model, the change applies to the whole model. **Original materials** restores its colors.
 
+The same list offers five effects for shapes and models (1.7.0):
+
+| Effect | Rendering and settings |
+|---|---|
+| **Glass** | Bends what stands behind it. Roughness frosts it. |
+| **Crystal** | Adds facets and splits the light. Same settings as glass. |
+| **Hologram** | Clear surface, lines and a bright band. Emission sets its strength. |
+| **Energy** | Moving threads of light. Emission sets their brightness. |
+| **Lava** | Dark crust and hot flows. Emission sets the heat. |
+
+Color and opacity act on all of them, and so do animations. Hologram, energy and lava move on their own during playback. Glass and crystal show the opaque 3D objects behind them, but not another transparent effect. Widgets always show on top.
+
 Bars, gauges, charts and clocks with hands have several drawings (1.6.0): choose a style in the panel. **Show the value** shows or hides the number inside a gauge.
 
 **Image / icon…** also accepts GIF and animated PNG files (1.7.0). **Images per second** sets their speed, the same for the whole animation. Above 240 frames, Atelier keeps one out of two, three or more. A large animation is reduced.

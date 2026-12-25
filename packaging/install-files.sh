@@ -5,7 +5,7 @@ umask 022
 cd "$(dirname "$0")/.."
 target=$1$2
 install -d "$target/share/conky-atelier/dashboard" "$target/share/conky-atelier/examples/gallery" "$target/bin"
-install -m 644 atelier/*.py atelier/Reactor.qml atelier/ModelView.qml atelier/Studio.qml atelier/Widgets.js atelier/Layer.qml atelier/plasma.vert atelier/plasma.frag atelier/conky-atelier.png "$target/share/conky-atelier/"
+install -m 644 atelier/*.py atelier/Reactor.qml atelier/ModelView.qml atelier/Studio.qml atelier/Widgets.js atelier/Layer.qml atelier/plasma.vert atelier/plasma.frag atelier/effect.vert atelier/glass.frag atelier/hologram.frag atelier/energy.frag atelier/lava.frag atelier/conky-atelier.png "$target/share/conky-atelier/"
 install -m 644 atelier/examples/Ventilateur.glb "$target/share/conky-atelier/examples/"
 install -m 644 atelier/examples/gallery/*.jpg "$target/share/conky-atelier/examples/gallery/"
 install -m 644 conky.conf dashboard.lua materiel.lua apercu-conky.png "$target/share/conky-atelier/dashboard/"

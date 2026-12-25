@@ -17,6 +17,11 @@ Rectangle {
     property string dateText: ""
     property real drift: 0  // particle rotation, advanced by the same timer
     property real elapsed: 0  // seconds played, for the pictures and texts that move
+    readonly property real flow: elapsed % 9000  // for the shaders, whose numbers are less precise
+    readonly property vector3d sun: {
+        const up = (doc ? doc.elevation : -35)*Math.PI/180, side = (doc ? doc.azimuth : -38)*Math.PI/180
+        return Qt.vector3d(Math.cos(up)*Math.sin(side),-Math.sin(up),Math.cos(up)*Math.cos(side))
+    }
     property int rolling: 0   // texts wider than their frame that move
     // Rendering quality, set by performance.py.
     property bool still: false
@@ -39,6 +44,7 @@ Rectangle {
     property string comma: "."  // decimal mark of the interface
     property var guides: []      // alignment lines: axis and position
     readonly property bool bright: color.hslLightness > 0.6
+    readonly property real dusk: 1-color.hslLightness  // light added by an effect shows on a dark background only
     function ground(px, py) {
         // Point of the plane z = 0 under the pointer.
         const a = stage.mapTo3DScene(Qt.vector3d(px,py,1)), b = stage.mapTo3DScene(Qt.vector3d(px,py,101))
@@ -165,12 +171,31 @@ Rectangle {
                 readonly property color paintColor: tint || obj.color || "#ffffff"
                 readonly property bool loaded: asset.status===RuntimeLoader.Success && asset.radius>0
                 readonly property bool shape: ["Cube","Sphere","Cylinder","Cone","Plane","Ring"].includes(obj.kind)
+                // Materials drawn by a shader. They exist only for the objects that use one.
+                readonly property string effect: (shape || obj.kind==="Model") && !obj.original &&
+                    ["Glass","Crystal","Hologram","Energy","Lava"].includes(obj.finish) ? obj.finish : ""
+                property CustomMaterial special: null
+                readonly property Material skin: special || coating
+                readonly property real lamp: (glow<0 ? obj.emission||0 : glow)/100
+                readonly property matrix4x4 anchor: effect ? sceneTransform.inverted() : Qt.matrix4x4()
+                readonly property vector3d ratio: {
+                    const x = obj.sx||1, y = obj.sy||1, z = obj.sz||1
+                    return Qt.vector3d(x,y,z).times(1/Math.max(x,y,z))
+                }
+                function dress() {
+                    const last = special
+                    const made = ({Glass:glassy, Crystal:glassy, Hologram:hologram, Energy:energy, Lava:lava})[effect]
+                    special = made ? made.createObject(node) : null
+                    asset.updateSurface()
+                    if (last) last.destroy()
+                }
+                onEffectChanged: dress()
                 visible: !!obj.visible
                 position: Qt.vector3d((obj.x||0)+shiftX,(obj.y||0)+shiftY,(obj.z||0)+shiftZ)
                 // Motion turns the object around its own axes.
                 rotation: pose.times(root.rotationXYZ(turnX,turnY,turnZ))
                 scale: Qt.vector3d(obj.sx||1,obj.sy||1,obj.sz||1).times(swell)
-                opacity: fade
+                opacity: effect ? 1 : fade  // Qt does not apply it to these materials, their shader does
                 Texture { id: tex; source: node.obj.texture || "" }
                 PrincipledMaterial {
                     id: coating
@@ -180,8 +205,89 @@ Rectangle {
                     roughness: (node.obj.rough||0)/100
                     specularAmount: (node.obj.reflection||0)/100
                     opacity: (node.obj.opacity||0)/100
-                    emissiveFactor: Qt.vector3d(baseColor.r,baseColor.g,baseColor.b).times((node.glow<0 ? node.obj.emission||0 : node.glow)/100)
+                    emissiveFactor: Qt.vector3d(baseColor.r,baseColor.g,baseColor.b).times(node.lamp)
                     cullMode: Material.NoCulling
+                }
+                Component {
+                    id: glassy
+                    CustomMaterial {
+                        property matrix4x4 anchor: node.anchor
+                        property vector3d ratio: node.ratio
+                        property color ink: node.paintColor
+                        property real dusk: root.dusk
+                        property real lamp: node.lamp
+                        property real sheer: coating.opacity*node.fade
+                        shadingMode: CustomMaterial.Unshaded
+                        // The shader multiplies its color by its opacity.
+                        sourceBlend: CustomMaterial.One
+                        destinationBlend: CustomMaterial.OneMinusSrcAlpha
+                        // A closed shape hides its own back. A plane has two sides.
+                        cullMode: node.obj.kind==="Plane" ? Material.NoCulling : Material.BackFaceCulling
+                        property color sky: root.color
+                        property vector3d sun: root.sun
+                        property real sheen: coating.specularAmount
+                        property real frost: coating.roughness
+                        property real facets: node.effect==="Crystal" ? 1 : 0
+                        property real thickness: 45*Math.min(node.scale.x,node.scale.y,node.scale.z)
+                        vertexShader: "effect.vert"
+                        fragmentShader: "glass.frag"
+                    }
+                }
+                Component {
+                    id: hologram
+                    CustomMaterial {
+                        property matrix4x4 anchor: node.anchor
+                        property vector3d ratio: node.ratio
+                        property color ink: node.paintColor
+                        property real dusk: root.dusk
+                        property real lamp: node.lamp
+                        property real sheer: coating.opacity*node.fade
+                        shadingMode: CustomMaterial.Unshaded
+                        // The shader multiplies its color by its opacity.
+                        sourceBlend: CustomMaterial.One
+                        destinationBlend: CustomMaterial.OneMinusSrcAlpha
+                        cullMode: Material.NoCulling
+                        property real flow: root.flow
+                        vertexShader: "effect.vert"
+                        fragmentShader: "hologram.frag"
+                    }
+                }
+                Component {
+                    id: energy
+                    CustomMaterial {
+                        property matrix4x4 anchor: node.anchor
+                        property vector3d ratio: node.ratio
+                        property color ink: node.paintColor
+                        property real dusk: root.dusk
+                        property real lamp: node.lamp
+                        property real sheer: coating.opacity*node.fade
+                        shadingMode: CustomMaterial.Unshaded
+                        // The shader multiplies its color by its opacity.
+                        sourceBlend: CustomMaterial.One
+                        destinationBlend: CustomMaterial.OneMinusSrcAlpha
+                        cullMode: Material.NoCulling
+                        property real flow: root.flow
+                        vertexShader: "effect.vert"
+                        fragmentShader: "energy.frag"
+                    }
+                }
+                Component {
+                    id: lava
+                    CustomMaterial {
+                        property matrix4x4 anchor: node.anchor
+                        property vector3d ratio: node.ratio
+                        property color ink: node.paintColor
+                        property real dusk: root.dusk
+                        property real lamp: node.lamp
+                        property real sheer: coating.opacity*node.fade
+                        shadingMode: CustomMaterial.Shaded
+                        sourceBlend: sheer<1 ? CustomMaterial.SrcAlpha : CustomMaterial.NoBlend
+                        destinationBlend: sheer<1 ? CustomMaterial.OneMinusSrcAlpha : CustomMaterial.NoBlend
+                        cullMode: Material.NoCulling
+                        property real flow: root.flow
+                        vertexShader: "effect.vert"
+                        fragmentShader: "lava.frag"
+                    }
                 }
                 Model {
                     visible: node.shape
@@ -189,7 +295,7 @@ Rectangle {
                     source: !node.shape || node.obj.kind==="Ring" ? "" :
                             "#" + (node.obj.kind==="Plane" ? "Rectangle" : node.obj.kind)
                     castsShadows: !!node.obj.shadow
-                    materials: [coating]
+                    materials: [node.skin]
                 }
                 Repeater3D {
                     // Each ring owns its mesh. Qt frees a shared one with the first ring removed.
@@ -199,7 +305,7 @@ Rectangle {
                         geometry: meshes.ring(band)
                         pickable: true
                         castsShadows: !!node.obj.shadow
-                        materials: [coating]
+                        materials: [node.skin]
                     }
                 }
                 Node {
@@ -226,7 +332,7 @@ Rectangle {
                                             originals.push(saved)
                                         }
                                         if (node.obj.original) child.materials = saved.mats
-                                        else child.materials = [coating]
+                                        else child.materials = [node.skin]
                                     }
                                     if (child instanceof Node) paint(child)
                                 }
