@@ -8,10 +8,12 @@ from pathlib import Path
 from unittest.mock import patch
 
 import media
+import metric_picker
 import metrics
+import online
 import weather
 from PyQt6.QtTest import QTest
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWidgets import QApplication, QMessageBox
 from weather_dialog import CityDialog
 
 ANSWER = {"current": {"temperature_2m": 10.5, "apparent_temperature": 8.4, "relative_humidity_2m": 83,
@@ -109,7 +111,79 @@ class NetworkTests(unittest.TestCase):
     def test_an_answer_cut_short_is_a_network_error(self):
         with patch("urllib.request.urlopen") as opened:
             opened.return_value.__enter__.return_value.read.side_effect = http.client.IncompleteRead(b"{")
-            self.assertRaises(OSError, weather.fetch, weather.FORECAST)
+            self.assertRaises(OSError, online.fetch, weather.FORECAST)
+
+    def test_a_large_answer_is_refused(self):
+        with patch("urllib.request.urlopen") as opened:
+            opened.return_value.__enter__.return_value.read.side_effect = lambda size: b"1" * size
+            self.assertRaises(ValueError, online.download, "https://example.org", 64)
+
+
+class AddressTests(unittest.TestCase):
+    """203.0.113.0/24 and 2001:db8::/32 are reserved for examples."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.now, self.answer, self.asked = 1000.0, b"203.0.113.7\n", []
+        self.network = ("eth0", "192.168.1.2")
+
+        def download(address, limit, **query):
+            self.asked.append((address, query))
+            return self.answer
+
+        self.service = online.PublicAddress(lambda: self.network, lambda: self.now)
+        for patcher in (patch.object(online, "CONSENT", Path(folder.name) / "conky-atelier/public-address"),
+                        patch.object(online, "download", download), patch.object(metrics, "PUBLIC", self.service)):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def read(self):
+        metrics.Sampler().sample(["net.public"])
+        if self.service.thread:
+            self.service.thread.join()
+        return metrics.Sampler().sample(["net.public"])["net.public"]
+
+    def test_nothing_is_asked_without_consent(self):
+        self.assertIsNone(self.read())
+        self.assertFalse(metrics.Sampler().available("net.public"))
+        online.allow(True)
+        self.assertIsNone(metrics.Sampler(root="/nowhere").sample(["net.public"])["net.public"])
+        self.assertEqual(self.asked, [])
+        self.assertEqual((self.read(), self.asked), ("203.0.113.7", [(online.ADDRESS, {})]))
+        online.allow(False)
+        self.assertIsNone(self.read())
+        self.assertEqual(len(self.asked), 1)
+
+    def test_a_new_network_is_asked_at_once_and_a_wrong_answer_ignored(self):
+        online.allow(True)
+        self.read()
+        self.now += online.Feed.PAUSE - 1
+        self.assertEqual((self.read(), len(self.asked)), ("203.0.113.7", 1))
+        self.network, self.answer = ("tun0", "10.8.0.2"), b"2001:db8::1"
+        self.assertEqual((self.read(), len(self.asked)), ("2001:db8::1", 2))
+        for self.answer in (b"<html>", b"\xff", b""):
+            self.network = ("wlan0", str(self.answer))
+            self.assertIsNone(self.read())
+        self.network = None
+        self.assertIsNone(self.read())
+        self.assertEqual(len(self.asked), 5)
+
+    def test_the_question_comes_once_and_only_for_this_reading(self):
+        buttons = QMessageBox.StandardButton
+        with patch("metric_picker.QMessageBox.question", return_value=buttons.No) as question:
+            self.assertTrue(metric_picker.agree(None, "net.address"))
+            question.assert_not_called()
+            self.assertFalse(metric_picker.agree(None, "net.public"))
+            question.return_value = buttons.Yes
+            self.assertTrue(metric_picker.agree(None, "net.public"))
+            self.assertTrue(metric_picker.agree(None, "net.public"))
+            self.assertEqual(question.call_count, 2)
+        self.assertEqual(self.asked, [])
 
 
 class CityTests(WeatherCase):

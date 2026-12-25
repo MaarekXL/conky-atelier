@@ -10,6 +10,8 @@ from unittest.mock import patch
 
 import app
 import blocks
+import drivers
+import font_dialog
 import language
 import library as lib
 import metric_picker
@@ -63,6 +65,8 @@ def sources():
     found.update(store.USUAL.values(), (name for _, name, _ in weather.SKIES))
     found.update("Text on the " + side for side in store.ALIGNS if side != "center")
     found.update(motion_panel.PROPERTY_LABELS.values())
+    found.update(font_dialog.CATEGORY_LABELS.values())
+    found.update(drivers.OWNERS.values(), drivers.PLACES.values(), drivers.REASONS.values(), [metric_picker.NOTICE])
     found.update(metrics.TEXTS.values(), metric_picker.GROUPS.values())
     for name, unit, _, _ in metrics.METRICS.values():
         found.update((name, unit))
@@ -107,7 +111,7 @@ class GuideTests(unittest.TestCase):
         return {part.rstrip("…") for label in re.findall(r"\*\*(.+?)\*\*", text) for part in label.split(" → ")}
 
     def test_guides_name_existing_controls(self):
-        shared = {"Studio 3D", "+ Widget", "1.3", "2D", "3D"} | SHARED
+        shared = {"Studio 3D", "Google Fonts", "+ Widget", "1.3", "2D", "3D"} | SHARED
         for names, table, key in ((("guide.fr.md", "tutoriel-ventilateur.md"), language.FRENCH.values(), "Échap"),
                                   (("guide.md", "fan-tutorial.md"), language.FRENCH, "Esc")):
             known = {re.sub("^[▶❚■]+ ", "", text).rstrip("…") for text in {*table, *shared}} | {key}
@@ -119,7 +123,7 @@ class GuideTests(unittest.TestCase):
 
     def test_both_languages_cover_the_same_ground(self):
         for pair in (("guide.fr.md", "guide.md"), ("tutoriel-ventilateur.md", "fan-tutorial.md"),
-                     ("modeles-communaute.md", "community-models.md")):
+                     ("modeles-communaute.md", "community-models.md"), ("capteurs.md", "sensors.md")):
             texts = [(ROOT / "docs" / name).read_text() for name in pair]
             for mark in ("\n## ", "\n### ", "\n| ", "\n- ", "\n1. "):
                 with self.subTest(pair=pair, mark=mark):
@@ -316,6 +320,10 @@ class WindowTests(DesktopCase):
         QTest.qWait(300)
         yield "measurements", picker
         picker.reject()
+        google = font_dialog.FontDialog(editor)
+        google.show()
+        yield "Google Fonts", google
+        google.reject()
         editor.show_measures()
         yield "measurements to drag", editor.measures
         editor.measures.reject()

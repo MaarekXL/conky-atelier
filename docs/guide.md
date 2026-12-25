@@ -1,6 +1,6 @@
 # Conky Atelier guide
 
-This guide covers version 1.12.0. Features marked **1.3** are missing from 1.2.8 and earlier. [Français](guide.fr.md)
+This guide covers version 1.12.1. Features marked **1.3** are missing from 1.2.8 and earlier. [Français](guide.fr.md)
 
 - [Choose and adjust a theme](#choose-and-adjust-a-theme)
 - [Start from a gallery model](#start-from-a-gallery-model)
@@ -103,6 +103,7 @@ The dashboard opens in the **Studio 2D** tab.
 - **+ Block** adds a card that is already linked: clock, processor, memory, disk, network, battery, programs, weather or music. **Compact** offers smaller ones.
 - **Measurements…** opens the list of readings. Drag a line onto the scene: the widget that suits it is created and linked.
 - **Colors** and **Font** change the whole scene in one click. Your images and the original materials of models stay the same.
+- **Font → Google Fonts…** (1.12.1) opens about 1,800 free fonts. Click a font to see it, then **Use this font**.
 - **Size on the desktop** sets the window, whose edge is visible in Studio. **Fit to the content** sets it for you. Every size follows the screen, except **Standard**.
 
 ## Compose in Studio 2D · 1.9
@@ -200,6 +201,15 @@ Bars, gauges, charts and clocks with hands have several drawings (1.6.0): choose
 
 **Scroll a long text** moves a text that does not fit its frame, instead of shrinking it (1.7.0). Choose a speed: 20 is easy to read. A short text stays in place. The title in a **Music** block scrolls this way.
 
+### Fonts from Google Fonts · 1.12.1
+
+Choose **Font → Google Fonts…**, then **Show the fonts**. Google sends the list, then each font you click, and sees your IP address like any website. Nothing is downloaded before this button.
+
+- A font you have already seen opens without a connection.
+- The project keeps its own copy, with the name of the authors and the license. The person who receives it downloads nothing.
+- The font applies to the whole scene. The five usual fonts stay in the same menu.
+- A font file is limited to 4 MiB, which leaves out some Asian fonts.
+
 ### Backgrounds moved by a shader · 1.8
 
 A shader is a small program that the graphics card runs for each pixel. **+ Widget → Shader** adds a moving picture computed this way. Choose its drawing in the list of styles: **Aurora**, **Clouds**, **Stars**, **Rain**, **Snow**, **Petals**, **Waves**, **Fire** or **Plasma**.
@@ -258,11 +268,11 @@ Select an object, choose **+ Link**, then a reading. The list shows the live val
 
 | Area | Readings |
 |---|---|
-| Processor | Load and frequency, overall or per processor, temperature, load average |
+| Processor | Load and frequency, overall or per processor, temperature, power (1.12.1), load average |
 | Memory | Share used, space available, cache, swap |
 | Disks | Space per mounted folder, read, write and activity per disk |
-| Network | Download and upload per interface, total since startup, Wi-Fi signal, local address |
-| Graphics card | Load, temperature, memory, frequency and power, depending on the driver |
+| Network | Download and upload per interface, total since startup, Wi-Fi signal, private and public IP address |
+| Graphics card | Load, temperature, memory, frequency, power and fan, depending on the driver |
 | Battery | Charge, time left, power, charging or not |
 | Sensors | Every temperature, fan and voltage reported by Linux |
 | Programs and system | Busiest programs or largest in memory, failed services, available updates, versions |
@@ -276,9 +286,11 @@ A line that opens holds the elements of your computer, such as a disk or a senso
 
 **Weather** needs a city, set in **Settings** or in the assistant. Atelier then sends [Open-Meteo](https://open-meteo.com/) the name you search for, then the position of the city to about one kilometer, once every half hour while a scene shows the weather. Like any site, this service sees your IP address. Without a city, nothing is sent. The city stays on your computer and is never written to a shared project.
 
+**Public IP address** (1.12.1) is given by a service on the internet. Atelier asks for your consent first, and you can take it back in **Settings**. [Where the readings come from](sensors.md) gives the source of each reading for AMD, Intel and NVIDIA, and the reasons why one may be missing.
+
 **Music** follows players that use MPRIS, as most players and browsers do. Atelier reads the current title and records nothing.
 
-A reading can control the rotation, angle, position, size, opacity, emission, intensity, color or displayed value. A **Text** object can also show a program name, the local address or the system version.
+A reading can control the rotation, angle, position, size, opacity, emission, intensity, color or displayed value. A **Text** object can also show a program name, an IP address or the system version.
 
 - **Input min.** and **Input max.** set the range of the reading. **Output min.** and **Output max.** give the result at both ends. Swap the outputs to reverse the effect.
 - With the **Color** property, the object keeps its color below the minimum input and takes the **Second color** from the maximum input.
@@ -401,7 +413,7 @@ Models must use glTF 2.0, with triangles and PNG or JPEG textures. Export them w
 | Unsupported required extensions | Export the model again, without compression or application-specific extensions. |
 | Some effects may differ | The model uses glTF effects that Atelier ignores. You can still use it. |
 | A model’s own animations do not move in Studio | This is expected. Add a Studio animation instead. |
-| **Unavailable** next to a reading | Your computer does not provide it, or its driver keeps it for the administrator. Choose a fallback value or another reading. |
+| **Unavailable** next to a reading | Your computer does not provide it, or its driver keeps it for the administrator. See [where the readings come from](sensors.md). Choose a fallback value or another reading. |
 | The 3D theme could not start | The details follow the message. Try a lighter quality and check your graphics driver. |
 | The scene is slow | Lower the quality, then remove shadows, particles, lights or detailed models. |
 | A scene does not appear after an upgrade | Quit the manager from its tray icon, then start it again. |

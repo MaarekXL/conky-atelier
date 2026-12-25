@@ -21,6 +21,7 @@ A single-volume ZIP archive without encryption, global comment or ZIP64. Stored 
 | `LICENSE` | 64 KiB | Rights and credits, non-empty UTF-8 text |
 | `assets/<sha256>.glb` | 128 MiB in total | Standalone glTF 2.0 models |
 | `assets/<sha256>.png` | with the models | PNG images |
+| `assets/<sha256>.ttf` | 4 MiB each | TrueType or OpenType files of the font (1.12.1) |
 
 The first six members are required. A scene uses at most 96 assets, 24 before 1.9.0. The name of an asset is the SHA-256 of its content, as 64 lowercase hexadecimal characters. The archive contains exactly the assets named in `scene.json`. Any other member is rejected.
 
@@ -31,7 +32,7 @@ JSON files use UTF-8 and unique keys. Every field described here is required, ex
 | Key | Rule |
 |---|---|
 | `formatVersion` | Integer `2` |
-| `minAtelier` | Minimum application version. Atelier writes `1.2.8` for a still scene and `1.2.9` once there is an animation or link, and `1.3.1` once a source added in that version is used. It writes `1.3.2` if the scene holds `font`, `size`, `align` or a `Card` object, `1.5.2` if it uses `system.updates`, and `1.6.0` if it holds `style`, `number`, a `Dial` object, the weather or the music player, and `1.7.0` if it holds `scroll`, `frames`, `rate`, an effect in `finish`, or an optional animation field. It writes `1.8.0` if it holds a `Shader` object, the `Pixel` font, or a `Pixel` or `Hearts` style, and `1.9.0` if it holds `groups`, `locked`, a style of card, image or text, more than 64 objects or more than 24 assets. It writes `1.10.0` if an object holds `action`, and `1.11.0` if the scene uses planes, fading or `time.clock`. Versions compare number by number: `1.10.0` follows `1.9.0`. |
+| `minAtelier` | Minimum application version. Atelier writes `1.2.8` for a still scene and `1.2.9` once there is an animation or link, and `1.3.1` once a source added in that version is used. It writes `1.3.2` if the scene holds `font`, `size`, `align` or a `Card` object, `1.5.2` if it uses `system.updates`, and `1.6.0` if it holds `style`, `number`, a `Dial` object, the weather or the music player, and `1.7.0` if it holds `scroll`, `frames`, `rate`, an effect in `finish`, or an optional animation field. It writes `1.8.0` if it holds a `Shader` object, the `Pixel` font, or a `Pixel` or `Hearts` style, and `1.9.0` if it holds `groups`, `locked`, a style of card, image or text, more than 64 objects or more than 24 assets. It writes `1.10.0` if an object holds `action`, and `1.11.0` if the scene uses planes, fading or `time.clock`. It writes `1.12.1` if the scene holds `typeface` or uses `cpu.power`, `gpu.fan` or `net.public`. Versions compare number by number: `1.10.0` follows `1.9.0`. |
 | `id` | Project identifier, 32 lowercase hexadecimal characters |
 | `name` | 1 to 100 characters |
 | `author` | 1 to 100 characters |
@@ -62,6 +63,7 @@ Text values do not accept control characters, so they have no line breaks.
 | `veils` | Optional (1.11.0). Fading of a group, a plane or the theme, see below | `{}` |
 | `rules` | Optional (1.11.0). Array of at most 64 rules, see below | `[]` |
 | `font` | Optional. Font of the widgets: `Sans`, `Thin`, `Serif`, `Monospace` or `Pixel` | `Sans` |
+| `typeface` | Optional (1.12.1). Font that comes with the project, in place of `font`. See below | `{}` |
 | `size` | Optional. Width and height of the desktop window in pixels, two integers from 120 to 3840 | `[460, 524]` |
 
 | Key of `camera` | Range | Studio value |
@@ -75,6 +77,19 @@ Text values do not accept control characters, so they have no line breaks.
 X points right, Y points up and Z points towards the viewer. The camera looks at the origin from a distance of 350 divided by `zoom`. At scale 1, a cube is 100 units wide. An imported model is centered, then resized to a half-diagonal of 100 units.
 
 The size `[460, 524]` is fixed. The others are meant for a 1920 × 1080 screen and follow its size. One scene unit is 460 / 241 pixels on the plane Z = 0.
+
+### Font of the project
+
+Since 1.12.1, `typeface` holds the font chosen in Google Fonts. Its files travel with the project: opening it downloads nothing.
+
+| Key of `typeface` | Value |
+|---|---|
+| `family` | Name of the font, at most 120 characters |
+| `license` | `ofl` (SIL Open Font License 1.1), `apache2` (Apache License 2.0) or `ufl` (Ubuntu Font Licence 1.0) |
+| `author` | Authors of the font, at most 120 characters, possibly empty |
+| `files` | One or two different assets that end in `.ttf`: the regular letters, then the bold ones |
+
+The files are those of Google Fonts, unchanged, with their copyright notice. Keep the four keys if you share the project.
 
 ### Objects
 
@@ -312,6 +327,8 @@ The input ranges below are the ones Studio suggests.
 | `gpu.active` | % (Intel) | 0 to 100 |
 | `gpu.freq` | MHz | 0 to 2500 |
 | `gpu.power` | W | 0 to 200 |
+| `gpu.fan` | rpm | 0 to 4000 |
+| `cpu.power` | W | 0 to 100 |
 | `disk.read` | MiB/s | 0 to 200 |
 | `disk.write` | MiB/s | 0 to 200 |
 | `disk.busy` | % | 0 to 100 |
@@ -342,13 +359,13 @@ Since 1.3.1, a source can follow one element of the computer. Its name comes aft
 | `disk.used`, `disk.free` | Folder of a mounted local disk | `disk.used:/home` |
 | `disk.read`, `disk.write`, `disk.busy` | Physical disk | `disk.read:nvme0n1` |
 | `net.down`, `net.up`, `net.received`, `net.sent`, `net.address` | Network interface | `net.down:eth0` |
-| `gpu.load`, `gpu.active`, `gpu.temp`, `gpu.memory`, `gpu.freq`, `gpu.power` | Card, by the name of its driver | `gpu.load:amdgpu` |
+| `gpu.load`, `gpu.active`, `gpu.temp`, `gpu.memory`, `gpu.freq`, `gpu.power`, `gpu.fan` | Card, by the name of its driver | `gpu.load:amdgpu` |
 | `sensor.temp`, `sensor.fan`, `sensor.volt` | Driver and name of the sensor | `sensor.temp:nvme/Composite` |
 | `process.cpu`, `process.memory` | Rank, from `1` to `5` | `process.cpu:2` |
 
 A reader looks the element up in the list of the computer and never uses it as a file path. A missing element makes the reading unavailable.
 
-Eleven sources give a text: `process.cpu`, `process.memory`, `net.address`, `system.host`, `system.name`, `system.kernel`, `weather.sky`, `weather.icon`, `weather.city`, `media.title` and `media.artist`. They only go with the `text` property, without a fallback. The project holds the name of the source, never the value nor the chosen city.
+Twelve sources give a text: `process.cpu`, `process.memory`, `net.address`, `net.public`, `system.host`, `system.name`, `system.kernel`, `weather.sky`, `weather.icon`, `weather.city`, `media.title` and `media.artist`. They only go with the `text` property, without a fallback. The project holds the name of the source, never the value nor the chosen city.
 
 ## Example
 

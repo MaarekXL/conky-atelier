@@ -120,6 +120,8 @@ def smaller(data, limit):
 
 def shrink(path, limit):
     """Reduce the pictures of one unpacked asset. Only used on the player's private copy."""
+    if path.suffix == ".ttf":
+        return
     data = path.read_bytes()
     if path.suffix == ".png":
         reduced = smaller(data, limit)

@@ -12,6 +12,7 @@ from math import cos, radians, sin
 from pathlib import Path
 
 import actions
+import google_fonts
 import metrics
 import model_import
 import motion
@@ -20,8 +21,8 @@ import rules
 from language import tr
 from motion import within
 from portable import check
-from PyQt6.QtCore import QBuffer, QIODevice
-from PyQt6.QtGui import QImage
+from PyQt6.QtCore import QBuffer, QByteArray, QIODevice, QUrl
+from PyQt6.QtGui import QImage, QRawFont
 
 SHAPES = ("Cube", "Sphere", "Cylinder", "Ring", "Cone", "Plane")
 WIDGETS = motion.WIDGETS
@@ -105,11 +106,12 @@ SCENE = "Scene"  # the whole theme, where a group or a plane is expected
 OPEN = {"visible": True, "locked": False}
 VEIL = {"opacity": 100, "blur": 0, "feather": 0, "sides": "All"}
 EDGES = ("All", "Left", "Right", "Top", "Bottom", "Left and right", "Top and bottom")
-ASSET = re.compile(r"assets/[a-f0-9]{64}\.(glb|png)")
+ASSET = re.compile(r"assets/[a-f0-9]{64}\.(glb|png|ttf)")
 EXAMPLES = Path(__file__).with_name("examples")
 # Written only when they differ, so that earlier versions still read the other scenes.
 EXTRAS = {
     "font": "Sans",
+    "typeface": {},  # a font that comes with the scene, in place of the previous one (since 1.12.1)
     "size": list(SIZE),
     "groups": {},  # names of the groups, by identifier
     # Since 1.11.0. The last three only hold what differs from the usual.
@@ -319,12 +321,13 @@ def validate(scene):
     within(scene["elevation"], -90, 90)
     check(type(scene["shadows"]) is bool)
     check(scene["font"] in FONTS)
+    assets_of_font = validate_typeface(scene["typeface"])
     check(isinstance(scene["size"], list) and len(scene["size"]) == 2)
     check(all(type(side) is int and SIDES[0] <= side <= SIDES[1] for side in scene["size"]))
     objects = scene["objects"]
     check(isinstance(objects, list) and len(objects) <= MAX_ITEMS)
     fields = item("Cube").keys()
-    ids, assets = set(), set()
+    ids, assets = set(), assets_of_font
     for obj in objects:
         check(isinstance(obj, dict) and obj.keys() == fields and obj["kind"] in KINDS)
         portable.valid_id(obj["id"])
@@ -370,6 +373,20 @@ def validate(scene):
     check(sum(o["kind"] == "Shader" for o in objects) <= MAX_SHADERS)
     motion.validate(scene["animations"], scene["bindings"], objects)
     return assets
+
+
+def validate_typeface(face):
+    """Return the files of the font."""
+    check(isinstance(face, dict))
+    if not face:
+        return set()
+    check(face.keys() == {"family", "license", "author", "files"} and face["license"] in google_fonts.LICENSES)
+    for key in ("family", "author"):
+        check(isinstance(face[key], str) and len(face[key]) <= 120 and face[key].isprintable())
+    check(face["family"].strip() and isinstance(face["files"], list) and 1 <= len(face["files"]) <= 2)
+    check(all(isinstance(path, str) and ASSET.fullmatch(path) and path.endswith(".ttf") for path in face["files"]))
+    check(len(set(face["files"])) == len(face["files"]))
+    return set(face["files"])
 
 
 def validate_fading(scene, ids):
@@ -425,12 +442,25 @@ class Assets:
                 image = QImage.fromData(data, b"PNG")
                 check(not image.isNull() and image.width() * image.height() <= 16_000_000)
                 self.pixels[key] = image.width() * image.height()
+            elif ext == ".ttf":
+                check(len(data) <= google_fonts.MAX_FONT and data.startswith((b"\0\1\0\0", b"OTTO", b"true")))
+                font = QRawFont(QByteArray(data), 20)
+                check(font.isValid() and font.supportsCharacter("0"))
             dest = self.base / Path(key).name
             dest.write_bytes(data)
             self.paths[key] = dest
             if stats:
                 self.stats[key] = stats
         return key
+
+    def address(self, key):
+        """Where Qt Quick reads an asset."""
+        return QUrl.fromLocalFile(str(self.paths[key].absolute())).toString()
+
+    def add_font(self, font):
+        """The value of typeface for a downloaded font."""
+        files = list(dict.fromkeys(self.add(data, ".ttf") for data in font.files))
+        return {"family": font.family, "license": font.license, "author": font.author, "files": files}
 
     def import_model(self, path, replacements=None, standalone=False):
         with tempfile.TemporaryDirectory(dir=self.base) as tmp:
@@ -442,7 +472,7 @@ class Assets:
 
     def verify(self, scene):
         items = scene["objects"]
-        names = {o[k] for o in items for k in ("texture", "model") if o[k]}
+        names = {o[k] for o in items for k in ("texture", "model") if o[k]} | {*scene["typeface"].get("files", ())}
         if len(items) > MAX_ITEMS or len(names) > MAX_ASSETS or sum(o["kind"] == "Light" for o in items) > 6:
             raise ValueError(tr("A scene supports up to 200 objects, 96 assets and 6 point lights."))
         if sum(o["kind"] == "Shader" for o in items) > MAX_SHADERS:
@@ -529,6 +559,8 @@ def minimum(scene):
         obj[key] != value for obj in scene["objects"] for key, value in FADING.items()
     ):
         later.append("1.11.0")
+    if scene["typeface"]:
+        later.append("1.12.1")
     if later:
         return max(later, key=portable.version)
     if any(scene[key] != value for key, value in EXTRAS.items()) or any(
@@ -646,7 +678,7 @@ def load(path, assets):
                         stats = model_import.prepare(model, Path(tmp) / "checked.glb", standalone=True)
                     assets.add(raw, ".glb", stats)
                 else:
-                    assets.add(raw, ".png")
+                    assets.add(raw, Path(name).suffix)
             assets.verify(scene)
             return scene, project, False
     except (

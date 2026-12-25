@@ -1,4 +1,5 @@
-"""Measurements for scene bindings, from /proc and /sys. Only Updates runs a command and only weather uses the network.
+"""Measurements for scene bindings, from /proc and /sys. Only Updates runs a command. Only the weather
+and the public address use the network.
 
 A source is a measurement such as cpu.load, or one element of it such as cpu.load:3."""
 
@@ -12,8 +13,11 @@ import threading
 import time
 from pathlib import Path
 
+import drivers
+import drm
 import media
 import nvidia
+import online
 import sandbox
 import weather
 from language import decimal, tr
@@ -26,6 +30,7 @@ METRICS = {
     "cpu.load": ("Processor load", "%", 0, 100),
     "cpu.temp": ("Processor temperature", "°C", 30, 95),
     "cpu.freq": ("Processor frequency", "MHz", 400, 5000),
+    "cpu.power": ("Processor power", "W", 0, 100),
     "cpu.average": ("Load average, 1 min", "", 0, 8),
     "cpu.pressure": ("Processor waiting time", "%", 0, 100),
     "memory.used": ("Memory used", "%", 0, 100),
@@ -43,6 +48,7 @@ METRICS = {
     "gpu.memory": ("Graphics memory used", "%", 0, 100),
     "gpu.freq": ("Graphics frequency", "MHz", 0, 2500),
     "gpu.power": ("Graphics power", "W", 0, 200),
+    "gpu.fan": ("Graphics fan", "rpm", 0, 4000),
     "disk.used": ("System disk used", "%", 0, 100),
     "disk.free": ("System disk available", "GiB", 0, 500),
     "disk.read": ("Disk read", "MiB/s", 0, 200),
@@ -80,7 +86,8 @@ METRICS = {
 TEXTS = {
     "process.cpu": "Busiest program",
     "process.memory": "Largest program",
-    "net.address": "Local address",
+    "net.address": "Private IP address",
+    "net.public": "Public IP address",
     "system.host": "Computer name",
     "system.name": "System version",
     "system.kernel": "Kernel version",
@@ -96,7 +103,7 @@ ITEMS = {
     **dict.fromkeys(("disk.used", "disk.free"), "mount"),
     **dict.fromkeys(("disk.read", "disk.write", "disk.busy"), "disk"),
     **dict.fromkeys(("net.down", "net.up", "net.received", "net.sent", "net.address"), "interface"),
-    **dict.fromkeys(("gpu.load", "gpu.active", "gpu.temp", "gpu.memory", "gpu.freq", "gpu.power"), "card"),
+    **dict.fromkeys(("gpu.load", "gpu.active", "gpu.temp", "gpu.memory", "gpu.freq", "gpu.power", "gpu.fan"), "card"),
     **dict.fromkeys(("process.cpu", "process.memory"), "rank"),
     "sensor.temp": "temp", "sensor.fan": "fan", "sensor.volt": "in",
 }
@@ -105,7 +112,8 @@ FIRST = {"cpu.load", "cpu.temp", "cpu.freq", "memory.used", "memory.free", "batt
          "battery.charging", "gpu.load", "gpu.temp", "gpu.memory", "disk.used", "disk.free", "net.down", "net.up",
          "wifi.signal", "time.hour", "time.minute", "time.second", "time.day", "uptime"}
 # Sources added after 1.3.1.
-LATER = {"system.updates": "1.5.2", "time.clock": "1.11.0", **{name: "1.6.0" for name in (*METRICS, *TEXTS) if name.startswith(("weather.", "media."))}}
+LATER = {"system.updates": "1.5.2", "time.clock": "1.11.0", **dict.fromkeys(("cpu.power", "gpu.fan", "net.public"), "1.12.1"),
+         **{name: "1.6.0" for name in (*METRICS, *TEXTS) if name.startswith(("weather.", "media."))}}
 # Measured as a difference: the first reading gives no value.
 COUNTERS = {"cpu.load", "gpu.active", "disk.read", "disk.write", "disk.busy", "net.down", "net.up", "process.cpu"}
 RANKS = 5
@@ -136,8 +144,12 @@ def unit(source):
 
 def item_label(source):
     name, item = split(source)
-    return {"core": "CPU " + item, "rank": "#" + item}.get(ITEMS.get(name), item.replace("/", " · ", 1)
-                                                        if name.startswith("sensor.") else item)
+    kind = ITEMS.get(name)
+    if kind == "card":
+        return drivers.card(item)
+    if name.startswith("sensor."):
+        return drivers.sensor(item)
+    return {"core": "CPU ", "rank": "#"}.get(kind, "") + item
 
 
 def label(source):
@@ -226,6 +238,8 @@ class Sampler:
         self.pass_ = None
         self.sensors_seen = {}
         self.updates = Updates(self.root, clock)
+        self.graphics_use = drm.Usage(self.root / "proc", clock)
+        self.waiting = False  # a counter has given its first reading
 
     def sample(self, names):
         self.pass_ = {}
@@ -256,12 +270,13 @@ class Sampler:
             self.pass_[key] = function()
         return self.pass_[key]
 
-    def rate(self, key, value):
-        """Increase per second since the previous pass."""
+    def rate(self, key, value, turn=0):
+        """Increase per second since the previous pass. turn is where the counter starts again."""
         now, last = self.clock(), self.rates.get(key)
         if last and now - last[0] < 0.2:
             return last[2]
-        speed = max(0, value - last[1]) / (now - last[0]) if last else None
+        speed = max(0, value - last[1] + (turn if last[1] > value else 0)) / (now - last[0]) if last else None
+        self.waiting |= speed is None
         self.rates[key] = now, value, speed
         return speed
 
@@ -274,9 +289,12 @@ class Sampler:
             return bool(self.items(source))
         if name.startswith("weather."):
             return self.live and weather.place() is not None
+        if name == "net.public":
+            return self.live and online.allowed()
         if name.startswith("media."):
             return self.live
-        return self.sample([source])[source] is not None
+        self.waiting = False
+        return self.sample([source])[source] is not None or self.waiting
 
     def items(self, source):
         """Elements of this computer for a measurement."""
@@ -371,6 +389,15 @@ class Sampler:
             return number(base / f"cpu{core}/cpufreq/scaling_cur_freq") / 1000
         cores = list(base.glob("cpu[0-9]*/cpufreq/scaling_cur_freq"))
         return sum(map(number, cores)) / len(cores) / 1000
+
+    def cpu_power(self):
+        """Whole processors, from the energy counters of Intel and AMD. Linux keeps them for the administrator."""
+        total = 0
+        for zone in sorted((self.root / "sys/class/powercap").glob("intel-rapl:[0-9]*")):
+            if read(zone / "name").startswith("package"):
+                power = self.rate(("energy", zone.name), number(zone / "energy_uj"), number(zone / "max_energy_range_uj"))
+                total = None if power is None or total is None else total + power / 1e6
+        return total or None
 
     def cpu_average(self):
         return float(read(self.root / "proc/loadavg").split()[0])
@@ -516,9 +543,15 @@ class Sampler:
                 driver = card / "device/driver"
                 found.append((driver.resolve().name if driver.exists() else card.name, card))
         cards = numbered((name, card) for name, card in found if not name.startswith("nvidia"))
-        if self.root == Path("/") and nvidia.present():
-            cards["nvidia"] = None
+        if self.live and nvidia.present():
+            cards.update(numbered(("nvidia", index) for index in range(nvidia.count())))
         return cards
+
+    @staticmethod
+    def card_asleep(card):
+        """Like NVIDIA, some AMD cards wake up when a sensor is read."""
+        state = card / "device/power/runtime_status"
+        return state.exists() and read(state) == "suspended"
 
     def graphics(self, item, key, function=None):
         """First answer among the cards, or the answer of the chosen one."""
@@ -526,7 +559,9 @@ class Sampler:
         for name in [item] if item else cards:
             card = cards[name]
             try:
-                value = nvidia.read(key) if card is None else function(card) if function else None
+                if not isinstance(card, int) and self.card_asleep(card):
+                    continue
+                value = nvidia.read(key, card) if isinstance(card, int) else function(card) if function else None
             except (OSError, ValueError, IndexError, ZeroDivisionError):
                 continue
             if value is not None:
@@ -541,7 +576,18 @@ class Sampler:
         raise ValueError("no graphics sensor")
 
     def gpu_load(self, item=""):
-        return self.graphics(item, "load", lambda card: number(card / "device/gpu_busy_percent"))
+        """AMD and NVIDIA give the whole card. For Intel, it is the work of the programs that can be read."""
+        def load(card):
+            try:
+                return number(card / "device/gpu_busy_percent")
+            except OSError:
+                if self.boxed:  # only the programs of the Flatpak can be seen
+                    raise
+                device = (card / "device").resolve().name
+                used = self.graphics_use.load(device)
+                self.waiting |= used is None and self.graphics_use.counted(device)
+                return used
+        return self.graphics(item, "load", load)
 
     def gpu_active(self, item=""):
         """Intel only: share of the time spent out of the idle state."""
@@ -552,7 +598,9 @@ class Sampler:
         return self.graphics(item, "", active)
 
     def gpu_temp(self, item=""):
-        return self.graphics(item, "temp", lambda card: self.first(card, "device/hwmon/hwmon*/temp1_input") / 1000)
+        """The chip is the first sensor of AMD and i915, the second one of xe."""
+        return self.graphics(item, "temp", lambda card: self.first(
+            card, "device/hwmon/hwmon*/temp1_input", "device/hwmon/hwmon*/temp2_input") / 1000)
 
     def gpu_memory(self, item=""):
         return self.graphics(item, "memory", lambda card: percent(
@@ -567,8 +615,18 @@ class Sampler:
         return self.graphics(item, "freq", frequency)
 
     def gpu_power(self, item=""):
-        return self.graphics(item, "power", lambda card: self.first(
-            card, "device/hwmon/hwmon*/power1_average", "device/hwmon/hwmon*/power1_input") / 1e6)
+        """Intel only counts the energy: of the whole card, else of its chip."""
+        def power(card):
+            try:
+                return self.first(card, "device/hwmon/hwmon*/power1_average", "device/hwmon/hwmon*/power1_input") / 1e6
+            except ValueError:
+                energy = self.first(card, "device/hwmon/hwmon*/energy1_input", "device/hwmon/hwmon*/energy2_input")
+                speed = self.rate((card.name, "energy"), energy)
+                return None if speed is None else speed / 1e6
+        return self.graphics(item, "power", power)
+
+    def gpu_fan(self, item=""):
+        return self.graphics(item, "fan", lambda card: self.first(card, "device/hwmon/hwmon*/fan1_input"))
 
     # Network. The default route chooses the interface.
 
@@ -614,6 +672,18 @@ class Sampler:
 
     def net_address(self, item=""):
         return self.address(self.interface(item))
+
+    def net_public(self):
+        """None outside the real computer, so that a test never asks for it."""
+        return PUBLIC.read() if self.live else None
+
+    def network(self):
+        """What changes with the connection: its interface and its private address."""
+        try:
+            interface = self.route()
+            return interface, self.address(interface)
+        except (OSError, ValueError, IndexError):
+            return None
 
     @staticmethod
     def address(interface):
@@ -802,3 +872,6 @@ class Sampler:
 
     def uptime(self):
         return float(read(self.root / "proc/uptime").split()[0]) / 3600
+
+
+PUBLIC = online.PublicAddress(Sampler().network)  # shared by every reader of the program

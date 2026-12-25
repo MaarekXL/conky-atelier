@@ -20,6 +20,7 @@ Archive ZIP sur un seul volume, sans chiffrement, commentaire global ni ZIP64. L
 | `LICENSE` | 64 Kio | Droits et crédits, texte UTF-8 non vide |
 | `assets/<sha256>.glb` | 128 Mio au total | Modèles glTF 2.0 autonomes |
 | `assets/<sha256>.png` | avec les modèles | Images PNG |
+| `assets/<sha256>.ttf` | 4 Mio chacun | Fichiers TrueType ou OpenType de la police (1.12.1) |
 
 Les six premiers membres sont obligatoires. Une scène utilise 96 ressources au maximum, 24 avant la 1.9.0. Le nom d’une ressource est le SHA-256 de son contenu, en 64 caractères hexadécimaux minuscules. L’archive contient exactement les ressources citées dans `scene.json`. Tout autre membre est refusé.
 
@@ -30,7 +31,7 @@ Les fichiers JSON sont en UTF-8, sans clé répétée. Tous les champs décrits 
 | Clé | Règle |
 |---|---|
 | `formatVersion` | Entier `2` |
-| `minAtelier` | Version minimale de l’application. Atelier écrit `1.2.8` pour une scène fixe et `1.2.9` dès qu’il y a une animation ou une liaison, et `1.3.1` dès qu’une source ajoutée dans cette version est utilisée. Il écrit `1.3.2` si la scène contient `font`, `size`, `align` ou un objet `Card`, `1.5.2` si elle utilise `system.updates`, et `1.6.0` si elle contient `style`, `number`, un objet `Dial`, la météo ou le lecteur de musique, et `1.7.0` si elle contient `scroll`, `frames`, `rate`, un effet de `finish` ou un champ facultatif d’animation. Il écrit `1.8.0` si elle contient un objet `Shader`, la police `Pixel` ou un style `Pixel` ou `Hearts`, et `1.9.0` si elle contient `groups`, `locked`, un style de carte, d’image ou de texte, plus de 64 objets ou plus de 24 ressources. Il écrit `1.10.0` si un objet contient `action`, et `1.11.0` si la scène utilise les plans, l’estompe ou `time.clock`. Les versions se comparent nombre par nombre : `1.10.0` suit `1.9.0`. |
+| `minAtelier` | Version minimale de l’application. Atelier écrit `1.2.8` pour une scène fixe et `1.2.9` dès qu’il y a une animation ou une liaison, et `1.3.1` dès qu’une source ajoutée dans cette version est utilisée. Il écrit `1.3.2` si la scène contient `font`, `size`, `align` ou un objet `Card`, `1.5.2` si elle utilise `system.updates`, et `1.6.0` si elle contient `style`, `number`, un objet `Dial`, la météo ou le lecteur de musique, et `1.7.0` si elle contient `scroll`, `frames`, `rate`, un effet de `finish` ou un champ facultatif d’animation. Il écrit `1.8.0` si elle contient un objet `Shader`, la police `Pixel` ou un style `Pixel` ou `Hearts`, et `1.9.0` si elle contient `groups`, `locked`, un style de carte, d’image ou de texte, plus de 64 objets ou plus de 24 ressources. Il écrit `1.10.0` si un objet contient `action`, et `1.11.0` si la scène utilise les plans, l’estompe ou `time.clock`. Il écrit `1.12.1` si la scène contient `typeface` ou utilise `cpu.power`, `gpu.fan` ou `net.public`. Les versions se comparent nombre par nombre : `1.10.0` suit `1.9.0`. |
 | `id` | Identifiant du projet, 32 caractères hexadécimaux minuscules |
 | `name` | 1 à 100 caractères |
 | `author` | 1 à 100 caractères |
@@ -61,6 +62,7 @@ Les textes n’acceptent pas de caractère de contrôle, donc pas de retour à l
 | `veils` | Facultatif (1.11.0). Estompe d’un groupe, d’un plan ou du thème, voir plus bas | `{}` |
 | `rules` | Facultatif (1.11.0). Tableau de 64 règles au maximum, voir plus bas | `[]` |
 | `font` | Facultatif. Police des widgets : `Sans`, `Thin`, `Serif`, `Monospace` ou `Pixel` | `Sans` |
+| `typeface` | Facultatif (1.12.1). Police fournie avec le projet, à la place de `font`. Voir plus bas | `{}` |
 | `size` | Facultatif. Largeur et hauteur de la fenêtre du bureau en pixels, deux entiers de 120 à 3840 | `[460, 524]` |
 
 | Clé de `camera` | Plage | Valeur du Studio |
@@ -74,6 +76,19 @@ Les textes n’acceptent pas de caractère de contrôle, donc pas de retour à l
 L’axe X va vers la droite, Y vers le haut et Z vers l’utilisateur. La caméra regarde l’origine à une distance de 350 divisée par `zoom`. À l’échelle 1, un cube mesure 100 unités. Un modèle importé est centré, puis ramené à une demi-diagonale de 100 unités.
 
 La taille `[460, 524]` est fixe. Les autres sont prévues pour un écran de 1920 × 1080 pixels et suivent sa taille. Une unité de la scène mesure 460 / 241 pixels au plan Z = 0.
+
+### Police du projet
+
+Depuis la 1.12.1, `typeface` contient la police choisie dans Google Fonts. Ses fichiers voyagent avec le projet : l’ouvrir ne télécharge rien.
+
+| Clé de `typeface` | Valeur |
+|---|---|
+| `family` | Nom de la police, 120 caractères au maximum |
+| `license` | `ofl` (SIL Open Font License 1.1), `apache2` (Apache License 2.0) ou `ufl` (Ubuntu Font Licence 1.0) |
+| `author` | Auteurs de la police, 120 caractères au maximum, vide s’ils sont inconnus |
+| `files` | Une ou deux ressources différentes qui finissent par `.ttf` : les lettres normales, puis les grasses |
+
+Les fichiers sont ceux de Google Fonts, sans modification, avec leur mention de droits. Gardez les quatre clés si vous partagez le projet.
 
 ### Objets
 
@@ -311,6 +326,8 @@ Les plages d’entrée ci-dessous sont celles proposées par le Studio.
 | `gpu.active` | % (Intel) | 0 à 100 |
 | `gpu.freq` | MHz | 0 à 2500 |
 | `gpu.power` | W | 0 à 200 |
+| `gpu.fan` | tr/min | 0 à 4000 |
+| `cpu.power` | W | 0 à 100 |
 | `disk.read` | Mio/s | 0 à 200 |
 | `disk.write` | Mio/s | 0 à 200 |
 | `disk.busy` | % | 0 à 100 |
@@ -341,13 +358,13 @@ Depuis la 1.3.1, une source peut suivre un élément de l’ordinateur. Son nom 
 | `disk.used`, `disk.free` | Dossier d’un disque local monté | `disk.used:/home` |
 | `disk.read`, `disk.write`, `disk.busy` | Disque physique | `disk.read:nvme0n1` |
 | `net.down`, `net.up`, `net.received`, `net.sent`, `net.address` | Interface réseau | `net.down:eth0` |
-| `gpu.load`, `gpu.active`, `gpu.temp`, `gpu.memory`, `gpu.freq`, `gpu.power` | Carte, par le nom de son pilote | `gpu.load:amdgpu` |
+| `gpu.load`, `gpu.active`, `gpu.temp`, `gpu.memory`, `gpu.freq`, `gpu.power`, `gpu.fan` | Carte, par le nom de son pilote | `gpu.load:amdgpu` |
 | `sensor.temp`, `sensor.fan`, `sensor.volt` | Pilote et nom de la sonde | `sensor.temp:nvme/Composite` |
 | `process.cpu`, `process.memory` | Rang, de `1` à `5` | `process.cpu:2` |
 
 Un lecteur cherche l’élément dans la liste de l’ordinateur et ne s’en sert jamais comme chemin de fichier. Un élément absent rend la mesure indisponible.
 
-Onze sources donnent un texte : `process.cpu`, `process.memory`, `net.address`, `system.host`, `system.name`, `system.kernel`, `weather.sky`, `weather.icon`, `weather.city`, `media.title` et `media.artist`. Elles vont uniquement avec la propriété `text`, sans repli. Le projet contient le nom de la source, jamais la valeur lue ni la ville choisie.
+Douze sources donnent un texte : `process.cpu`, `process.memory`, `net.address`, `net.public`, `system.host`, `system.name`, `system.kernel`, `weather.sky`, `weather.icon`, `weather.city`, `media.title` et `media.artist`. Elles vont uniquement avec la propriété `text`, sans repli. Le projet contient le nom de la source, jamais la valeur lue ni la ville choisie.
 
 ## Exemple
 

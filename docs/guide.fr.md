@@ -1,6 +1,6 @@
 # Guide de Conky Atelier
 
-Ce guide décrit la version 1.12.0. Les fonctions marquées **1.3** manquent dans la 1.2.8 et les versions plus anciennes. [English](guide.md)
+Ce guide décrit la version 1.12.1. Les fonctions marquées **1.3** manquent dans la 1.2.8 et les versions plus anciennes. [English](guide.md)
 
 - [Choisir et régler un thème](#choisir-et-régler-un-thème)
 - [Partir d’un modèle de la galerie](#partir-dun-modèle-de-la-galerie)
@@ -103,6 +103,7 @@ Le tableau de bord s’ouvre dans l’onglet **Studio 2D**.
 - **+ Bloc** ajoute une carte déjà reliée : horloge, processeur, mémoire, disque, réseau, batterie, programmes, météo ou musique. **Compact** propose les mêmes en plus petit.
 - **Mesures…** ouvre la liste des mesures. Glissez une ligne sur la scène : le widget qui convient est créé et relié.
 - **Couleurs** et **Police** changent toute la scène en un clic. Vos images et les matériaux d’origine des modèles ne changent pas.
+- **Police → Google Fonts…** (1.12.1) ouvre environ 1 800 polices libres. Cliquez sur une police pour la voir, puis sur **Utiliser cette police**.
 - **Taille sur le bureau** règle la fenêtre, dont le cadre est visible dans le Studio. **Ajuster au contenu** la règle pour vous. Toutes les tailles suivent celle de l’écran, sauf la taille **Standard**.
 
 ## Composer dans le Studio 2D · 1.9
@@ -200,6 +201,15 @@ Les barres, les jauges, les graphiques et les horloges à aiguilles ont plusieur
 
 **Défilement** fait avancer un texte trop long pour son cadre, au lieu de le rétrécir (1.7.0). Choisissez une vitesse : 20 se lit facilement. Un texte court reste fixe. Le titre d’un bloc **Musique** défile de cette façon.
 
+### Polices de Google Fonts · 1.12.1
+
+Choisissez **Police → Google Fonts…**, puis **Afficher les polices**. Google envoie la liste, puis chaque police sur laquelle vous cliquez, et voit votre adresse IP comme tout site web. Rien n’est téléchargé avant ce bouton.
+
+- Une police déjà vue s’ouvre sans connexion.
+- Le projet garde sa propre copie, avec le nom des auteurs et la licence. La personne qui le reçoit ne télécharge rien.
+- La police s’applique à toute la scène. Les cinq polices habituelles restent dans le même menu.
+- Un fichier de police est limité à 4 Mio, ce qui écarte certaines polices asiatiques.
+
 ### Fonds animés par un shader · 1.8
 
 Un shader est un petit programme que la carte graphique exécute pour chaque pixel. **+ Widget → Shader** ajoute une image animée calculée ainsi. Choisissez son dessin dans la liste des styles : **Aurore**, **Nuages**, **Étoiles**, **Pluie**, **Neige**, **Pétales**, **Vagues**, **Feu** ou **Plasma**.
@@ -258,11 +268,11 @@ Sélectionnez un objet, choisissez **+ Liaison**, puis une mesure. La liste affi
 
 | Domaine | Mesures |
 |---|---|
-| Processeur | Charge et fréquence, au total ou par processeur, température, charge moyenne |
+| Processeur | Charge et fréquence, au total ou par processeur, température, puissance (1.12.1), charge moyenne |
 | Mémoire | Part utilisée, espace disponible, cache, mémoire d’échange |
 | Disques | Espace par dossier monté, lecture, écriture et activité par disque |
-| Réseau | Réception et envoi par interface, total depuis le démarrage, signal Wi-Fi, adresse locale |
-| Carte graphique | Charge, température, mémoire, fréquence et puissance, selon le pilote |
+| Réseau | Réception et envoi par interface, total depuis le démarrage, signal Wi-Fi, adresse IP privée et publique |
+| Carte graphique | Charge, température, mémoire, fréquence, puissance et ventilateur, selon le pilote |
 | Batterie | Charge, autonomie, puissance, en charge ou non |
 | Sondes | Chaque température, ventilateur et tension que Linux déclare |
 | Programmes et système | Programmes les plus actifs ou les plus gros en mémoire, services en échec, mises à jour disponibles, versions |
@@ -276,9 +286,11 @@ Une ligne qui s’ouvre contient les éléments de votre ordinateur, comme un di
 
 **Météo** demande une ville, dans **Réglages** ou dans l’assistant. Atelier envoie alors à [Open-Meteo](https://open-meteo.com/) le nom que vous cherchez, puis la position de la ville à un kilomètre près, une fois par demi-heure tant qu’une scène affiche la météo. Comme tout site, ce service voit votre adresse IP. Sans ville, rien n’est envoyé. La ville reste sur votre ordinateur et n’est jamais écrite dans un projet partagé.
 
+**Adresse IP publique** (1.12.1) est donnée par un service sur Internet. Atelier demande d’abord votre accord, et vous pouvez le retirer dans **Réglages**. [D’où viennent les mesures](capteurs.md) donne la source de chaque mesure pour AMD, Intel et NVIDIA, et les raisons d’une absence.
+
 **Musique** suit les lecteurs qui utilisent MPRIS, comme la plupart des lecteurs et des navigateurs. Atelier lit le titre en cours, sans rien enregistrer.
 
-Une mesure peut piloter la rotation, l’angle, la position, la taille, l’opacité, l’émission, l’intensité, la couleur ou la valeur affichée. Un objet **Texte** peut aussi afficher un nom de programme, l’adresse locale ou la version du système.
+Une mesure peut piloter la rotation, l’angle, la position, la taille, l’opacité, l’émission, l’intensité, la couleur ou la valeur affichée. Un objet **Texte** peut aussi afficher un nom de programme, une adresse IP ou la version du système.
 
 - **Entrée min.** et **Entrée max.** délimitent la mesure. **Sortie min.** et **Sortie max.** donnent le résultat à ces deux extrémités. Inversez les sorties pour inverser l’effet.
 - Avec la propriété **Couleur**, l’objet garde sa couleur sous l’entrée minimale et prend la **2e couleur** à partir de l’entrée maximale.
@@ -401,7 +413,7 @@ Les modèles doivent être au format glTF 2.0, avec des triangles et des texture
 | Extensions obligatoires incompatibles | Exportez de nouveau le modèle, sans compression ni extension propre au logiciel. |
 | Certains effets peuvent différer | Le modèle utilise des effets glTF ignorés par Atelier. Il reste utilisable. |
 | Les animations d’un modèle ne bougent pas dans le Studio | C’est normal. Ajoutez une animation du Studio à la place. |
-| **Indisponible** sur une mesure | Votre ordinateur ne la fournit pas, ou son pilote la réserve à l’administrateur. Choisissez une valeur de repli ou une autre mesure. |
+| **Indisponible** sur une mesure | Votre ordinateur ne la fournit pas, ou son pilote la réserve à l’administrateur. Voir [d’où viennent les mesures](capteurs.md). Choisissez une valeur de repli ou une autre mesure. |
 | Le thème 3D n’a pas pu démarrer | Le détail suit le message. Essayez une qualité plus légère et vérifiez votre pilote graphique. |
 | La scène ralentit | Baissez la qualité, puis retirez des ombres, des particules, des lumières ou des modèles détaillés. |
 | Une scène n’apparaît pas après une mise à jour | Quittez le gestionnaire depuis son icône du panneau, puis relancez-le. |

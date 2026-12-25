@@ -167,6 +167,14 @@ Comparaison du 25 décembre 2026 avec la [version 3.0.0 de ConkyForge](https://g
 - [ ] Essayer Atelier dans une session complète de GNOME, KDE, Xfce et MATE.
 - [ ] Faire essayer le Studio 2D dix minutes à quelqu’un d’autre.
 
+## Étape 12 · Polices et capteurs
+
+- [ ] Choisir une police de Google Fonts pour une scène, avec sa licence et sa copie dans le projet. Vérifié avec un service simulé, reste un vrai téléchargement.
+- [x] Lire la charge des cartes Intel, la température et l’énergie des cartes `xe`, les ventilateurs des cartes et la puissance du processeur, et distinguer plusieurs cartes NVIDIA.
+- [x] Nommer les sondes par fabricant, et écrire la page [D’où viennent les mesures](capteurs.md).
+- [x] Donner l’adresse IP privée, et l’adresse publique après accord.
+- [ ] Essayer les mesures sur une vraie carte AMD, NVIDIA et Intel séparée.
+
 ## Versions proposées
 
 | Version | Contenu |
@@ -185,5 +193,6 @@ Comparaison du 25 décembre 2026 avec la [version 3.0.0 de ConkyForge](https://g
 | **1.10.0** | Étape 9, boutons sur le bureau. Non publié |
 | **1.11.0** | Étape 10, plans, estompe et 36 modèles. Non publié |
 | **1.12.0** | Étape 11, consolidation : MATE, KDE, règles et panneau du Studio. Non publié |
+| **1.12.1** | Étape 12, polices de Google Fonts, capteurs AMD, Intel et NVIDIA, adresses IP. Non publié |
 
 Les images clés et les effets holographiques, prévus pour la 1.3.1 et la 1.3.2 dans le [plan 1.3](plan-1.3.md), passent après la 1.4.0. Ils apportent moins à un nouvel utilisateur.

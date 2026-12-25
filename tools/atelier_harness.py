@@ -75,10 +75,11 @@ def select(files):
                       "atelier/templates_windows.py", "atelier/templates_pixel.py", "atelier/templates_anime.py",
                       "atelier/kit.py", "atelier/desk.py", "atelier/layers.py", "atelier/fading.py", "atelier/fold.py",
                       "atelier/rules.py", "atelier/elements.py",
-                      "atelier/weather.py", "atelier/weather_dialog.py", "atelier/media.py",
+                      "atelier/weather.py", "atelier/weather_dialog.py", "atelier/media.py", "atelier/online.py", "atelier/background.py",
+                      "atelier/drivers.py", "atelier/drm.py", "atelier/google_fonts.py", "atelier/font_dialog.py",
                       "atelier/gallery.py", "atelier/forms.py", "atelier/community.py", "atelier/pictures.py"}:
             patterns.update(("test_clicks.py", "test_community.py", "test_dashboard.py", "test_desktop_scene.py", "test_effects.py", "test_fading.py",
-                             "test_gallery.py", "test_keyframes.py", "test_motion.py", "test_moving.py", "test_performance.py",
+                             "test_fonts.py", "test_gallery.py", "test_keyframes.py", "test_motion.py", "test_moving.py", "test_performance.py",
                              "test_shaders.py", "test_studio_2d.py", "test_styles.py", "test_visual_editor.py", "test_weather.py"))
         elif path in {"atelier/Pixel.ttf", "tools/pixel_font.py"}:
             patterns.add("test_shaders.py")

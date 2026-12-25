@@ -1,11 +1,10 @@
 """Choose the city of the weather."""
 
-import threading
-
 import language
 import weather
+from background import Background
 from language import tr
-from PyQt6.QtCore import QObject, Qt, pyqtSignal
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
@@ -17,22 +16,6 @@ from PyQt6.QtWidgets import (
     QPushButton,
     QVBoxLayout,
 )
-
-
-class Search(QObject):
-    """A request in the background. It outlives a window closed before the answer."""
-
-    done = pyqtSignal(object)  # the cities, or None when the service did not answer
-
-    def start(self, name):
-        threading.Thread(target=self.run, args=(name,), daemon=True).start()
-
-    def run(self, name):
-        try:
-            cities = weather.search(name, language.current)
-        except (OSError, ValueError, KeyError, TypeError, AttributeError):
-            cities = None
-        self.done.emit(cities)
 
 
 class CityDialog(QDialog):
@@ -72,8 +55,8 @@ class CityDialog(QDialog):
         layout.addWidget(buttons)
         for b in buttons.buttons():
             b.setAutoDefault(False)
-        self.worker = Search()
-        self.worker.done.connect(self.found)
+        self.worker = Background()
+        self.worker.done.connect(lambda _, cities: self.found(cities))
         self.finished.connect(lambda: self.worker.blockSignals(True))
         known = weather.place()
         self.state.setText(tr("Current city: {name}").format(name=known[0]) if known else tr("No city chosen."))
@@ -85,7 +68,7 @@ class CityDialog(QDialog):
         if len(name) > 1:
             self.button.setEnabled(False)
             self.state.setText(tr("Searching…"))
-            self.worker.start(name)
+            self.worker.start(name, weather.search, name, language.current)
 
     def found(self, cities):
         self.button.setEnabled(True)

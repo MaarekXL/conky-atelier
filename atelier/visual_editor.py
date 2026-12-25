@@ -24,10 +24,11 @@ import portable
 import scene_store as store
 import templates
 from assistant import Assistant, swatches
+from font_dialog import FontDialog
 from gallery import Gallery
 from language import tr
 from layers import Layers, glyph
-from metric_picker import MetricPicker, dragged
+from metric_picker import MetricPicker, agree, dragged
 from motion_panel import Animations, Bindings
 from project_dialog import ProjectDialog
 from PyQt6.QtCore import (
@@ -99,7 +100,7 @@ QPushButton#swatch {padding:2px;}
 QPushButton#swatch:checked {background:#23363b; border:2px solid #b4edaf;}
 QPushButton:checked, QPushButton#primary {background:#b4edaf; border-color:#b4edaf; color:#132e27;}
 QPushButton#primary {font-weight:600;}
-QPushButton:disabled {color:#667c80; background:#1b292e;}
+QPushButton:disabled, QPushButton#primary:disabled {border-color:#354c50; color:#667c80; background:#1b292e;}
 QListWidget, QTreeWidget, QPlainTextEdit, QComboBox QAbstractItemView {background:#101d22; border:1px solid #2b4046; border-radius:6px; outline:0;}
 QListWidget::item {padding:6px 3px; border-radius:4px;}
 QTreeWidget::item {padding:4px 3px;}
@@ -645,9 +646,12 @@ class Studio(QMainWindow):
         self.fonts = button("Font")
         faces = QMenu(self.fonts)
         for name in store.FONTS:
-            action = faces.addAction(tr(name), lambda n=name: self.change("font", n, True))
+            action = faces.addAction(tr(name), lambda n=name: self.set_font(n, {}))
             action.setCheckable(True)
             action.setData(name)
+        faces.addSeparator()
+        self.google = faces.addAction("Google Fonts…", self.choose_font)
+        self.google.setCheckable(True)
         self.fonts.setMenu(faces)
         layout.addLayout(row(self.colors, self.fonts))
         self.bg = button("", lambda: self.choose_color("background"))
@@ -1224,7 +1228,8 @@ class Studio(QMainWindow):
         self.insert(*blocks.block(name, style, self.palette_name(), self.bindings.sampler))
 
     def insert_measure(self, source, spot=None):
-        self.insert(*blocks.widget(source, self.palette_name(), self.bindings.sampler), spot)
+        if agree(self, source):
+            self.insert(*blocks.widget(source, self.palette_name(), self.bindings.sampler), spot)
 
     def resize_scene(self, _):
         size = self.size.currentData()
@@ -1272,8 +1277,11 @@ class Studio(QMainWindow):
         for key in ("light", "azimuth", "elevation"):
             block(self.spins[key], "setValue", doc.data[key])
         block(self.shadows, "setChecked", doc.data["shadows"])
+        face = doc.data["typeface"].get("family", "")
         for action in self.fonts.menu().actions():
-            action.setChecked(action.data() == doc.data["font"])
+            action.setChecked(not face and action.data() == doc.data["font"])
+        self.google.setText(f"Google Fonts · {face}…" if face else "Google Fonts…")
+        self.google.setChecked(bool(face))
         with QSignalBlocker(self.size):
             self.size.clear()
             size = tuple(doc.data["size"])
@@ -1428,6 +1436,20 @@ class Studio(QMainWindow):
     def selection(self, rows, alone):
         self.doc.select(rows, alone)
         self.refresh(False)
+
+    def set_font(self, name, typeface):
+        self.edit_motion(lambda data: data.update(font=name, typeface=typeface))
+
+    def choose_font(self):
+        dialog = FontDialog(self, self.doc.data["typeface"].get("family", ""))
+        try:
+            if dialog.exec():
+                self.set_font("Sans", self.doc.assets.add_font(dialog.font))
+        except ValueError as error:
+            self.message(error)
+        finally:
+            dialog.deleteLater()
+            self.refresh(False)  # the click has changed the mark of the menu
 
     def change(self, key, value, global_field=False):
         if self._building:
@@ -1601,7 +1623,12 @@ class Studio(QMainWindow):
         return point.x(), point.y()
 
     def drop_measure(self, source, place):
-        self.insert_measure(source, self.under(place))
+        point = self.under(place)
+        # A question cannot open before the end of the drag.
+        if source == "net.public":
+            QTimer.singleShot(0, lambda: self.insert_measure(source, point))
+        else:
+            self.insert_measure(source, point)
 
     def open_dialog(self):
         file, _ = QFileDialog.getOpenFileName(self, tr("Open…"), "", FILE_FILTER)

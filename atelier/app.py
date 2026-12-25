@@ -17,12 +17,13 @@ from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog,
 from language import tr
 import language
 import library as lib
+import online
 import performance
 import sandbox
 import studio
 import weather
 from editor import Editor, Preview, SceneEditor
-from metric_picker import plain
+from metric_picker import NOTICE, plain
 from placement import Placement
 from weather_dialog import CityDialog
 
@@ -46,7 +47,7 @@ QListWidget::item:selected { background: #354e43; color: #e6f4d9; }
 QPushButton, QToolButton { background: #30413e; color: #f0f3ea; padding: 7px 11px; border: 1px solid #485b53; border-radius: 5px; }
 QPushButton:hover, QToolButton:hover { background: #40564d; }
 QPushButton:checked { background: #c1e797; color: #1b2b21; }
-QPushButton:disabled, QToolButton:disabled { color: #899690; background: #293330; }
+QPushButton:disabled, QPushButton#primary:disabled, QPushButton#customize:disabled, QToolButton:disabled { color: #899690; background: #293330; }
 QToolButton::menu-indicator { subcontrol-position: right center; }
 QMenu { background: #25322f; color: #edf2e8; padding: 4px; }
 QMenu::item { padding: 7px 18px; } QMenu::item:selected { background: #415a4b; }
@@ -749,6 +750,10 @@ class Window(QMainWindow):
         city.setAutoDefault(False)
         city.clicked.connect(choose_city)
         form.addRow(tr("Weather"), city)
+        address = QCheckBox(tr("Ask for the public IP address"))
+        address.setToolTip(tr(NOTICE))
+        address.setChecked(online.allowed())
+        form.addRow(tr("Network"), address)
         fixed = QListWidget()
         for uid, theme in self.state["themes"].items():
             item = QListWidgetItem(theme["name"], fixed)
@@ -780,6 +785,7 @@ class Window(QMainWindow):
             self.state["mode"] = modes[mode.currentIndex()]
             self.state["power_profiles"] = {key: box.currentData() for key, box in power.items()}
             self.configure_power()
+            online.allow(address.isChecked())
             self.state["fixed"] = [fixed.item(i).data(ROLE) for i in range(fixed.count())
                                    if fixed.item(i).checkState() == Qt.CheckState.Checked]
             if start and start.isChecked() != self.state.get("autostart", False):

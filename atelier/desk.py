@@ -566,6 +566,7 @@ MARKS = {
     "cpu.load": "chip", "cpu.average": "chip", "cpu.freq": "wave", "cpu.temp": "thermo", "memory.used": "stick", "memory.free": "stick",
     "memory.swap": "stick", "disk.used": "drive", "disk.free": "drive", "disk.read": "drive", "disk.write": "drive", "net.down": "down",
     "net.up": "up", "net.address": "globe", "wifi.signal": "antenna", "gpu.load": "adapter", "gpu.active": "adapter", "gpu.temp": "thermo",
+    "net.public": "globe", "cpu.power": "chip", "gpu.fan": "adapter",
     "battery.charge": "cell", "battery.power": "cell", "uptime": "watch", "process.count": "steps", "system.name": "person",
     "system.kernel": "seed", "system.host": "computer",
 }

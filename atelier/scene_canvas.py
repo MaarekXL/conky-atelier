@@ -311,7 +311,8 @@ class Canvas(QQuickWidget):
             obj["visible"], obj["locked"] = store.seen(data, obj), store.held(data, obj)
             for key in ("model", "texture"):
                 if obj[key]:
-                    obj[key] = QUrl.fromLocalFile(str(doc.assets.paths[obj[key]].absolute())).toString()
+                    obj[key] = doc.assets.address(obj[key])
+        data["letters"] = [doc.assets.address(path) for path in data["typeface"].get("files", ())]
         data["knots"] = self.knots(doc.data)
         data["sheer"] = store.sheer(doc.data)
         self.panel.setProperty("payload", json.dumps(data, allow_nan=False))

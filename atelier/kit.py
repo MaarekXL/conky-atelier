@@ -184,7 +184,7 @@ def title(source):
                "cpu.temp": "Temperature", "memory.swap": "Swap", "gpu.load": "Graphics", "gpu.active": "Graphics",
                "wifi.signal": "Wi-Fi", "net.down": "Download", "net.up": "Upload", "disk.read": "Disk read",
                "disk.write": "Disk write", "uptime": "On for", "system.name": "System", "system.kernel": "Kernel",
-               "system.host": "Computer", "net.address": "Address", "cpu.freq": "Frequency", "memory.free": "Free memory",
+               "system.host": "Computer", "net.address": "Address", "net.public": "Public address", "cpu.freq": "Frequency", "memory.free": "Free memory",
                "disk.free": "Free disk", "process.count": "Processes", "battery.power": "Power", "gpu.temp": "Temperature",
                "weather.rain": "Rain"}[name])
 

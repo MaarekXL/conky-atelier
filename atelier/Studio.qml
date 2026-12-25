@@ -50,7 +50,12 @@ Rectangle {
     readonly property real fit: clean && !locked ? 1 : 0.94
     readonly property real base: framed ? Math.min(width/frame[0],height/frame[1])*fit*460/241 : Math.min(width,height)/241
     readonly property real unit: base * cam.zoom
-    readonly property var typeface: ({Sans:["",Font.DemiBold], Thin:["",Font.Light], Serif:["serif",Font.DemiBold],
+    // The scene can bring its font: the regular letters, then the bold ones.
+    readonly property var letters: doc && doc.letters ? doc.letters : []
+    FontLoader { id: regularFont; source: root.letters[0] || "" }
+    FontLoader { id: boldFont; source: root.letters[1] || "" }
+    readonly property var typeface: letters.length && regularFont.status===FontLoader.Ready
+                                    ? [regularFont.name, letters.length>1 ? Font.DemiBold : Font.Normal] : ({Sans:["",Font.DemiBold], Thin:["",Font.Light], Serif:["serif",Font.DemiBold],
                                       Monospace:["monospace",Font.DemiBold], Pixel:[pixelFont.name,Font.Normal]})[doc && doc.font ? doc.font : "Sans"]
     FontLoader { id: pixelFont; source: root.doc && root.doc.font==="Pixel" ? "Pixel.ttf" : "" }
     FontMetrics { id: ruler; font.pixelSize: 100; font.weight: root.typeface[1]; font.family: root.typeface[0] || Qt.application.font.family }
