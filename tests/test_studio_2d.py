@@ -475,8 +475,9 @@ class StudioTests(unittest.TestCase):
                 QTest.qWait(40)
                 picture = v.canvas.picture()
                 found[style] = bytes(picture.constBits().asarray(picture.sizeInBytes()))
-            if kind == "Text":  # a font without thin letters, such as DejaVu, draws the regular ones
+            if kind == "Text":  # DejaVu only has two weights: thin is regular, and semi-bold is bold
                 self.assertNotEqual(found.pop("Thin"), found[""])
+                self.assertNotEqual(found.pop("Bold"), found["Regular"])
             self.assertEqual(len(set(found.values())), len(found), kind)
         v.doc.data["objects"].clear()
         v.refresh()
