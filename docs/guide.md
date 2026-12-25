@@ -1,6 +1,6 @@
 # Conky Atelier guide
 
-This guide covers version 1.10.0. Features marked **1.3** are missing from 1.2.8 and earlier. [Français](guide.fr.md)
+This guide covers version 1.11.0. Features marked **1.3** are missing from 1.2.8 and earlier. [Français](guide.fr.md)
 
 - [Choose and adjust a theme](#choose-and-adjust-a-theme)
 - [Start from a gallery model](#start-from-a-gallery-model)
@@ -33,7 +33,7 @@ For a first try, start with the [fan tutorial](fan-tutorial.md).
 
 ## Start from a gallery model
 
-**Choose a model…**, in the main window, or **File → Gallery…**, in Studio, offers 35 models: twelve since 1.4.0, thirteen added in 1.6.0 and ten in 1.8.0. The preview is animated and uses the readings of your computer.
+**Choose a model…**, in the main window, or **File → Gallery…**, in Studio, offers 36 models: twelve since 1.4.0, thirteen added in 1.6.0, ten in 1.8.0 and one in 1.11.0. The preview is animated and uses the readings of your computer.
 
 1. Search for a model, or filter with **2D** and **3D**. Try `anime`, `pixel`, `shader` or `windows`.
 2. Click **Activate on desktop**, or **Edit in Studio** to adapt it.
@@ -75,6 +75,7 @@ For a first try, start with the [fan tutorial](fan-tutorial.md).
 | **Clockwork** | 3D | Gears and time |
 | **Helix** | 3D | Double helix and processor |
 | **Globe** | 3D | Globe and network traffic |
+| **Floating** | 2D | Time and readings laid on your wallpaper, which fade when all is calm |
 
 In the four Windows styles, the start menu is a drawing: it shows your busiest programs and your readings, but cannot be clicked. The backgrounds, icons and logos are redrawn for Atelier, without any Microsoft file. Windows and its logos are trademarks of Microsoft. Atelier is neither affiliated with nor endorsed by Microsoft.
 
@@ -130,7 +131,7 @@ To use your own composition again, select it, then choose **Keep as an element�
 | Align, space evenly | Buttons above the scene. A single object aligns with the window |
 | Copy, cut, paste | Ctrl+C, Ctrl+X, Ctrl+V, also from one scene to another |
 | Group, ungroup | Ctrl+G, Ctrl+Shift+G |
-| Bring forward, send backward | Ctrl+Page Up, Ctrl+Page Down |
+| Bring forward, send backward in its plane | Ctrl+Page Up, Ctrl+Page Down |
 | See every action | Right click |
 
 A group moves as one. Double-click one of its objects to change it alone.
@@ -286,6 +287,42 @@ A reading can control the rotation, angle, position, size, opacity, emission, in
 Gauges and bars fill from 0 to 100. For a larger reading, such as a frequency, choose an output from 0 to 100. A linked chart shows the last 24 seconds. Readings are taken every second on AC power and every three seconds on battery.
 
 Without a link, gauges, bars, counters and charts show the values you type.
+
+## Planes and fading · 1.11
+
+### Sort into three planes
+
+**Layers** holds three planes: **Front plane**, **Middle plane** and **Back plane**. Drag a line onto a plane to put it there, or choose **Plane** with a right click. New objects go to **Middle plane**, and the gallery models are already sorted.
+
+- The checkbox of a plane shows or hides everything it contains. Its second column locks it, without changing the lock of each object.
+- Click the name of a plane to set its fading or to **Select its objects**.
+- A group stays whole in a single plane. 3D objects stay behind the 2D objects of every plane.
+
+### Fade
+
+The **Fading** panel acts on what is selected: an object, a group, a plane, or the whole theme when nothing is selected.
+
+| Setting | Effect |
+|---|---|
+| **Opacity** | Makes the whole transparent, as a single picture |
+| **Blur** | Softens the scenery so that the readings stand out |
+| **Soft edges** | The edges disappear little by little, all around or on the chosen side |
+| **Background** | In the **Scene** tab. At 0%, only the objects remain on your wallpaper |
+
+A 3D object only takes the opacity.
+
+### Fade by itself
+
+Click **+ Rule**, then choose a ready-made condition: **Nothing is playing**, **The processor is quiet**, **At night, from 22:00 to 7:00**… or **Another measurement…**. Set the threshold, the opacity and the wait. The object comes back as soon as the condition ends. In Studio, the effect shows during playback.
+
+An object that has almost disappeared no longer takes clicks. The **Floating** model, in the gallery, brings these settings together.
+
+### On the desktop
+
+- Transparency needs a desktop with effects, such as Cinnamon, GNOME or KDE. Without them, the background color replaces the desktop.
+- The blur applies to the content of the theme, not to your wallpaper or your icons.
+- **Customize… → Theme opacity** fades a Studio theme without changing its project.
+- A scene that uses these settings needs 1.11.0.
 
 ## Show the scene on your desktop · 1.3
 

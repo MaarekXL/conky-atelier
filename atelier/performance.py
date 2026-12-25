@@ -62,6 +62,12 @@ def notes(objects, stats, name):
     return lines
 
 
+def opacity(theme):
+    """Opacity of a Studio theme on this computer, in percent."""
+    value = theme.get("style", {}).get("opacity", 100)
+    return value if type(value) is int and 10 <= value <= 100 else 100
+
+
 def frame_rate(fps, unplugged):
     return min(fps, BATTERY_RATE) if unplugged else fps
 

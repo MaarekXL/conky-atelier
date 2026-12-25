@@ -200,7 +200,7 @@ class MetricTests(unittest.TestCase):
     def test_empty_machine_reports_every_sensor_unavailable(self):
         values = self.sampler.sample(metrics.METRICS)
         self.assertEqual(values.keys(), metrics.METRICS.keys())
-        always = {"time.hour", "time.minute", "time.second", "time.day", "disk.used", "disk.free"}
+        always = {"time.hour", "time.clock", "time.minute", "time.second", "time.day", "disk.used", "disk.free"}
         self.assertEqual({k for k, v in values.items() if v is not None}, always)
 
     def test_processor_memory_clock(self):

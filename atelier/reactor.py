@@ -1,4 +1,5 @@
 """Reactor desktop renderer. Only the packaged scene is loaded."""
+import ctypes
 import json
 import math
 import os
@@ -9,7 +10,7 @@ import sys
 import time
 
 from PyQt6.QtCore import Qt, QTimer, QUrl
-from PyQt6.QtGui import QColor, QVector3D
+from PyQt6.QtGui import QColor, QGuiApplication, QVector3D
 from PyQt6.QtQuick import QSGRendererInterface
 from PyQt6.QtQuick3D import QQuick3DGeometry
 from PyQt6.QtQuickWidgets import QQuickWidget
@@ -81,6 +82,42 @@ def desktop_window(view, clickable=False):
     kinds = Qt.WindowType
     flags = kinds.Tool | kinds.FramelessWindowHint | kinds.WindowStaysOnBottomHint | kinds.WindowDoesNotAcceptFocus
     view.setWindowFlags(flags if clickable else flags | kinds.WindowTransparentForInput)
+
+
+def composited():
+    """Whether the desktop blends the windows. Without it, a transparent window shows black."""
+    if QGuiApplication.platformName() != "xcb":
+        return True
+    try:
+        x11 = ctypes.CDLL("libX11.so.6")
+    except OSError:
+        return False
+    x11.XOpenDisplay.restype = ctypes.c_void_p
+    x11.XInternAtom.restype = x11.XGetSelectionOwner.restype = ctypes.c_ulong
+    x11.XInternAtom.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int]
+    x11.XGetSelectionOwner.argtypes = [ctypes.c_void_p, ctypes.c_ulong]
+    x11.XDefaultScreen.argtypes = x11.XCloseDisplay.argtypes = [ctypes.c_void_p]
+    link = x11.XOpenDisplay(None)
+    if not link:
+        return False
+    try:
+        name = f"_NET_WM_CM_S{x11.XDefaultScreen(link)}".encode()
+        return bool(x11.XGetSelectionOwner(link, x11.XInternAtom(link, name, 0)))
+    finally:
+        x11.XCloseDisplay(link)
+
+
+def see_through(view, window=None):
+    """Let the desktop appear behind a scene. Called before the window is shown."""
+    for widget in {view, window or view}:
+        widget.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+    view.setClearColor(QColor(Qt.GlobalColor.transparent))
+
+    def look():
+        view.panel.setProperty("behind", "desktop" if composited() else "paper")
+
+    look()
+    view.clock.timeout.connect(look)  # the desktop can start blending after the theme
 
 
 def place(view, app):

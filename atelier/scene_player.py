@@ -14,7 +14,7 @@ import scene_store as store
 import wayland
 from PyQt6.QtCore import QEventLoop, QTimer
 from PyQt6.QtWidgets import QApplication
-from reactor import desktop_window, notify_ready, place, rendered
+from reactor import desktop_window, notify_ready, place, rendered, see_through
 from scene_canvas import Canvas
 
 LOAD_SECONDS = 9  # below the start timeout of the service
@@ -58,6 +58,10 @@ def main():
         area = app.primaryScreen().availableGeometry()
         view.resize(*store.window(document.data["size"], area.width(), area.height()))
         view.panel.setProperty("clean", True)
+        strength = float(os.getenv("CONKY_ATELIER_OPACITY", "100")) / 100
+        view.panel.setProperty("strength", strength)
+        if strength < 1 or store.sheer(document.data):
+            see_through(view)
         view.render_scene(document)
         place(view, app)
         mouse = clicks.Clicks(view, document.data) if clickable else None

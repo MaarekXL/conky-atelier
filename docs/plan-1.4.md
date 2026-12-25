@@ -149,6 +149,15 @@ Comparaison du 25 décembre 2026 avec la [version 3.0.0 de ConkyForge](https://g
 - [x] Relier les menus Démarrer, les barres des tâches et les commandes de musique des modèles.
 - [ ] Essayer les fenêtres de confirmation sur GNOME, KDE, Xfce et MATE.
 
+## Étape 10 · Plans et estompe
+
+- [x] Ranger les objets dans trois plans, à masquer, verrouiller ou estomper d’un geste. Trier les modèles de la galerie sans changer leur dessin.
+- [x] Régler l’opacité, le flou et les bords fondus d’un objet, d’un groupe, d’un plan ou du thème.
+- [x] Laisser voir le bureau derrière un thème, avec un réglage **Opacité du thème** par thème.
+- [x] Estomper selon une mesure ou l’heure, avec des conditions toutes prêtes. Ajouter le modèle **Flottant**.
+- [ ] Mesurer le coût du flou et des bords fondus sur la carte graphique du PC.
+- [ ] Essayer la transparence sur GNOME, KDE, Xfce et MATE.
+
 ## Versions proposées
 
 | Version | Contenu |
@@ -165,5 +174,6 @@ Comparaison du 25 décembre 2026 avec la [version 3.0.0 de ConkyForge](https://g
 | **1.8.0** | Étape 7, pixel art, anime, shaders et 35 modèles. Non publié |
 | **1.9.0** | Étape 8, Studio 2D, éléments et fenêtre principale. Non publié |
 | **1.10.0** | Étape 9, boutons sur le bureau. Non publié |
+| **1.11.0** | Étape 10, plans, estompe et 36 modèles. Non publié |
 
 Les images clés et les effets holographiques, prévus pour la 1.3.1 et la 1.3.2 dans le [plan 1.3](plan-1.3.md), passent après la 1.4.0. Ils apportent moins à un nouvel utilisateur.

@@ -186,8 +186,9 @@ class Section(QWidget):
                     widget.setCurrentIndex(widget.findData(value))
                 elif isinstance(widget, QDoubleSpinBox) and value is not None:
                     widget.setValue(value)
-        self.paint.setText(self.entry["color"].upper())
-        self.paint.setStyleSheet("border-left: 18px solid " + self.entry["color"] + "; text-align:left;")
+        if "color" in self.entry:
+            self.paint.setText(self.entry["color"].upper())
+            self.paint.setStyleSheet("border-left: 18px solid " + self.entry["color"] + "; text-align:left;")
         self.arrange(self.entry)
 
     def create(self, entry, repaint):

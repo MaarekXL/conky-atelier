@@ -444,6 +444,7 @@ TEMPLATES = {
     "Liquid": Template("2D", "Round tanks that fill with the readings.", styles.liquid),
     "Cockpit": Template("2D", "Dials, graduations and warning lights.", styles.cockpit),
     "Morning": Template("2D", "A station clock, the weather of your city and the music playing.", styles.morning),
+    "Floating": Template("2D", "No background: only the readings on your wallpaper. What is quiet fades.", styles.floating),
     "Pixel quest": Template("2D", "Pixel art: a hero, hearts for the battery and a monster fed by the processor.", pixel.quest),
     "Pixel city": Template("2D", "Pixel art: neon signs, a cat and rain drawn by a shader.", pixel.night),
     "System card": Template("2D", "Pixel art: the logo of your distribution and the facts about your computer.", pixel.card),

@@ -1,6 +1,6 @@
 # Guide de Conky Atelier
 
-Ce guide décrit la version 1.10.0. Les fonctions marquées **1.3** manquent dans la 1.2.8 et les versions plus anciennes. [English](guide.md)
+Ce guide décrit la version 1.11.0. Les fonctions marquées **1.3** manquent dans la 1.2.8 et les versions plus anciennes. [English](guide.md)
 
 - [Choisir et régler un thème](#choisir-et-régler-un-thème)
 - [Partir d’un modèle de la galerie](#partir-dun-modèle-de-la-galerie)
@@ -33,7 +33,7 @@ Pour un premier essai, suivez plutôt le [tutoriel du ventilateur](tutoriel-vent
 
 ## Partir d’un modèle de la galerie
 
-**Choisir un modèle…**, dans la fenêtre principale, ou **Fichier → Galerie…**, dans le Studio, propose 35 modèles : douze depuis la 1.4.0, treize ajoutés dans la 1.6.0 et dix dans la 1.8.0. L’aperçu est animé et utilise les mesures de votre ordinateur.
+**Choisir un modèle…**, dans la fenêtre principale, ou **Fichier → Galerie…**, dans le Studio, propose 36 modèles : douze depuis la 1.4.0, treize ajoutés dans la 1.6.0, dix dans la 1.8.0 et un dans la 1.11.0. L’aperçu est animé et utilise les mesures de votre ordinateur.
 
 1. Cherchez un modèle, ou filtrez avec **2D** et **3D**. Essayez `anime`, `pixel`, `shader` ou `windows`.
 2. Cliquez sur **Activer sur le bureau**, ou sur **Modifier dans le Studio** pour l’adapter.
@@ -75,6 +75,7 @@ Pour un premier essai, suivez plutôt le [tutoriel du ventilateur](tutoriel-vent
 | **Horlogerie** | 3D | Engrenages et heure |
 | **Hélice** | 3D | Double hélice et processeur |
 | **Globe** | 3D | Globe et trafic du réseau |
+| **Flottant** | 2D | Heure et mesures posées sur votre fond d’écran, qui s’effacent au calme |
 
 Dans les quatre styles Windows, le menu Démarrer est un dessin : il affiche vos programmes les plus actifs et vos mesures, mais ne se clique pas. Les fonds, les icônes et les logos sont redessinés pour Atelier, sans fichier de Microsoft. Windows et ses logos sont des marques de Microsoft. Atelier n’est ni affilié à Microsoft ni approuvé par cette société.
 
@@ -130,7 +131,7 @@ Pour réutiliser votre propre composition, sélectionnez-la, puis choisissez **G
 | Aligner, répartir | Boutons au-dessus de la scène. Un objet seul s’aligne sur la fenêtre |
 | Copier, couper, coller | Ctrl+C, Ctrl+X, Ctrl+V, aussi d’une scène à l’autre |
 | Grouper, dégrouper | Ctrl+G, Ctrl+Maj+G |
-| Avancer, reculer d’un plan | Ctrl+Page préc., Ctrl+Page suiv. |
+| Avancer, reculer dans son plan | Ctrl+Page préc., Ctrl+Page suiv. |
 | Voir toutes les actions | Clic droit |
 
 Un groupe se déplace d’un bloc. Double-cliquez sur un de ses objets pour le modifier seul.
@@ -286,6 +287,42 @@ Une mesure peut piloter la rotation, l’angle, la position, la taille, l’opac
 Les jauges et les barres se remplissent de 0 à 100. Pour une mesure plus grande, comme une fréquence, choisissez une sortie de 0 à 100. Un graphique relié affiche les 24 dernières secondes. Les mesures sont lues chaque seconde sur secteur et toutes les trois secondes sur batterie.
 
 Sans liaison, les jauges, barres, compteurs et graphiques affichent les valeurs que vous saisissez.
+
+## Plans et estompe · 1.11
+
+### Ranger en trois plans
+
+**Calques** contient trois plans : **Premier plan**, **Plan moyen** et **Arrière-plan**. Glissez une ligne sur un plan pour l’y ranger, ou choisissez **Plan** avec le clic droit. Les objets ajoutés vont dans **Plan moyen**, et les modèles de la galerie sont déjà rangés.
+
+- La case d’un plan montre ou masque tout ce qu’il contient. Sa deuxième colonne le verrouille, sans changer le verrou de chaque objet.
+- Cliquez sur le nom d’un plan pour régler son estompe ou pour **Sélectionner ses objets**.
+- Un groupe reste entier dans un seul plan. Les objets 3D restent derrière les objets 2D de tous les plans.
+
+### Estomper
+
+Le panneau **Estompe** agit sur ce qui est choisi : un objet, un groupe, un plan, ou tout le thème quand rien n’est sélectionné.
+
+| Réglage | Effet |
+|---|---|
+| **Opacité** | Rend l’ensemble transparent, comme une seule image |
+| **Flou** | Adoucit un décor pour que les mesures ressortent |
+| **Bords fondus** | Les bords disparaissent peu à peu, tout autour ou du côté choisi |
+| **Fond** | Dans l’onglet **Scène**. À 0 %, seuls les objets restent sur votre fond d’écran |
+
+Un objet 3D ne prend que l’opacité.
+
+### Estomper selon la situation
+
+Cliquez sur **+ Règle**, puis choisissez une condition toute prête : **Aucune lecture en cours**, **Le processeur est calme**, **La nuit, de 22 h à 7 h**… ou **Une autre mesure…**. Réglez le seuil, l’opacité et l’attente. L’objet revient aussitôt que la condition cesse. Dans le Studio, l’effet se voit pendant la lecture.
+
+Un objet presque invisible ne reçoit plus les clics. Le modèle **Flottant**, dans la galerie, réunit ces réglages.
+
+### Sur le bureau
+
+- La transparence demande un bureau avec effets, comme Cinnamon, GNOME ou KDE. Sans eux, la couleur de fond remplace le bureau.
+- Le flou porte sur le contenu du thème, pas sur votre fond d’écran ni vos icônes.
+- **Personnaliser… → Opacité du thème** estompe un thème du Studio sans modifier son projet.
+- Une scène qui utilise ces réglages demande la 1.11.0.
 
 ## Afficher la scène sur le bureau · 1.3
 

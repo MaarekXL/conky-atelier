@@ -8,6 +8,7 @@ import blocks
 import forms
 import metrics
 import motion
+import rules
 import scene_store as store
 from language import tr
 from PyQt6.QtCore import QRectF
@@ -25,6 +26,7 @@ class Kit(blocks.Maker):
         self.wide, self.high = store.view(self.scene)
         self.group = ""
         self.front = []
+        self.near = set()  # groups of the front plane
 
     def add(self, kind, x, y, width, height, color, **values):
         self.front.append(super().add(kind, x, y, width, height, color, **values))
@@ -37,12 +39,29 @@ class Kit(blocks.Maker):
         return self.known[source]
 
     @contextmanager
-    def part(self, name):
-        """Everything added inside belongs to one named group of the layers."""
+    def part(self, name, front=False):
+        """Everything added inside belongs to one named group of the layers, in the front plane if asked."""
         before, self.group = self.group, uuid.uuid4().hex
+        if front:
+            self.near.add(self.group)
         self.scene["groups"][self.group] = name
         yield
         self.group = before
+
+    def fade(self, ready, target=None, **values):
+        """Fade the current group, or another target, while a condition of rules.py holds."""
+        self.scene["rules"].append({**rules.ready(ready, target or self.group), **values})
+
+    def arrange(self):
+        """Sort the objects into planes: the scenery, the readings, then what stands in front of them."""
+        for obj in self.objects:
+            if obj["group"] or obj["kind"] not in ("Image", "Shader"):
+                break
+            obj["plane"] = "Background"
+        for obj in self.objects:
+            if obj["group"] in self.near:
+                obj["plane"] = "Foreground"
+        self.objects.sort(key=lambda obj: store.PLANES.index(obj["plane"]))
 
     def programs(self, count):
         """The most active programs, or facts about the system where programs cannot be read."""
@@ -139,6 +158,7 @@ class Kit(blocks.Maker):
             self.bindings[-1].update(in_high=top, out_high=top)
 
     def done(self, **camera):
+        self.arrange()
         self.scene["objects"] = self.objects
         self.scene["bindings"] = self.bindings
         used = {obj["group"] for obj in self.objects}

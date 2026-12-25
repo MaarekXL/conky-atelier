@@ -190,8 +190,8 @@ class ModelTests(unittest.TestCase):
                 doc = Document(store.empty(), target)
                 for part in found[:6]:
                     self.assertTrue(part.name)
-                    objects, bindings, animations, groups = elements.clone(part, self.assets, target)
-                    doc.insert(objects, bindings, animations=animations, groups=groups)
+                    objects, bindings, animations, groups, fading = elements.clone(part, self.assets, target)
+                    doc.insert(objects, bindings, animations=animations, groups=groups, fading=fading)
                     self.assertEqual(len(doc.selected), len(part.objects))
                 store.validate(doc.data)
                 ids = [obj["id"] for obj in doc.items]
@@ -348,7 +348,7 @@ class StudioTests(unittest.TestCase):
         v.doc.selected = [0, 1]
         v.action("group")
         group, line = next(iter(v.layers.groups.items()))
-        self.assertEqual((v.layers.topLevelItemCount(), line.childCount()), (2, 2))
+        self.assertEqual((v.layers.topLevelItemCount(), v.layers.homes["Middle"].childCount(), line.childCount()), (3, 2, 2))
         line.setText(0, "Menu")
         self.assertEqual(v.doc.data["groups"], {group: "Menu"})
         v.layers.groups[group].setCheckState(0, Qt.CheckState.Unchecked)

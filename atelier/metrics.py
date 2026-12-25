@@ -58,6 +58,7 @@ METRICS = {
     "sensor.fan": ("Fan speed", "rpm", 0, 5000),
     "sensor.volt": ("Voltage", "V", 0, 20),
     "time.hour": ("Hour (12 h dial)", "h", 0, 12),
+    "time.clock": ("Time of day (24 h)", "h", 0, 24),
     "time.minute": ("Minute", "min", 0, 60),
     "time.second": ("Second", "s", 0, 60),
     "time.day": ("Day of the month", "", 1, 31),
@@ -104,7 +105,7 @@ FIRST = {"cpu.load", "cpu.temp", "cpu.freq", "memory.used", "memory.free", "batt
          "battery.charging", "gpu.load", "gpu.temp", "gpu.memory", "disk.used", "disk.free", "net.down", "net.up",
          "wifi.signal", "time.hour", "time.minute", "time.second", "time.day", "uptime"}
 # Sources added after 1.3.1.
-LATER = {"system.updates": "1.5.2", **{name: "1.6.0" for name in (*METRICS, *TEXTS) if name.startswith(("weather.", "media."))}}
+LATER = {"system.updates": "1.5.2", "time.clock": "1.11.0", **{name: "1.6.0" for name in (*METRICS, *TEXTS) if name.startswith(("weather.", "media."))}}
 # Measured as a difference: the first reading gives no value.
 COUNTERS = {"cpu.load", "gpu.active", "disk.read", "disk.write", "disk.busy", "net.down", "net.up", "process.cpu"}
 RANKS = 5
@@ -784,6 +785,10 @@ class Sampler:
     def time_hour(self):
         t = self.now()
         return t.tm_hour % 12 + t.tm_min / 60 + t.tm_sec / 3600
+
+    def time_clock(self):
+        t = self.now()
+        return t.tm_hour + t.tm_min / 60 + t.tm_sec / 3600
 
     def time_minute(self):
         t = self.now()

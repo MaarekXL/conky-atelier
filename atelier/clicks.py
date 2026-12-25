@@ -17,7 +17,7 @@ NOWHERE = QRect(-10, -10, 1, 1)  # Wayland reads an empty region as the whole wi
 
 def wanted(scene):
     """Whether this scene has something to click, and the theme allows it."""
-    return os.getenv("CONKY_ATELIER_CLICKS") != "0" and any(obj["action"] and obj["visible"] for obj in scene["objects"])
+    return os.getenv("CONKY_ATELIER_CLICKS") != "0" and any(obj["action"] and store.seen(scene, obj) for obj in scene["objects"])
 
 
 class Shape:

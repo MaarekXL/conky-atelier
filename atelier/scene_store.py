@@ -16,6 +16,7 @@ import metrics
 import model_import
 import motion
 import portable
+import rules
 from language import tr
 from motion import within
 from portable import check
@@ -52,7 +53,7 @@ RANGES = {
     **{k: (-2000, 2000) for k in ("x", "y", "z")},
     **{k: (-360, 360) for k in ("rx", "ry", "rz")},
     **{k: (0.01, 20) for k in ("sx", "sy", "sz")},
-    **{k: (0, 100) for k in ("value", "rough", "metal", "reflection", "emission", "opacity")},
+    **{k: (0, 100) for k in ("value", "rough", "metal", "reflection", "emission", "opacity", "blur", "feather")},
     "power": (0, 20),
     "scroll": (0, 200),  # scene units per second, for a text wider than its frame
     "rate": (0.1, 60),  # frames per second of an animated picture
@@ -97,12 +98,29 @@ BASE = {k: v for k, v in portable.LIMITS.items() if k != portable.MODEL}
 BASE["scene.json"] = 256 << 10
 BASE["animations.json"] = BASE["bindings.json"] = 64 << 10
 MOTION = ("animations", "bindings")
+# From the back to the front. An object is drawn after those of the planes behind it.
+PLANES = ("Background", "Middle", "Foreground")
+PLANE_LABELS = {"Background": "Back plane", "Middle": "Middle plane", "Foreground": "Front plane"}
+SCENE = "Scene"  # the whole theme, where a group or a plane is expected
+OPEN = {"visible": True, "locked": False}
+VEIL = {"opacity": 100, "blur": 0, "feather": 0, "sides": "All"}
+EDGES = ("All", "Left", "Right", "Top", "Bottom", "Left and right", "Top and bottom")
 ASSET = re.compile(r"assets/[a-f0-9]{64}\.(glb|png)")
 EXAMPLES = Path(__file__).with_name("examples")
 # Written only when they differ, so that earlier versions still read the other scenes.
-EXTRAS = {"font": "Sans", "size": list(SIZE), "groups": {}}  # groups: names of the groups, by identifier
+EXTRAS = {
+    "font": "Sans",
+    "size": list(SIZE),
+    "groups": {},  # names of the groups, by identifier
+    # Since 1.11.0. The last three only hold what differs from the usual.
+    "backdrop": 100,  # opacity of the background
+    "planes": {},  # hidden and locked planes
+    "veils": {},  # fading of a group, a plane or the whole theme
+    "rules": [],
+}
+FADING = {"plane": "Middle", "blur": 0, "feather": 0, "sides": "All"}  # since 1.11.0
 MOVING = {"scroll": 0, "frames": 1, "rate": 12}  # since 1.7.0
-OBJECT_EXTRAS = {"align": "center", "style": "", "number": True, "pixels": 0, "locked": False, "action": "", **MOVING}
+OBJECT_EXTRAS = {"align": "center", "style": "", "number": True, "pixels": 0, "locked": False, "action": "", **MOVING, **FADING}
 DEFAULT_CAMERA = {"yaw": 0, "pitch": 0, "zoom": 1, "panX": 0, "panY": 0}
 
 
@@ -194,6 +212,36 @@ def boxes(objects):
             found.setdefault(obj["group"] or obj["id"], []).append(box(obj))
     return [(min(b[0] for b in group), min(b[1] for b in group), max(b[2] for b in group), max(b[3] for b in group))
             for group in found.values()]
+
+
+def seen(scene, obj):
+    """Whether an object and its plane are shown."""
+    return obj["visible"] and scene["planes"].get(obj["plane"], OPEN)["visible"]
+
+
+def held(scene, obj):
+    return obj["locked"] or scene["planes"].get(obj["plane"], OPEN)["locked"]
+
+
+def targets(scene):
+    """What a rule can fade, besides the objects."""
+    return {obj["group"] for obj in scene["objects"]} - {""} | {*PLANES, SCENE}
+
+
+def sheer(scene):
+    """Whether the desktop is seen through the window."""
+    veil = scene["veils"].get(SCENE, VEIL)
+    return scene["backdrop"] < 100 or veil["opacity"] < 100 or veil["feather"] > 0 or any(
+        entry["target"] == SCENE for entry in scene["rules"])
+
+
+def tidy(scene):
+    """Forget what the usual settings say already, and what has lost its target."""
+    found = targets(scene)
+    scene["planes"] = {key: value for key, value in scene["planes"].items() if value != OPEN}
+    scene["veils"] = {key: value for key, value in scene["veils"].items() if key in found and value != VEIL}
+    found |= {obj["id"] for obj in scene["objects"]}
+    scene["rules"] = [entry for entry in scene["rules"] if entry["target"] in found]
 
 
 def view(scene):
@@ -291,6 +339,8 @@ def validate(scene):
         check(obj["finish"] not in EFFECTS or obj["kind"] in motion.SHAPES)
         check(obj["style"] in STYLES.get(obj["kind"], ("",)))
         check(actions.valid(obj["action"]))
+        check(obj["plane"] in PLANES and obj["sides"] in EDGES)
+        check(obj["kind"] in WIDGETS or not (obj["blur"] or obj["feather"]))
         for k in ("visible", "shadow", "original", "number", "locked"):
             check(type(obj[k]) is bool)
         for k, limits in RANGES.items():
@@ -306,6 +356,10 @@ def validate(scene):
                 assets.add(path)
         check(bool(obj["model"]) == (obj["kind"] == "Model"))
         check(obj["kind"] != "Image" or obj["texture"])
+    ranks = [PLANES.index(obj["plane"]) for obj in objects]
+    check(ranks == sorted(ranks) and len({(obj["group"], obj["plane"]) for obj in objects if obj["group"]}) == len(
+        {obj["group"] for obj in objects} - {""}))
+    validate_fading(scene, ids)
     groups = scene["groups"]
     check(isinstance(groups, dict) and groups.keys() <= {obj["group"] for obj in objects} - {""})
     for name in groups.values():
@@ -316,6 +370,21 @@ def validate(scene):
     check(sum(o["kind"] == "Shader" for o in objects) <= MAX_SHADERS)
     motion.validate(scene["animations"], scene["bindings"], objects)
     return assets
+
+
+def validate_fading(scene, ids):
+    """The planes, what they and the groups fade to, and the rules."""
+    within(scene["backdrop"], 0, 100)
+    check(isinstance(scene["planes"], dict) and scene["planes"].keys() <= set(PLANES))
+    for entry in scene["planes"].values():
+        check(isinstance(entry, dict) and entry.keys() == OPEN.keys() and all(type(value) is bool for value in entry.values()))
+    found = targets(scene)
+    check(isinstance(scene["veils"], dict) and scene["veils"].keys() <= found)
+    for entry in scene["veils"].values():
+        check(isinstance(entry, dict) and entry.keys() == VEIL.keys() and entry["sides"] in EDGES)
+        for key in ("opacity", "blur", "feather"):
+            within(entry[key], *RANGES[key])
+    rules.validate(scene["rules"], ids | found)
 
 
 def digest(data):
@@ -380,6 +449,8 @@ class Assets:
             raise ValueError(tr("A scene supports up to 4 shaders."))
         if max(len(scene[key]) for key in MOTION) > motion.MAX_ENTRIES:
             raise ValueError(tr("A scene supports up to 64 animations and 64 system links."))
+        if len(scene["rules"]) > rules.MAX_RULES:
+            raise ValueError(tr("A scene supports up to 64 fading rules."))
         names = validate(scene)
         check(names <= self.paths.keys())
         if len(portable.encode(list(map(motion.pack, scene["animations"])))) > BASE["animations.json"]:
@@ -454,6 +525,10 @@ def minimum(scene):
         later.append("1.9.0")
     if any(obj["action"] for obj in scene["objects"]):
         later.append("1.10.0")
+    if any(scene[key] != EXTRAS[key] for key in ("backdrop", "planes", "veils", "rules")) or any(
+        obj[key] != value for obj in scene["objects"] for key, value in FADING.items()
+    ):
+        later.append("1.11.0")
     if later:
         return max(later, key=portable.version)
     if any(scene[key] != value for key, value in EXTRAS.items()) or any(

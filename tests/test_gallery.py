@@ -102,13 +102,13 @@ class TemplateTests(unittest.TestCase):
 
     def test_models_of_each_kind(self):
         kinds = [entry.kind for entry in templates.TEMPLATES.values()]
-        self.assertEqual((kinds.count("2D"), kinds.count("3D")), (27, 8))
+        self.assertEqual((kinds.count("2D"), kinds.count("3D")), (28, 8))
 
     def test_models_are_valid_everywhere(self):
         for name, _, scene in self.every():
             self.shared.verify(scene)
             self.assertEqual(blocks.is_flat(scene), templates.TEMPLATES[name].kind == "2D")
-            self.assertIn(store.minimum(scene), ("1.3.1", "1.3.2", "1.6.0", "1.7.0", "1.8.0", "1.9.0", "1.10.0"))
+            self.assertIn(store.minimum(scene), ("1.3.1", "1.3.2", "1.6.0", "1.7.0", "1.8.0", "1.9.0", "1.10.0", "1.11.0"))
             self.assertGreaterEqual(len(scene["objects"]), 5)
 
     def test_models_only_show_what_the_computer_measures(self):
@@ -364,7 +364,7 @@ class GalleryTests(unittest.TestCase):
             self.assertFalse(window.start.isEnabled() or window.edit.isEnabled())
             window.search.clear()
             window.kinds.buttons()[1].click()
-            self.assertEqual(len(shown()), 27)
+            self.assertEqual(len(shown()), 28)
             self.assertTrue(window.start.isEnabled())
             window.cancel.click()
 

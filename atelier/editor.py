@@ -6,7 +6,7 @@ from PyQt6.QtCore import QProcess, QProcessEnvironment, Qt, QTemporaryDir, QTime
 from PyQt6.QtGui import QColor, QPainter, QPixmap
 from PyQt6.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QDialog, QDialogButtonBox,
                              QFormLayout, QGridLayout, QHBoxLayout, QLabel, QPushButton,
-                             QSpinBox, QVBoxLayout, QWidget)
+                             QSlider, QSpinBox, QVBoxLayout, QWidget)
 
 import performance
 import sandbox
@@ -108,7 +108,7 @@ class Preview(QWidget):
 
 
 class SceneEditor(QDialog):
-    """Rendering quality of a Studio scene on this computer."""
+    """Quality, opacity and clicks of a Studio scene on this computer."""
     def __init__(self, theme, parent, cost=None):
         super().__init__(parent)
         self.theme = deepcopy(theme)
@@ -137,6 +137,16 @@ class SceneEditor(QDialog):
         self.clicks.setChecked(theme.get("style", {}).get("clicks", True))
         self.clicks.toggled.connect(self.changed)
         layout.addWidget(self.clicks)
+        self.opacity = QSlider(Qt.Orientation.Horizontal)
+        self.opacity.setRange(10, 100)
+        self.opacity.setValue(performance.opacity(theme))
+        self.opacity.setToolTip(tr("The desktop shows through the theme. Its colors and its file stay the same."))
+        self.share = QLabel()
+        line = QHBoxLayout()
+        line.addWidget(self.opacity, 1)
+        line.addWidget(self.share)
+        form.addRow(tr("Theme opacity"), line)
+        self.opacity.valueChanged.connect(self.changed)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save |
                                    QDialogButtonBox.StandardButton.Cancel)
         buttons.accepted.connect(self.accept)
@@ -148,7 +158,9 @@ class SceneEditor(QDialog):
 
     def changed(self, *_):
         name = self.qualities.currentData()
-        self.theme["style"] = {**self.theme.get("style", {}), "quality": name, "clicks": self.clicks.isChecked()}
+        self.theme["style"] = {**self.theme.get("style", {}), "quality": name, "clicks": self.clicks.isChecked(),
+                               "opacity": self.opacity.value()}
+        self.share.setText(f"{self.opacity.value()} %")
         lines = [tr("Quality hint " + name)]
         if performance.QUALITIES[name].fps:
             lines.append(tr("On battery, animation is limited to 10 FPS."))

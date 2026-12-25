@@ -284,6 +284,20 @@ Un seul shader par scène, sur 960 × 540 unités :
 
 Un shader lisse coûte comme une animation, car il change à chaque image. En pixel art, il n’est redessiné que 12 fois par seconde. Avec la qualité **Image fixe**, il ne bouge pas.
 
+### Plans et estompe de la 1.11.0
+
+Mesures du 25 décembre 2026 avec la 1.11.0 non installée, sur le bureau virtuel et **sans carte graphique**. Une mesure change à chaque image. Médiane de 32 images, en ms par image. La valeur sans effet est donnée au début et à la fin du relevé.
+
+| Réglage | Style XP | Style Windows 11 | Feu de camp |
+|---|---|---|---|
+| Sans effet | 19,0 à 17,5 | 22,0 à 23,6 | 12,5 à 12,7 |
+| Arrière-plan flou | 12,8 | 18,4 | 9,9 |
+| Arrière-plan à 60 % | 16,3 | 24,4 | 12,9 |
+| Bords du thème fondus | 15,3 | 12,1 | 8,5 |
+| Premier plan à 60 % | 13,9 | 21,5 | 13,0 |
+
+Aucun réglage ne ralentit nettement le dessin : un plan estompé qui ne change pas est gardé comme une image. Chaque plan ou groupe estompé demande en échange une image de sa taille en mémoire. Ces chiffres ne permettent pas de prévoir le coût sur une carte graphique, qui reste à mesurer.
+
 ## Limites
 
 La consommation dépend de l’ordinateur, de l’écran et des applications ouvertes. La charge GPU dépend des informations publiées par le pilote. Le tableau de la 1.2.10 compare Reactor à une scène différente. Ces relevés portent sur un seul ordinateur.

@@ -5,6 +5,7 @@ from math import cos, pi, sin
 import blocks
 import forms
 import metrics
+import scene_store as store
 from kit import Kit, graphics, rates, title
 from language import tr
 from PyQt6.QtCore import QPointF, QRectF, Qt
@@ -292,6 +293,39 @@ def morning(assets, sampler=None):
         kit.add("Text", c - half / 4, y + 5, half / 2 - 20, 9.5, muted, text=title(source), name=title(source), align="left")
         kit.reading(source, c + half / 4, y + 5, half / 2 - 20, 9.5, "right")
         kit.bar(source, c, y - 5, half - 20, 4, accents[i], style="Gradient")
+    return kit.done()
+
+
+def floating(assets, sampler=None):
+    """No background: the readings stand on the wallpaper of the desktop, and what is quiet fades."""
+    kit = Kit(assets, sampler, "Night", (1120, 230), "Thin")
+    accents, white, soft = kit.palette.accents, "#ffffff", "#dfe8ee"
+    kit.scene["backdrop"] = 0
+    wide = kit.wide
+    # A soft shade keeps the letters readable on a light picture.
+    kit.add("Card", 0, 0, wide, kit.high, "#0a1218", opacity=46, feather=70, name=tr("Shade"), plane="Background", locked=True)
+    left = -wide / 2 + 26
+    with kit.part(tr("Clock")):
+        kit.add("Clock", left + 62, 11, 124, 46, white, align="left", style="Shadow")
+        kit.add("Date", left + 62, -22, 124, 13, soft, align="left", style="Shadow")
+    shown, side, step = kit.percents(4), 62, 74
+    calm = {"cpu.load": "The processor is quiet", "memory.used": "The memory is mostly free", "battery.charge": "The battery is well charged"}
+    for i, source in enumerate(shown):
+        x = left + 178 + step * i
+        with kit.part(title(source)):
+            kit.gauge(source, x, 8, side, accents[i % len(accents)], style="Thin")
+            kit.add("Text", x, -35, step - 4, 11, soft, text=title(source), name=title(source), style="Shadow")
+            if source in calm:
+                kit.fade(calm[source], opacity=60)
+    if kit.has("media.title"):
+        x, room = wide / 2 - 62, 82
+        with kit.part(tr("Music")):
+            kit.reading("media.title", x, 20, room, 14, "left", white, scroll=blocks.TITLE_SPEED)
+            kit.reading("media.artist", x, 4, room, 11, "left", soft)
+            kit.bar("media.progress", x, -11, room, 3, accents[1])
+            kit.buttons(x, -28, 11, 22)
+            kit.fade("Nothing is playing")
+    kit.fade("At night, from 22:00 to 7:00", store.SCENE, opacity=60)
     return kit.done()
 
 

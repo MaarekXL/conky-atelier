@@ -19,7 +19,7 @@ class Document:
     def __init__(self, data, assets):
         self.data = data
         self.assets = assets
-        self.selected = [0] if self.items and not self.items[0]["locked"] else []
+        self.selected = [0] if self.items and not store.held(data, self.items[0]) else []
         self.undo_stack, self.redo_stack = [], []
         self.snapping = False
         self.flat = False  # front view: no depth, and objects align with each other
@@ -52,6 +52,8 @@ class Document:
         ids = {obj["id"] for obj in self.items}
         for key in ("animations", "bindings"):
             self.data[key] = [entry for entry in self.data[key] if entry["target"] in ids]
+        self.stack()
+        store.tidy(self.data)
         used = {obj["group"] for obj in self.items}
         self.data["groups"] = {key: name for key, name in self.data["groups"].items() if key in used}
         try:
@@ -62,6 +64,54 @@ class Document:
         self.undo_stack.append(before)
         del self.undo_stack[:-80]
         self.redo_stack.clear()
+
+    def stack(self):
+        """Keep the objects of a plane together, from the back to the front. A group stays in one plane."""
+        homes = {}
+        for i in (*self.selected, *range(len(self.items))):
+            if i < len(self.items) and self.items[i]["group"]:
+                homes.setdefault(self.items[i]["group"], self.items[i]["plane"])
+        for obj in self.items:
+            obj["plane"] = homes.get(obj["group"], obj["plane"])
+        order = sorted(range(len(self.items)), key=lambda i: store.PLANES.index(self.items[i]["plane"]))
+        if order != list(range(len(order))):
+            self.selected = [order.index(i) for i in self.selected if i < len(order)]
+            self.items[:] = [self.items[i] for i in order]
+
+    def move_to(self, rows, plane, near=-1, ahead=True):
+        """Send objects to a plane, with their groups, just in front of or behind the object near. -1 is the top of the plane."""
+        groups = {self.items[i]["group"] for i in rows} - {""}
+        within = near >= 0 and near not in rows and groups == {self.items[near]["group"]}  # a new order inside one group
+        if not within:
+            rows = [i for i, obj in enumerate(self.items) if i in rows or obj["group"] in groups]
+            if near >= 0 and near not in rows and self.items[near]["group"]:
+                same = [i for i, obj in enumerate(self.items) if obj["group"] == self.items[near]["group"]]
+                near = max(same) if ahead else min(same)
+        if near in rows:
+            return
+        was = self.snapshot()
+        moved, chosen = [self.items[i] for i in rows], [self.items[i]["id"] for i in self.selected]
+        target = self.items[near] if near >= 0 else None
+        for obj in moved:
+            obj["plane"] = plane
+        rest = [obj for i, obj in enumerate(self.items) if i not in rows]
+        place = len(rest) if target is None else rest.index(target) + ahead
+        self.items[:] = rest[:place] + moved + rest[place:]
+        rows = {obj["id"]: i for i, obj in enumerate(self.items)}
+        self.selected = [rows[uid] for uid in chosen]
+        self.commit(was)
+
+    def set_plane(self, plane, key, on):
+        """Show, hide or lock a plane. Its objects keep their own state."""
+        was = self.snapshot()
+        self.data["planes"][plane] = {**store.OPEN, **self.data["planes"].get(plane, {}), key: on}
+        self.commit(was)
+
+    def veil(self, target, key, value):
+        """Fade a group, a plane or the whole theme."""
+        was = self.snapshot()
+        self.data["veils"][target] = {**store.VEIL, **self.data["veils"].get(target, {}), key: value}
+        self.commit(was)
 
     def history(self, redo=False):
         source, target = self.undo_stack, self.redo_stack
@@ -74,13 +124,16 @@ class Document:
     def add(self, obj):
         self.insert([obj])
 
-    def insert(self, objects, bindings=(), then=None, animations=(), groups=None):
+    def insert(self, objects, bindings=(), then=None, animations=(), groups=None, fading=None):
         """One undoable step. then can still adjust the whole scene."""
         before = self.snapshot()
         self.items.extend(objects)
         self.data["bindings"].extend(bindings)
         self.data["animations"].extend(animations)
         self.data["groups"].update(groups or {})
+        if fading:
+            self.data["veils"].update(fading["veils"])
+            self.data["rules"] = self.data["rules"] + fading["rules"]
         self.selected = list(range(len(self.items) - len(objects), len(self.items)))
         if then:
             then(self.data)
@@ -155,9 +208,11 @@ class Document:
         chosen = sorted(self.selected)
         kept = [i for i in range(len(self.items)) if i not in self.selected]
         ahead = mode in ("front", "forward")
-        beyond = [i for i in kept if (i > chosen[-1] if ahead else i < chosen[0])]
+        # An object moves inside its plane.
+        near = [i for i in kept if self.items[i]["plane"] == self.items[self.current]["plane"]]
+        beyond = [i for i in near if (i > chosen[-1] if ahead else i < chosen[0])]
         if mode in ("front", "back"):
-            place = len(kept) if ahead else 0
+            place = 0 if not near else kept.index(near[-1]) + 1 if ahead else kept.index(near[0])
         elif beyond:
             near = beyond[0] if ahead else beyond[-1]
             group = self.items[near]["group"]
@@ -180,7 +235,7 @@ class Document:
         """Move a selection a little further, onto the lines of the other objects and of the window."""
         chosen = [objects[i] for i in self.selected]
         groups = {obj["group"] for obj in chosen} - {""}
-        others = [o for i, o in enumerate(objects) if i not in self.selected and o["group"] not in groups]
+        others = [o for i, o in enumerate(objects) if i not in self.selected and o["group"] not in groups and store.seen(self.data, o)]
         boxes = [store.box(obj) for obj in chosen]
         edges = [f(b[i] for b in boxes) for i, f in enumerate((min, min, max, max))]
         anchor = objects[self.current]
@@ -258,15 +313,23 @@ class Document:
                     obj["group"] = groups.setdefault(obj["group"], uuid.uuid4().hex)
                     if name:
                         self.data["groups"][obj["group"]] = name[:115] + " 2"
+                    veil = self.data["veils"].get(self.items[i]["group"])
+                    if veil:
+                        self.data["veils"][obj["group"]] = veil.copy()
+                self.data["rules"] += [{**entry, "id": uuid.uuid4().hex, "target": obj["id"]}
+                                       for entry in self.data["rules"] if entry["target"] == self.items[i]["id"]]
                 obj["name"] = obj["name"][:115] + " 2"
                 obj["x"] = min(2000, obj["x"] + 15)
                 selection.append(len(self.items))
                 self.items.append(obj)
+            for old, new in groups.items():
+                self.data["rules"] += [{**entry, "id": uuid.uuid4().hex, "target": new}
+                                       for entry in self.data["rules"] if entry["target"] == old]
             self.selected = selection
         elif mode in ("group", "ungroup"):
             group = uuid.uuid4().hex if mode == "group" else ""
             for i in self.selected:
-                self.items[i]["group"] = group
+                self.items[i].update(group=group, plane=self.items[self.current]["plane"])
         elif mode in ("x", "y", "z"):
             for i in self.selected:
                 self.items[i][mode] = self.items[self.current][mode]

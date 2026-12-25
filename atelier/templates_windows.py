@@ -184,7 +184,7 @@ def xp(assets, sampler=None):
         desk.say(tr("{n} readings").format(n=len(meters) + len(lines)), x + wide - 130, y + high - 22, 118, 16, 10, "#7b7763", align="right")
     left, top, width, tall = menu
     body = top + 66
-    with desk.part(tr("Start menu")):
+    with desk.part(tr("Start menu"), front=True):
         desk.piece(start, left, top, width, tall, tr("Frame"), 1.6, style="Stretch")
         desk.put("Card", left + 8, top + 8, 50, 50, "#ffffff", name=tr("Frame"))
         desk.mark("person", left + 9, top + 9, 48)
@@ -220,7 +220,7 @@ def xp(assets, sampler=None):
             with desk.click(CLICKS[name]):
                 desk.mark(face, at - 3, top + tall - 35, 30)
                 desk.say(tr(name), at + 30, top + tall - 32, long, 24, 11, "#ffffff")
-    with desk.part(tr("Taskbar")):
+    with desk.part(tr("Taskbar"), front=True):
         desk.piece(strip, 0, task, 1000, 30, tr("Strip"), 1.6, style="Stretch")
         desk.piece(green, 0, task, 107, 30, tr("Button"))
         desk.mark("flag", 8, task + 3, 24)
@@ -346,7 +346,7 @@ def seven(assets, sampler=None):
         desk.piece(foot, x + 8, y + high - 66, wide - 16, 58, tr("Strip"), style="Stretch")
         for i, source in enumerate(facts(desk)[:2]):
             desk.entry(source, x + 20 + 172 * i, y + high - 53, 166, dark, soft, 12, 28)
-    with desk.part(tr("Start menu")):
+    with desk.part(tr("Start menu"), front=True):
         pane(left + 1, top, width, tall, tr("Frame"), 8)
         desk.put("Card", left + 9, top + 9, 252, tall - 18, "#ffffff", style="Square", name=tr("Sheet"))
         desk.piece(field, left + 10, top + 374, 250, 58, tr("Search"), style="Stretch")
@@ -403,7 +403,7 @@ def seven(assets, sampler=None):
                 at = 450 + 67 * i
                 desk.field(source, side + 10, at, 146, white, pale, 11, 0.48, 16)
                 desk.graph(source, *desk.spot(side + 10, at + 18, 146, 42), ("#6fdc6a", "#5cc0f8")[i], limit, style="Area")
-    with desk.part(tr("Taskbar")):
+    with desk.part(tr("Taskbar"), front=True):
         desk.piece(strip, 0, task, 1000, 40, tr("Strip"), 1.6, style="Stretch")
         desk.piece(orb, 6, task, 42, 40, tr("Button"))
         desk.piece(held, 232, task + 1, 56, 38, tr("Button"), style="Stretch")
@@ -501,7 +501,7 @@ def ninety_five(assets, sampler=None):
             else:
                 for more, _ in rates(desk)[1:2]:
                     desk.field(more, left + 10, chart + 134, 188, ink, ink, 12, 0.5, 16)
-    with desk.part(tr("Start menu")):
+    with desk.part(tr("Start menu"), front=True):
         plate(2, menu, 222, task - menu - 3)
         desk.piece(banner, 6, menu + 4, 26, task - menu - 11, tr("Banner"))
         up = menu + 5
@@ -519,13 +519,13 @@ def ninety_five(assets, sampler=None):
             if more:
                 desk.say("▶", 200, up, 18, 38, 9, color, align="center")
             up += 39
-    with desk.part(tr("Programs")):
+    with desk.part(tr("Programs"), front=True):
         plate(*second)
         desk.say(tr("Most active"), second[0] + 10, second[1] + 5, second[2] - 20, 16, 11, "#505050")
         for i, source in enumerate(programs):
             desk.mark(APPS[i], second[0] + 8, second[1] + 24 + 30 * i, 22)
             desk.show(source, second[0] + 38, second[1] + 27 + 30 * i, second[2] - 48, 17, ink, style="Regular")
-    with desk.part(tr("Taskbar")):
+    with desk.part(tr("Taskbar"), front=True):
         plate(0, task, 900, 28, face, "Strip")
         plate(3, task + 4, 82, 22, face, "Button")
         desk.mark("trail", 8, task + 6, 18)
@@ -620,7 +620,7 @@ def eleven(assets, sampler=None):
             card(28, 490, 256, 114)
             for i, source in enumerate(facts(desk)[:3]):
                 desk.entry(source, 42, 497 + 34 * i, 228, ink, muted, 13)
-    with desk.part(tr("Start menu")):
+    with desk.part(tr("Start menu"), front=True):
         mica(left, top, wide, high)
         desk.put("Card", left + 24, top + 22, wide - 48, 34, "#d5dbe6", style="Round", name=tr("Edge"))
         desk.put("Card", left + 25, top + 23, wide - 50, 32, "#ffffff", style="Round", name=tr("Search"))
@@ -644,10 +644,10 @@ def eleven(assets, sampler=None):
         if desk.has("system.host"):
             desk.show("system.host", left + 86, top + high - 40, 260, 18, ink)
         desk.piece(off, left + wide - 61, top + high - 43, 21, 23, tr("Shut down"), action="session:shutdown")
-    with desk.part(tr("Side panel")):
+    with desk.part(tr("Side panel"), front=True):
         mica(right, 250, 280, 368)
     for i, (source, limit) in enumerate(rates(desk)[:2] or [("cpu.load", 100), ("memory.used", 100)]):
-        with desk.part(title(source)):
+        with desk.part(title(source), front=True):
             up = 264 + 116 * i
             card(right + 14, up, 252, 106)
             desk.sign(source, right + 26, up + 7, 18)
@@ -656,11 +656,11 @@ def eleven(assets, sampler=None):
             desk.graph(source, *desk.spot(right + 26, up + 32, 228, 64), colors[i], limit, style="Area")
     more = [s for s in ("cpu.temp", graphics(desk), "memory.free", "disk.free", "uptime", "process.count")
             if s and s not in rings and desk.has(s)][:3] or ["cpu.load"]
-    with desk.part(tr("Details")):
+    with desk.part(tr("Details"), front=True):
         card(right + 14, 496, 252, 108)
         for i, source in enumerate(more):
             desk.field(source, right + 26, 505 + 32 * i, 228, ink, muted, 14, 0.55, 20)
-    with desk.part(tr("Taskbar")):
+    with desk.part(tr("Taskbar"), front=True):
         desk.put("Card", 0, task, 1120, 48, "#eef3fb", style="Square", name=tr("Strip"), opacity=92)
         desk.put("Card", 0, task, 1120, 1, "#ffffff", style="Square", name=tr("Line"))
         at = 560 - 3.5 * 46

@@ -280,6 +280,7 @@ def start_part(uid, theme, index):
             env["CONKY_ATELIER_QUALITY"] = performance.selected(theme)
             if not theme.get("style", {}).get("clicks", True):
                 env["CONKY_ATELIER_CLICKS"] = "0"
+            env["CONKY_ATELIER_OPACITY"] = str(performance.opacity(theme))
         else:
             cfg = studio.RENDERER
             args = ["/usr/bin/python3", str(cfg)]

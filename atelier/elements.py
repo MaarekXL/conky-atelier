@@ -44,13 +44,18 @@ class Part(NamedTuple):
     bindings: list
     animations: list
     size: tuple = ()  # window of a wallpaper, in pixels
+    veil: dict = {}  # how its group fades
+    rules: list = []
 
 
 def cut(scene, rows, name, size=()):
     """The objects of a scene at these places, with their links and movements."""
     objects = [scene["objects"][i] for i in rows]
     ids = {obj["id"] for obj in objects}
-    return Part(name[:120], objects, *([e for e in scene[key] if e["target"] in ids] for key in ("bindings", "animations")), size)
+    groups = {obj["group"] for obj in objects}
+    whole = groups.pop() if len(groups) == 1 else ""  # a group keeps its own fading
+    return Part(name[:120], objects, *([e for e in scene[key] if e["target"] in ids] for key in ("bindings", "animations")), size,
+                scene["veils"].get(whole, {}), [e for e in scene["rules"] if e["target"] in ids | ({whole} - {""})])
 
 
 def parts(scene, deep=True):
@@ -117,9 +122,12 @@ def clone(part, source, target):
         objects.append(obj)
     if whole:
         groups[whole] = part.name
+    fading = {"veils": {whole: dict(part.veil)} if whole and part.veil else {},
+              "rules": [{**entry, "id": uuid.uuid4().hex, "target": ids.get(entry["target"], whole)} for entry in part.rules
+                        if entry["target"] in ids or whole]}
     links = [[{**deepcopy(entry), "id": uuid.uuid4().hex, "target": ids[entry["target"]]} for entry in entries]
              for entries in (part.bindings, part.animations)]
-    return objects, *links, groups
+    return objects, *links, groups, fading
 
 
 def readings(sampler):
@@ -370,9 +378,9 @@ class Elements(QDialog):
                 return
             self.pending = self.queue.pop(0)
             part = self.current.parts[self.pending]
-            objects, bindings, animations, groups = clone(part, self.current.assets, self.current.assets)
+            objects, bindings, _, groups, fading = clone(part, self.current.assets, self.current.assets)
             scene = store.empty()
-            scene.update(objects=objects, background=self.current.background, groups=groups)
+            scene.update(objects=objects, background=self.current.background, groups=groups, veils=fading["veils"])
             for obj in objects:
                 obj["visible"] = True
             for link in bindings:
@@ -421,9 +429,10 @@ class Pieces(QListWidget):
 def write(path, part, assets, project):
     """Keep a part in a file, as a small scene of its own. The folder of path receives its files."""
     target = store.Assets(path.parent)
-    objects, bindings, animations, groups = clone(part, assets, target)
+    objects, bindings, animations, groups, fading = clone(part, assets, target)
     scene = store.empty()
-    scene.update(objects=objects, bindings=bindings, animations=animations, groups=groups)
+    scene.update(objects=objects, bindings=bindings, animations=animations, groups=groups, **fading)
+    Document(scene, target).stack()
     blocks.fit(scene)
     store.write(path, scene, target, project)
 

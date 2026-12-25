@@ -10,6 +10,20 @@ Rectangle {
     readonly property var layers: doc ? doc.objects : []
     readonly property var cam: doc ? doc.camera : ({pitch:0,yaw:0,panX:0,panY:0,zoom:1})
     property int current: -1
+    // Groups drawn as one picture: their identifier, plane, place in the order and box.
+    readonly property var knots: doc && doc.knots ? doc.knots : []
+    property var dims: ({})      // opacity given by the rules to a group, a plane or the theme
+    property string behind: "picture"  // what a transparent theme shows: a picture in the Studio, the desktop, or its own background
+    property real strength: 1    // opacity chosen for the theme on this computer
+    readonly property bool sheer: strength<1 || (!!doc && !!doc.sheer)
+    readonly property color paper: doc ? doc.background : "#0f1b24"
+    // What the desktop shows, inside this view.
+    readonly property rect sheet: framed ? Qt.rect((width-frame[0]*base*241/460)/2,(height-frame[1]*base*241/460)/2,frame[0]*base*241/460,frame[1]*base*241/460)
+                                         : Qt.rect(0,0,width,height)
+    function level(key) {
+        const veil = doc && doc.veils ? doc.veils[key] : null
+        return (veil ? veil.opacity/100 : 1)*(dims[key] ?? 1)
+    }
     property string tool: "move"
     property bool clean: false
     property bool grid: true
@@ -44,8 +58,8 @@ Rectangle {
     property bool locked: false  // a picture that cannot be edited
     property string comma: "."  // decimal mark of the interface
     property var guides: []      // alignment lines: axis and position
-    readonly property bool bright: color.hslLightness > 0.6
-    readonly property real dusk: 1-color.hslLightness  // light added by an effect shows on a dark background only
+    readonly property bool bright: paper.hslLightness > 0.6
+    readonly property real dusk: 1-paper.hslLightness  // light added by an effect shows on a dark background only
     function ground(px, py) {
         // Point of the plane z = 0 under the pointer.
         const a = stage.mapTo3DScene(Qt.vector3d(px,py,1)), b = stage.mapTo3DScene(Qt.vector3d(px,py,101))
@@ -60,16 +74,21 @@ Rectangle {
     signal sweep(real left, real bottom, real right, real top)  // a rectangle drawn around objects
     signal motion(real dx, real dy)
     signal endEdit()
-    color: doc ? doc.background : "#0f1b24"
+    color: sheer && behind==="desktop" ? "transparent" : paper
     function rotationXYZ(rx, ry, rz) {
         const a = rx*Math.PI/360, b = ry*Math.PI/360, c = rz*Math.PI/360
         const x = Math.sin(a), y = Math.sin(b), z = Math.sin(c)
         const i = Math.cos(a), j = Math.cos(b), k = Math.cos(c)
         return Qt.quaternion(i*j*k+x*y*z, x*j*k-i*y*z, i*y*k+x*j*z, i*j*z-x*y*k)
     }
+    function home(plane) { return plane==="Background" ? far : plane==="Foreground" ? near : middle }
+    function card(row) {
+        const slot = labels.itemAt(row)
+        return slot ? slot.part : null
+    }
     function movable(row) {
         // Object whose movement properties are written by scene_canvas.py.
-        return layers[row].overlay ? labels.itemAt(row) : nodes.objectAt(row)
+        return layers[row].overlay ? card(row) : nodes.objectAt(row)
     }
     function project(o, dx, dy, dz) {
         // Camera bindings are dependencies even when the object stays in place.
@@ -84,7 +103,7 @@ Rectangle {
     }
     function hit(x,y) {
         for (let i = labels.count - 1; i >= 0; --i) {
-            let item = labels.itemAt(i)
+            let item = card(i)
             if (item && item.visible && !item.obj.locked && item.contains(item.mapFromItem(root,x,y))) return i
         }
         let picked = stage.pick(x,y).objectHit
@@ -97,8 +116,13 @@ Rectangle {
     function zone(row, left, bottom, right, top) {
         // Rectangle of an object in the window. The box is the one of scene_store.py, for the solid shapes.
         const obj = layers[row]
+        // Nothing to click on what has faded away.
+        const part = movable(row)
+        let shown = world.opacity*(obj.overlay || !part ? 1 : part.clarity)
+        for (let up = obj.overlay ? part : null; up; up = up.parent) shown *= up===world ? 1 : up.opacity
+        if (shown<.05) return Qt.rect(0,0,0,0)
         if (obj.overlay) {
-            const item = labels.itemAt(row)
+            const item = card(row)
             return item && item.visible ? item.mapToItem(root,0,0,item.width,item.height) : Qt.rect(0,0,0,0)
         }
         const node = nodes.objectAt(row)
@@ -141,6 +165,36 @@ Rectangle {
             c.fillRect(width/2,0,1,height)
             c.fillRect(0,height/2,width,1)
         }
+    }
+    Rectangle {
+        // Stands for the wallpaper of the desktop while a transparent theme is being made.
+        anchors.fill: parent
+        visible: root.sheer && root.behind==="picture"
+        gradient: Gradient {
+            GradientStop { position: 0; color: "#5f8aa0" }
+            GradientStop { position: 1; color: "#23343f" }
+        }
+    }
+    component Sheet: Veil {
+        property string key
+        readonly property var veil: root.doc && root.doc.veils ? root.doc.veils[key] || null : null
+        whole: true
+        opacity: root.level(key)
+        blur: veil ? veil.blur*.2*root.unit : 0
+        feather: veil ? veil.feather/100 : 0
+        sides: veil ? veil.sides : "All"
+        bounds: root.sheet
+    }
+    Sheet {
+    id: world
+    key: "Scene"
+    anchors.fill: parent
+    opacity: root.level(key)*root.strength
+    Rectangle {
+        anchors.fill: parent
+        visible: root.sheer
+        color: root.paper
+        opacity: root.doc ? root.doc.backdrop/100 : 1
     }
     View3D {
         id: stage
@@ -192,6 +246,8 @@ Rectangle {
                 property real turnZ: 0
                 property real swell: 1
                 property real fade: 1
+                // Its plane and its group fade a 3D object part by part.
+                readonly property real clarity: fade*(obj.plane ? root.level(obj.plane) : 1)*(obj.group ? root.level(obj.group) : 1)
                 property string tint: ""
                 property real glow: -1  // negative keeps the emission of the object
                 property real gain: 1
@@ -223,7 +279,7 @@ Rectangle {
                 // Motion turns the object around its own axes.
                 rotation: pose.times(root.rotationXYZ(turnX,turnY,turnZ))
                 scale: Qt.vector3d(obj.sx||1,obj.sy||1,obj.sz||1).times(swell)
-                opacity: effect ? 1 : fade  // Qt does not apply it to these materials, their shader does
+                opacity: effect ? 1 : clarity  // Qt does not apply it to these materials, their shader does
                 Texture { id: tex; source: node.obj.texture || "" }
                 PrincipledMaterial {
                     id: coating
@@ -244,14 +300,14 @@ Rectangle {
                         property color ink: node.paintColor
                         property real dusk: root.dusk
                         property real lamp: node.lamp
-                        property real sheer: coating.opacity*node.fade
+                        property real sheer: coating.opacity*node.clarity
                         shadingMode: CustomMaterial.Unshaded
                         // The shader multiplies its color by its opacity.
                         sourceBlend: CustomMaterial.One
                         destinationBlend: CustomMaterial.OneMinusSrcAlpha
                         // A closed shape hides its own back. A plane has two sides.
                         cullMode: node.obj.kind==="Plane" ? Material.NoCulling : Material.BackFaceCulling
-                        property color sky: root.color
+                        property color sky: root.paper
                         property vector3d sun: root.sun
                         property real sheen: coating.specularAmount
                         property real frost: coating.roughness
@@ -269,7 +325,7 @@ Rectangle {
                         property color ink: node.paintColor
                         property real dusk: root.dusk
                         property real lamp: node.lamp
-                        property real sheer: coating.opacity*node.fade
+                        property real sheer: coating.opacity*node.clarity
                         shadingMode: CustomMaterial.Unshaded
                         // The shader multiplies its color by its opacity.
                         sourceBlend: CustomMaterial.One
@@ -288,7 +344,7 @@ Rectangle {
                         property color ink: node.paintColor
                         property real dusk: root.dusk
                         property real lamp: node.lamp
-                        property real sheer: coating.opacity*node.fade
+                        property real sheer: coating.opacity*node.clarity
                         shadingMode: CustomMaterial.Unshaded
                         // The shader multiplies its color by its opacity.
                         sourceBlend: CustomMaterial.One
@@ -307,7 +363,7 @@ Rectangle {
                         property color ink: node.paintColor
                         property real dusk: root.dusk
                         property real lamp: node.lamp
-                        property real sheer: coating.opacity*node.fade
+                        property real sheer: coating.opacity*node.clarity
                         shadingMode: CustomMaterial.Shaded
                         sourceBlend: sheer<1 ? CustomMaterial.SrcAlpha : CustomMaterial.NoBlend
                         destinationBlend: sheer<1 ? CustomMaterial.OneMinusSrcAlpha : CustomMaterial.NoBlend
@@ -416,12 +472,49 @@ Rectangle {
             }
         }
     }
+    Sheet { id: far; key: "Background"; anchors.fill: parent }
+    Sheet { id: middle; key: "Middle"; anchors.fill: parent }
+    Sheet { id: near; key: "Foreground"; anchors.fill: parent }
+    Repeater {
+        id: folds
+        property int turn: 0  // counts the groups that come and go
+        model: root.knots.length
+        onItemAdded: turn += 1
+        onItemRemoved: (index, item) => { item.part.parent = null; turn += 1 }
+        delegate: Item {
+            id: fold
+            required property int index
+            readonly property Item part: Sheet {
+            readonly property var knot: root.knots[fold.index] || ({key:"", plane:"Middle", at:0, box:[0,0,0,0]})
+            parent: root.home(knot.plane)
+            key: knot.key
+            z: knot.at
+            width: root.width; height: root.height
+            bounds: Qt.rect(root.width/2+(knot.box[0]-root.cam.panX)*root.unit, root.height/2-(knot.box[3]-root.cam.panY)*root.unit,
+                            (knot.box[2]-knot.box[0])*root.unit, (knot.box[3]-knot.box[1])*root.unit)
+            }
+        }
+    }
     Repeater {
         id: labels
         model: root.layers.length
+        // Qt may delete it later: until then, it would still show above the new scene.
+        onItemRemoved: (index, item) => { item.part.parent = null }
         delegate: Item {
-            id: tag
+            // The part lives in its plane or its group, away from the order of this list.
+            id: slot
             required property int index
+            readonly property Item part: Veil {
+            id: tag
+            readonly property int index: slot.index
+            parent: {
+                const again = folds.turn, i = obj.group ? root.knots.findIndex(knot => knot.key===obj.group) : -1
+                return i>=0 && folds.itemAt(i) ? folds.itemAt(i).part : root.home(obj.plane)
+            }
+            z: index
+            blur: (obj.blur||0)*.2*factor
+            feather: (obj.feather||0)/100
+            sides: obj.sides || "All"
             readonly property var obj: root.layers[index] || ({})
             property real shiftX: 0
             property real shiftY: 0
@@ -551,7 +644,7 @@ Rectangle {
                             property real ratio: tag.width/tag.height
                             property vector2d grid: glass.rows ? Qt.vector2d(glass.width,glass.rows) : Qt.vector2d(0,0)
                             property vector3d ink: Qt.vector3d(tag.ink.r,tag.ink.g,tag.ink.b)
-                            property vector3d ground: Qt.vector3d(root.color.r,root.color.g,root.color.b)
+                            property vector3d ground: Qt.vector3d(root.paper.r,root.paper.g,root.paper.b)
                             shadingMode: CustomMaterial.Unshaded
                             sourceBlend: CustomMaterial.One
                             destinationBlend: CustomMaterial.OneMinusSrcAlpha
@@ -624,7 +717,9 @@ Rectangle {
                 onVisibleChanged: if (visible) requestPaint()
                 onPaint: if (visible) Widgets.paint(getContext("2d"),width,height,tag,root.stamp,track)
             }
+            }
         }
+    }
     }
     Item {
         // Edge of the desktop window.

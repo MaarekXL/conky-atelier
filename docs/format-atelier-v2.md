@@ -23,14 +23,14 @@ Archive ZIP sur un seul volume, sans chiffrement, commentaire global ni ZIP64. L
 
 Les six premiers membres sont obligatoires. Une scène utilise 96 ressources au maximum, 24 avant la 1.9.0. Le nom d’une ressource est le SHA-256 de son contenu, en 64 caractères hexadécimaux minuscules. L’archive contient exactement les ressources citées dans `scene.json`. Tout autre membre est refusé.
 
-Les fichiers JSON sont en UTF-8, sans clé répétée. Tous les champs décrits sont obligatoires, sauf `font`, `size`, `align`, `style`, `number`, `scroll`, `frames`, `rate`, `pixels`, `locked` et `groups`, et tout champ inconnu est refusé. Les nombres sont finis. Un booléen n’est pas accepté à la place d’un nombre.
+Les fichiers JSON sont en UTF-8, sans clé répétée. Tous les champs décrits sont obligatoires, sauf `font`, `size`, `align`, `style`, `number`, `scroll`, `frames`, `rate`, `pixels`, `locked`, `action`, `plane`, `blur`, `feather`, `sides`, `groups`, `backdrop`, `planes`, `veils` et `rules`, et tout champ inconnu est refusé. Les nombres sont finis. Un booléen n’est pas accepté à la place d’un nombre.
 
 ## theme.json
 
 | Clé | Règle |
 |---|---|
 | `formatVersion` | Entier `2` |
-| `minAtelier` | Version minimale de l’application. Atelier écrit `1.2.8` pour une scène fixe et `1.2.9` dès qu’il y a une animation ou une liaison, et `1.3.1` dès qu’une source ajoutée dans cette version est utilisée. Il écrit `1.3.2` si la scène contient `font`, `size`, `align` ou un objet `Card`, `1.5.2` si elle utilise `system.updates`, et `1.6.0` si elle contient `style`, `number`, un objet `Dial`, la météo ou le lecteur de musique, et `1.7.0` si elle contient `scroll`, `frames`, `rate`, un effet de `finish` ou un champ facultatif d’animation. Il écrit `1.8.0` si elle contient un objet `Shader`, la police `Pixel` ou un style `Pixel` ou `Hearts`, et `1.9.0` si elle contient `groups`, `locked`, un style de carte, d’image ou de texte, plus de 64 objets ou plus de 24 ressources. Il écrit `1.10.0` si un objet contient `action`. Les versions se comparent nombre par nombre : `1.10.0` suit `1.9.0`. |
+| `minAtelier` | Version minimale de l’application. Atelier écrit `1.2.8` pour une scène fixe et `1.2.9` dès qu’il y a une animation ou une liaison, et `1.3.1` dès qu’une source ajoutée dans cette version est utilisée. Il écrit `1.3.2` si la scène contient `font`, `size`, `align` ou un objet `Card`, `1.5.2` si elle utilise `system.updates`, et `1.6.0` si elle contient `style`, `number`, un objet `Dial`, la météo ou le lecteur de musique, et `1.7.0` si elle contient `scroll`, `frames`, `rate`, un effet de `finish` ou un champ facultatif d’animation. Il écrit `1.8.0` si elle contient un objet `Shader`, la police `Pixel` ou un style `Pixel` ou `Hearts`, et `1.9.0` si elle contient `groups`, `locked`, un style de carte, d’image ou de texte, plus de 64 objets ou plus de 24 ressources. Il écrit `1.10.0` si un objet contient `action`, et `1.11.0` si la scène utilise les plans, l’estompe ou `time.clock`. Les versions se comparent nombre par nombre : `1.10.0` suit `1.9.0`. |
 | `id` | Identifiant du projet, 32 caractères hexadécimaux minuscules |
 | `name` | 1 à 100 caractères |
 | `author` | 1 à 100 caractères |
@@ -56,6 +56,10 @@ Les textes n’acceptent pas de caractère de contrôle, donc pas de retour à l
 | `elevation` | −90 à 90 degrés | -35 |
 | `shadows` | Ombres de la scène, booléen | `false` |
 | `groups` | Facultatif (1.9.0). Noms des groupes : un objet dont chaque clé est le `group` d’au moins un objet et chaque valeur un nom de 1 à 120 caractères | `{}` |
+| `backdrop` | Facultatif (1.11.0). Opacité du fond, 0 à 100 %. À 0, seuls les objets restent | 100 |
+| `planes` | Facultatif (1.11.0). Plans masqués ou verrouillés : `Background`, `Middle` ou `Foreground`, chacun avec les booléens `visible` et `locked` | `{}` |
+| `veils` | Facultatif (1.11.0). Estompe d’un groupe, d’un plan ou du thème, voir plus bas | `{}` |
+| `rules` | Facultatif (1.11.0). Tableau de 64 règles au maximum, voir plus bas | `[]` |
 | `font` | Facultatif. Police des widgets : `Sans`, `Thin`, `Serif`, `Monospace` ou `Pixel` | `Sans` |
 | `size` | Facultatif. Largeur et hauteur de la fenêtre du bureau en pixels, deux entiers de 120 à 3840 | `[460, 524]` |
 
@@ -96,6 +100,9 @@ L’ordre du tableau est celui des calques. Pour les widgets, le dernier s’aff
 | `number` | Facultatif, `true` par défaut. Une jauge affiche sa valeur |
 | `locked` | Facultatif, `false` par défaut (1.9.0). Dans le Studio, un clic sur la scène passe au travers de l’objet |
 | `action` | Facultatif, vide par défaut (1.10.0). Ce que fait un clic sur le bureau, voir plus bas |
+| `plane` | Facultatif (1.11.0). Plan de l’objet : `Background`, `Middle` par défaut, ou `Foreground` |
+| `blur`, `feather` | Facultatifs, nuls par défaut (1.11.0). Flou et bords fondus d’un widget, 0 à 100. Toujours nuls pour un objet 3D |
+| `sides` | Facultatif, `All` par défaut (1.11.0). Côtés fondus, voir plus bas |
 | `scroll` | Facultatif, nul par défaut. Vitesse d’un `Text` plus large que son cadre, 0 à 200 unités par seconde |
 | `frames` | Facultatif. Nombre d’images d’une `Image` animée, 1 à 240. Entier |
 | `rate` | Facultatif. Images par seconde, 0.1 à 60, et 12 par défaut |
@@ -165,6 +172,34 @@ Les widgets, de `Text` à `Image`, sont dessinés face à l’écran. Ils utilis
 | `Lava` | `#ff5a14` | 0 | 0 | 0 | 70 |
 
 Les cinq derniers datent de la 1.7.0 et sont réservés aux formes et à `Model`. Un shader fourni avec Atelier les dessine, si `original` est faux. `Glass` et `Crystal` utilisent `color`, `opacity`, `rough`, `reflection` et `emission`. `Hologram`, `Energy` et `Lava` utilisent `color`, `opacity` et `emission`, et bougent seuls. `texture` est alors ignorée. Un projet ne peut pas fournir de shader.
+
+### Plans et estompe
+
+Depuis la 1.11.0. Les objets du tableau sont rangés par plan : `Background`, puis `Middle`, puis `Foreground`. Tous les objets d’un groupe sont dans le même plan. Les objets 3D restent derrière les widgets de tous les plans.
+
+Chaque clé de `veils` est l’identifiant d’un groupe présent, un plan, ou `Scene` pour tout le thème. Sa valeur possède quatre champs, appliqués à l’ensemble comme à une seule image.
+
+| Champ de `veils` | Règle |
+|---|---|
+| `opacity` | Opacité de l’ensemble, 0 à 100 % |
+| `blur`, `feather` | Flou et bords fondus, 0 à 100 |
+| `sides` | `All`, `Left`, `Right`, `Top`, `Bottom`, `Left and right` ou `Top and bottom` |
+
+Un objet 3D ne prend que l’opacité de son groupe, de son plan et du thème.
+
+Une règle de `rules` estompe sa cible tant qu’une condition est remplie, puis lui rend aussitôt son opacité.
+
+| Champ de `rules` | Règle |
+|---|---|
+| `id` | 32 caractères hexadécimaux minuscules, unique parmi les règles |
+| `target` | Identifiant d’un objet ou d’un groupe, un plan, ou `Scene` |
+| `source` | Mesure de `bindings.json`, sauf un texte |
+| `when` | `above`, `below`, `between` ou `missing` : au-dessus de `level`, au-dessous, de `level` à `until`, ou mesure indisponible |
+| `level`, `until` | Seuils, −1000000 à 1000000. Avec `time.clock`, de 22 à 7 passe par minuit |
+| `opacity` | Opacité atteinte, 0 à 100 % |
+| `wait` | Durée de la condition avant l’estompe, 0 à 3600 secondes |
+
+Si plusieurs règles visent la même cible, la plus basse opacité l’emporte. Une mesure indisponible ne remplit que `missing`. Sans lecteur ouvert, `media.playing` vaut 0.
 
 ## animations.json
 
@@ -261,6 +296,7 @@ Les plages d’entrée ci-dessous sont celles proposées par le Studio.
 | `net.down` | Kio/s | 0 à 2048 |
 | `net.up` | Kio/s | 0 à 2048 |
 | `wifi.signal` | % | 0 à 100 |
+| `time.clock` | heures, avec les minutes en décimales | 0 à 24 |
 | `time.hour` | heures, sur un cadran de douze | 0 à 12 |
 | `time.minute` | minutes | 0 à 60 |
 | `time.second` | secondes | 0 à 60 |

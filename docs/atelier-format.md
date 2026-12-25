@@ -24,14 +24,14 @@ A single-volume ZIP archive without encryption, global comment or ZIP64. Stored 
 
 The first six members are required. A scene uses at most 96 assets, 24 before 1.9.0. The name of an asset is the SHA-256 of its content, as 64 lowercase hexadecimal characters. The archive contains exactly the assets named in `scene.json`. Any other member is rejected.
 
-JSON files use UTF-8 and unique keys. Every field described here is required, except `font`, `size`, `align`, `style`, `number`, `scroll`, `frames`, `rate`, `pixels`, `locked` and `groups`, and unknown fields are rejected. Numbers are finite. A boolean is not accepted in place of a number.
+JSON files use UTF-8 and unique keys. Every field described here is required, except `font`, `size`, `align`, `style`, `number`, `scroll`, `frames`, `rate`, `pixels`, `locked`, `action`, `plane`, `blur`, `feather`, `sides`, `groups`, `backdrop`, `planes`, `veils` and `rules`, and unknown fields are rejected. Numbers are finite. A boolean is not accepted in place of a number.
 
 ## theme.json
 
 | Key | Rule |
 |---|---|
 | `formatVersion` | Integer `2` |
-| `minAtelier` | Minimum application version. Atelier writes `1.2.8` for a still scene and `1.2.9` once there is an animation or link, and `1.3.1` once a source added in that version is used. It writes `1.3.2` if the scene holds `font`, `size`, `align` or a `Card` object, `1.5.2` if it uses `system.updates`, and `1.6.0` if it holds `style`, `number`, a `Dial` object, the weather or the music player, and `1.7.0` if it holds `scroll`, `frames`, `rate`, an effect in `finish`, or an optional animation field. It writes `1.8.0` if it holds a `Shader` object, the `Pixel` font, or a `Pixel` or `Hearts` style, and `1.9.0` if it holds `groups`, `locked`, a style of card, image or text, more than 64 objects or more than 24 assets. It writes `1.10.0` if an object holds `action`. Versions compare number by number: `1.10.0` follows `1.9.0`. |
+| `minAtelier` | Minimum application version. Atelier writes `1.2.8` for a still scene and `1.2.9` once there is an animation or link, and `1.3.1` once a source added in that version is used. It writes `1.3.2` if the scene holds `font`, `size`, `align` or a `Card` object, `1.5.2` if it uses `system.updates`, and `1.6.0` if it holds `style`, `number`, a `Dial` object, the weather or the music player, and `1.7.0` if it holds `scroll`, `frames`, `rate`, an effect in `finish`, or an optional animation field. It writes `1.8.0` if it holds a `Shader` object, the `Pixel` font, or a `Pixel` or `Hearts` style, and `1.9.0` if it holds `groups`, `locked`, a style of card, image or text, more than 64 objects or more than 24 assets. It writes `1.10.0` if an object holds `action`, and `1.11.0` if the scene uses planes, fading or `time.clock`. Versions compare number by number: `1.10.0` follows `1.9.0`. |
 | `id` | Project identifier, 32 lowercase hexadecimal characters |
 | `name` | 1 to 100 characters |
 | `author` | 1 to 100 characters |
@@ -57,6 +57,10 @@ Text values do not accept control characters, so they have no line breaks.
 | `elevation` | −90 to 90 degrees | -35 |
 | `shadows` | Scene shadows, boolean | `false` |
 | `groups` | Optional (1.9.0). Names of the groups: an object in which each key is the `group` of at least one object and each value a name of 1 to 120 characters | `{}` |
+| `backdrop` | Optional (1.11.0). Opacity of the background, 0 to 100%. At 0, only the objects remain | 100 |
+| `planes` | Optional (1.11.0). Hidden or locked planes: `Background`, `Middle` or `Foreground`, each with the booleans `visible` and `locked` | `{}` |
+| `veils` | Optional (1.11.0). Fading of a group, a plane or the theme, see below | `{}` |
+| `rules` | Optional (1.11.0). Array of at most 64 rules, see below | `[]` |
 | `font` | Optional. Font of the widgets: `Sans`, `Thin`, `Serif`, `Monospace` or `Pixel` | `Sans` |
 | `size` | Optional. Width and height of the desktop window in pixels, two integers from 120 to 3840 | `[460, 524]` |
 
@@ -97,6 +101,9 @@ The array order is the layer order. For widgets, the last one is drawn on top. E
 | `number` | Optional, `true` by default. A gauge shows its value |
 | `locked` | Optional, `false` by default (1.9.0). In Studio, a click on the scene passes through the object |
 | `action` | Optional, empty by default (1.10.0). What a click on the desktop does, see below |
+| `plane` | Optional (1.11.0). Plane of the object: `Background`, `Middle` by default, or `Foreground` |
+| `blur`, `feather` | Optional, zero by default (1.11.0). Blur and soft edges of a widget, 0 to 100. Always zero for a 3D object |
+| `sides` | Optional, `All` by default (1.11.0). Edges that fade, see below |
 | `scroll` | Optional, zero by default. Speed of a `Text` wider than its frame, 0 to 200 units per second |
 | `frames` | Optional. Number of frames of an animated `Image`, 1 to 240. Integer |
 | `rate` | Optional. Frames per second, 0.1 to 60, and 12 by default |
@@ -166,6 +173,34 @@ Widgets, from `Text` to `Image`, are drawn facing the screen. They only use `rz`
 | `Lava` | `#ff5a14` | 0 | 0 | 0 | 70 |
 
 The last five date from 1.7.0 and suit shapes and `Model` only. A shader shipped with Atelier draws them when `original` is false. `Glass` and `Crystal` use `color`, `opacity`, `rough`, `reflection` and `emission`. `Hologram`, `Energy` and `Lava` use `color`, `opacity` and `emission`, and move on their own. `texture` is then ignored. A project cannot bring its own shader.
+
+### Planes and fading
+
+Since 1.11.0. The objects of the array are sorted by plane: `Background`, then `Middle`, then `Foreground`. All the objects of a group are in the same plane. 3D objects stay behind the widgets of every plane.
+
+Each key of `veils` is the identifier of an existing group, a plane, or `Scene` for the whole theme. Its value has four fields, applied to the whole as to a single picture.
+
+| Field of `veils` | Rule |
+|---|---|
+| `opacity` | Opacity of the whole, 0 to 100% |
+| `blur`, `feather` | Blur and soft edges, 0 to 100 |
+| `sides` | `All`, `Left`, `Right`, `Top`, `Bottom`, `Left and right` or `Top and bottom` |
+
+A 3D object only takes the opacity of its group, its plane and the theme.
+
+A rule of `rules` fades its target while a condition holds, then gives its opacity back at once.
+
+| Field of `rules` | Rule |
+|---|---|
+| `id` | 32 lowercase hexadecimal characters, unique among the rules |
+| `target` | Identifier of an object or a group, a plane, or `Scene` |
+| `source` | Reading of `bindings.json`, except a text |
+| `when` | `above`, `below`, `between` or `missing`: above `level`, below it, from `level` to `until`, or reading unavailable |
+| `level`, `until` | Thresholds, −1000000 to 1000000. With `time.clock`, from 22 to 7 goes through midnight |
+| `opacity` | Opacity reached, 0 to 100% |
+| `wait` | How long the condition holds before fading, 0 to 3600 seconds |
+
+If several rules have the same target, the lowest opacity wins. An unavailable reading only meets `missing`. With no player open, `media.playing` is 0.
 
 ## animations.json
 
@@ -262,6 +297,7 @@ The input ranges below are the ones Studio suggests.
 | `net.down` | KiB/s | 0 to 2048 |
 | `net.up` | KiB/s | 0 to 2048 |
 | `wifi.signal` | % | 0 to 100 |
+| `time.clock` | hours, with the minutes as decimals | 0 to 24 |
 | `time.hour` | hours, on a twelve-hour dial | 0 to 12 |
 | `time.minute` | minutes | 0 to 60 |
 | `time.second` | seconds | 0 to 60 |

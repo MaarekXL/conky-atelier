@@ -11,8 +11,10 @@ import blocks
 import click_dialog
 import community
 import elements
+import fading
 import language
 import library
+import metrics
 import model_import
 import motion
 import performance
@@ -66,6 +68,7 @@ from PyQt6.QtWidgets import (
     QWidget,
     QWidgetAction,
 )
+from reactor import see_through
 from scene_actions import Document
 from scene_canvas import Canvas
 
@@ -84,7 +87,7 @@ QLabel#big {font-size:17px; font-weight:600; color:#e4efea;}
 QLabel#head {color:#92cec1; letter-spacing:1px; font-size:12px; font-weight:700;}
 QLabel#muted {color:#a1b6ba; font-size:12px;}
 QLabel#doc {color:#d8e6e5; font-weight:600; font-size:15px;}
-QPushButton, QComboBox, QLineEdit, QDoubleSpinBox {background:#23363b; border:1px solid #354c50;
+QPushButton, QComboBox, QLineEdit, QDoubleSpinBox, QSpinBox {background:#23363b; border:1px solid #354c50;
  padding:6px; border-radius:5px;}
 QPushButton:hover, QComboBox:hover {background:#314b4e; border-color:#55877e;}
 QPushButton#swatch {padding:2px;}
@@ -102,7 +105,7 @@ QScrollArea {border:0;}
 QScrollBar:vertical {width:8px; background:#162328;}
 QScrollBar::handle:vertical {background:#435960; border-radius:4px; min-height:36px;}
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {height:0;}
-QDoubleSpinBox {padding:5px 1px 5px 3px; font-size:12px;}
+QDoubleSpinBox, QSpinBox {padding:5px 1px 5px 3px; font-size:12px;}
 QDoubleSpinBox::up-button, QDoubleSpinBox::down-button {width:16px;}
 QTreeWidget::indicator:unchecked {width:11px; height:11px; border:1px solid #7d999d; background:#101d22;}
 QMenu {background:#203239; border:1px solid #425958;}
@@ -223,6 +226,8 @@ class Studio(QMainWindow):
         self.measures = None
         self.library = None
         self.had_object = False
+        self.plane = ""  # a plane chosen in the layers
+        self.gesture = None  # the scene before a slider moved
         self.chosen = None
         self.temp = None
         self.spins = {}
@@ -379,6 +384,9 @@ class Studio(QMainWindow):
         self.layers.shown.connect(lambda rows, on: self.mark(rows, "visible", on))
         self.layers.locked.connect(lambda rows, on: self.mark(rows, "locked", on))
         self.layers.renamed.connect(self.rename)
+        self.layers.plane.connect(self.choose_plane)
+        self.layers.planed.connect(self.set_plane)
+        self.layers.dropped.connect(self.drop_layers)
         self.layers.setMinimumHeight(72)
         self.layers.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.layers.customContextMenuRequested.connect(lambda at: self.context(self.layers.viewport().mapToGlobal(at)))
@@ -471,6 +479,24 @@ class Studio(QMainWindow):
         self.nothing = label("Click an object of the scene or a line of the layers to change it.", "muted")
         self.nothing.setWordWrap(True)
         layout.addWidget(self.nothing)
+        self.plane_panel = QWidget()
+        layout.addWidget(self.plane_panel)
+        inside = QVBoxLayout(self.plane_panel)
+        inside.setContentsMargins(0, 0, 0, 0)
+        inside.setSpacing(6)
+        self.plane_name = label("", "big")
+        inside.addWidget(self.plane_name)
+        self.plane_visible = QCheckBox(tr("Visible"))
+        self.plane_visible.toggled.connect(lambda on: self._building or self.set_plane(self.plane, "visible", on))
+        self.plane_locked = QCheckBox(tr("Locked"))
+        self.plane_locked.toggled.connect(lambda on: self._building or self.set_plane(self.plane, "locked", on))
+        inside.addLayout(row(self.plane_visible, self.plane_locked, None))
+        self.plane_all = button("Select its objects", self.choose_inside)
+        inside.addWidget(self.plane_all)
+        sampler = metrics.Sampler()
+        self.plane_fading = fading.Fading(self.edit_motion, sampler)
+        self.plane_fading.changed.connect(lambda key, value, done: self.fade(self.plane, key, value, done))
+        inside.addWidget(self.plane_fading)
         self.object_panel = QWidget()
         layout.addWidget(self.object_panel)
         form = QVBoxLayout(self.object_panel)
@@ -584,9 +610,12 @@ class Studio(QMainWindow):
         self.shadow.toggled.connect(lambda value: self.change("shadow", value))
         form.addWidget(self.shadow)
         form.addWidget(self.clicks)
+        self.fading = fading.Fading(self.edit_motion, sampler)
+        self.fading.changed.connect(lambda key, value, done: self.fade(self.target(), key, value, done))
         self.animations = Animations(self.edit_motion, self.show_moment)
         self.bindings = Bindings(self.edit_motion)
         self.canvas.sampled.connect(self.bindings.show_reading)
+        form.addWidget(self.fading)
         form.addWidget(self.bindings)
         form.addWidget(self.animations)
         self.scene_panel = QWidget()
@@ -617,6 +646,11 @@ class Studio(QMainWindow):
         layout.addLayout(row(self.colors, self.fonts))
         self.bg = button("", lambda: self.choose_color("background"))
         layout.addWidget(self.bg)
+        self.theme_fading = fading.Fading(self.edit_motion, metrics.Sampler(), ("backdrop", "opacity", "feather"))
+        self.theme_fading.changed.connect(lambda key, value, done: self.fade(store.SCENE, key, value, done))
+        layout.addWidget(self.theme_fading)
+        for part in (self.fading, self.plane_fading, self.theme_fading):
+            self.canvas.sampled.connect(part.rules.show_reading)
         section(layout, "On the desktop")
         self.size = QComboBox()
         self.size.setToolTip(tr("Every size except the standard one follows the screen."))
@@ -725,6 +759,50 @@ class Studio(QMainWindow):
         self.percent.setText(f"{self.level.value()} %" if on else "")
         self.canvas.simulated = self.level.value() / 100 if on else None
         self.canvas.advance(0)
+
+    def target(self):
+        """What the fading settings change: the chosen object, or its whole group."""
+        doc = self.doc
+        if doc.current < 0:
+            return ""
+        obj = doc.items[doc.current]
+        whole = obj["group"] and len(doc.units()) == 1 and len(doc.selected) > 1
+        return obj["group"] if whole else obj["id"]
+
+    def fade(self, target, key, value, done):
+        """Change the fading while a slider moves. The whole gesture is one step of the history."""
+        if self._building or not target:
+            return
+        doc = self.doc
+        self.gesture = self.gesture or doc.snapshot()
+        obj = next((o for o in doc.items if o["id"] == target), None)
+        if key == "backdrop":
+            doc.data["backdrop"] = value
+        elif obj:
+            obj[key] = value
+        else:
+            doc.data["veils"][target] = {**store.VEIL, **doc.data["veils"].get(target, {}), key: value}
+        if done:
+            before, self.gesture = self.gesture, None
+            doc.commit(before)
+        self.refresh(False)
+
+    def choose_plane(self, name):
+        self.doc.select([])
+        self.plane = name
+        self.refresh(False)
+
+    def choose_inside(self):
+        self.doc.select([i for i, obj in enumerate(self.doc.items) if obj["plane"] == self.plane])
+        self.refresh()
+
+    def set_plane(self, name, key, on):
+        self.doc.set_plane(name, key, on)
+        self.later.start()  # the list is still handling the click
+
+    def drop_layers(self, rows, plane, near, ahead):
+        self.doc.move_to(rows, plane, near, ahead)
+        self.later.start()
 
     def edit_motion(self, change, start=False):
         """Apply one undoable change to the animations or system links."""
@@ -889,7 +967,8 @@ class Studio(QMainWindow):
         """The settings of the chosen object or those of the scene."""
         chosen = self.on_object.isChecked()
         self.object_panel.setVisible(chosen and self.doc.current >= 0)
-        self.nothing.setVisible(chosen and self.doc.current < 0)
+        self.plane_panel.setVisible(chosen and self.doc.current < 0 and bool(self.plane))
+        self.nothing.setVisible(chosen and self.doc.current < 0 and not self.plane)
         self.scene_panel.setVisible(not chosen)
 
     def set_sides(self, _):
@@ -936,7 +1015,7 @@ class Studio(QMainWindow):
         """Add a part of a model. A wallpaper goes behind everything and covers the window."""
         doc, empty = self.doc, not self.doc.items
         try:
-            objects, bindings, animations, groups = elements.clone(part, assets, doc.assets)
+            objects, bindings, animations, groups, fading = elements.clone(part, assets, doc.assets)
         except (OSError, ValueError) as exc:
             self.message(exc)
             return
@@ -950,7 +1029,7 @@ class Studio(QMainWindow):
                     wide, high = store.view(data)
                 obj = objects[0]
                 scale = max(wide / (c - a), high / (d - b))
-                obj.update(x=0, y=0, locked=True, sx=round(obj["sx"] * scale, 3), sy=round(obj["sy"] * scale, 3))
+                obj.update(x=0, y=0, locked=True, plane="Background", sx=round(obj["sx"] * scale, 3), sy=round(obj["sy"] * scale, 3))
                 data["objects"][:] = [obj, *data["objects"][:-1]]
                 doc.selected = [0]
             elif empty and spot is None:
@@ -961,7 +1040,7 @@ class Studio(QMainWindow):
             x, y = spot or blocks.free_spot(doc.data, size) or (doc.data["camera"]["panX"], doc.data["camera"]["panY"])
             blocks.shift(objects, x - (a + c) / 2, y - (b + d) / 2)
         try:
-            doc.insert(objects, bindings, settle, animations, groups)
+            doc.insert(objects, bindings, settle, animations, groups, fading)
         except ValueError as exc:
             self.message(exc)
         self.refresh()
@@ -1029,13 +1108,13 @@ class Studio(QMainWindow):
             self.library.reject()
 
     def choose_all(self):
-        self.doc.select([i for i, obj in enumerate(self.doc.items) if not obj["locked"]])
+        self.doc.select([i for i, obj in enumerate(self.doc.items) if not store.held(self.doc.data, obj)])
         self.refresh()
 
     def nudge(self, x, y):
         """One pixel in the front view, one unit in space."""
         unit = 1 / store.PIXELS if self.flat.isChecked() else 1
-        if self.doc.selected and not any(self.doc.items[i]["locked"] for i in self.doc.selected):
+        if self.doc.selected and not any(store.held(self.doc.data, self.doc.items[i]) for i in self.doc.selected):
             self.doc.nudge(x * unit, y * unit)
             self.refresh(False)
 
@@ -1047,7 +1126,8 @@ class Studio(QMainWindow):
     def sweep(self, left, bottom, right, top):
         """Choose what is entirely inside the rectangle drawn on the scene."""
         rows = []
-        for obj in {obj["group"] or obj["id"]: obj for obj in self.doc.items if obj["visible"] and not obj["locked"]}.values():
+        for obj in {obj["group"] or obj["id"]: obj for obj in self.doc.items
+                    if store.seen(self.doc.data, obj) and not store.held(self.doc.data, obj)}.values():
             unit = [i for i, o in enumerate(self.doc.items) if o is obj or (obj["group"] and o["group"] == obj["group"])]
             a, b, c, d = self.doc.frame(unit)
             if left <= a and bottom <= b and c <= right and d <= top:
@@ -1085,6 +1165,13 @@ class Studio(QMainWindow):
         entry("Send backward", act("backward"), "Ctrl+PgDown", some)
         entry("Send to back", act("back"), "", some)
         menu.addSeparator()
+        if some:
+            planes = QMenu(tr("Plane"), menu)
+            for name in reversed(store.PLANES):
+                made = planes.addAction(tr(store.PLANE_LABELS[name]), lambda n=name: (doc.move_to(doc.selected, n), self.refresh()))
+                made.setCheckable(True)
+                made.setChecked(all(doc.items[i]["plane"] == name for i in doc.selected))
+            menu.addMenu(planes)
         entry("Group", act("group"), "Ctrl+G", len(doc.selected) > 1)
         entry("Ungroup", act("ungroup"), "Ctrl+Shift+G", any(doc.items[i]["group"] for i in doc.selected))
         shut = some and all(doc.items[i]["locked"] for i in doc.selected)
@@ -1152,21 +1239,23 @@ class Studio(QMainWindow):
     def refresh(self, rebuild=True):
         self._building = True
         doc = self.doc
+        if doc.current >= 0:
+            self.plane = ""
         self.canvas.render_scene(doc)
         self.canvas.panel.setProperty("guides", doc.guides)
         if rebuild:
-            self.layers.load(doc)
+            self.layers.load(doc, self.plane)
         self.start_panel.setVisible(not doc.items)
         self.playback.setEnabled(self.canvas.animated())
-        self.simulate.setEnabled(bool(doc.data["bindings"]))
+        self.simulate.setEnabled(bool(doc.data["bindings"] or doc.data["rules"]))
         self.count.setText(tr("Objects · {n}     Selected · {s}").format(n=len(doc.items), s=len(doc.selected)))
         self.undo.setEnabled(bool(doc.undo_stack))
         self.redo.setEnabled(bool(doc.redo_stack))
         title = self.source.stem + (" *" if doc.data != self.saved else "")
         self.title.setText(title if len(title) <= 24 else title[:19] + "…" + title[-4:])
         self.setWindowTitle(title + " · Conky Atelier Studio")
-        if (doc.current >= 0) != self.had_object:
-            self.had_object = doc.current >= 0
+        if (doc.current >= 0 or bool(self.plane)) != self.had_object:
+            self.had_object = doc.current >= 0 or bool(self.plane)
             self.on_object.setChecked(self.had_object)
         self.show_panel()
         for i, b in enumerate(self.aligns):
@@ -1192,6 +1281,10 @@ class Studio(QMainWindow):
                 block(self.sides[key], "setValue", side)
             self.size.setCurrentIndex(0 if size not in store.SIZES.values() else [*store.SIZES.values()].index(size))
         self.swatch(self.bg, tr("Background"), doc.data["background"])
+        self.theme_fading.load(store.SCENE, "", {**store.VEIL, **doc.data["veils"].get(store.SCENE, {}), "backdrop": doc.data["backdrop"]}, doc.data)
+        self.theme_fading.rules.show_reading(self.canvas.readings)
+        if self.plane:
+            self.show_plane()
         if doc.current >= 0:
             obj = doc.items[doc.current]
             for k in (*XYZ, "opacity", "metal", "rough", "reflection", "emission", "power", "value", "scroll", "rate", "pixels"):
@@ -1228,7 +1321,7 @@ class Studio(QMainWindow):
             self.clicks.setVisible(obj["kind"] != "Light")
             self.swatch(self.color, tr("Color"), obj["color"])
             self.color.setVisible(obj["kind"] != "Image")
-            self.settings.setRowVisible(self.spins["opacity"], obj["kind"] != "Light")
+            self.settings.setRowVisible(self.spins["opacity"], obj["kind"] != "Light" and self.target() == obj["id"])  # a group has its own slider
             self.settings.setRowVisible(self.spins["value"], obj["kind"] in ("Counter", "Gauge", "Bar", "Shader"))
             self.settings.setRowVisible(self.spins["pixels"], obj["kind"] == "Shader")
             self.settings.setRowVisible(self.spins["power"], obj["kind"] == "Light")
@@ -1236,10 +1329,37 @@ class Studio(QMainWindow):
             self.settings.setRowVisible(self.spins["rate"], obj["frames"] > 1)
             for key in ("metal", "rough", "reflection", "emission"):
                 self.settings.setRowVisible(self.spins[key], shape and (not used or key in used))
+            self.show_fading(obj)
             self.animations.load(obj, doc.data, [doc.items[i] for i in doc.selected])
             self.bindings.load(obj, doc.data)
             self.bindings.show_reading(self.canvas.readings)
         self._building = False
+
+    def show_plane(self):
+        data, inside = self.doc.data, [obj for obj in self.doc.items if obj["plane"] == self.plane]
+        state = data["planes"].get(self.plane, store.OPEN)
+        self.plane_name.setText(tr(store.PLANE_LABELS[self.plane]))
+        block(self.plane_visible, "setChecked", state["visible"])
+        block(self.plane_locked, "setChecked", state["locked"])
+        self.plane_all.setEnabled(bool(inside))
+        about = (tr("{n} objects").format(n=len(inside)) if len(inside) > 1 else tr("1 object") if inside
+                 else tr("Empty. Drag lines of the layers here."))
+        if any(obj["kind"] not in store.WIDGETS for obj in inside):
+            about += "\n" + tr("3D objects only take the opacity. They stay behind the 2D objects of every plane.")
+        self.plane_fading.load(self.plane, about, {**store.VEIL, **data["veils"].get(self.plane, {})}, data)
+        self.plane_fading.rules.show_reading(self.canvas.readings)
+
+    def show_fading(self, obj):
+        """The fading of the chosen group as a whole, or of one object."""
+        data, target = self.doc.data, self.target()
+        alone = target == obj["id"]
+        members = [obj] if alone else [self.doc.items[i] for i in self.doc.selected]
+        flat = any(o["kind"] in store.WIDGETS for o in members)
+        names = ([] if alone else ["opacity"]) + (["blur", "feather"] if flat else [])
+        about = "" if alone else tr("The whole group “{name}”").format(name=data["groups"].get(target) or tr("Objects"))
+        self.fading.setVisible(obj["kind"] != "Light" or not alone)
+        self.fading.load(target, about, obj if alone else {**store.VEIL, **data["veils"].get(target, {})}, data, names)
+        self.fading.rules.show_reading(self.canvas.readings)
 
     @staticmethod
     def swatch(widget, name, color):
@@ -1257,7 +1377,7 @@ class Studio(QMainWindow):
         for key, value in (("left", a + wide / 2), ("top", high / 2 - d), ("width", c - a), ("height", d - b)):
             block(self.frame[key], "setValue", value * store.PIXELS)
         block(self.frame["turn"], "setValue", doc.items[doc.current]["rz"])
-        fixed = any(doc.items[i]["locked"] for i in doc.selected)
+        fixed = any(store.held(doc.data, doc.items[i]) for i in doc.selected)
         self.sheet_place.setEnabled(not fixed)
         self.space_place.setEnabled(not fixed)
         group = doc.items[doc.current]["group"]
@@ -1335,6 +1455,7 @@ class Studio(QMainWindow):
         self.doc.begin(row, mode, axis, extend)
         if self.doc.selected != chosen:
             self.layers.mark(self.doc.selected)
+            self.plane = ""
         self.refresh(False)
 
     def drag_motion(self, dx, dy):
@@ -1636,6 +1757,8 @@ class Studio(QMainWindow):
         canvas = Canvas()
         canvas.panel.setProperty("clean", True)
         canvas.set_quality(self.quality.currentData())
+        if store.sheer(self.doc.data):
+            see_through(canvas, preview)
         canvas.render_scene(self.doc)
         layout.addWidget(canvas)
         layout.addLayout(

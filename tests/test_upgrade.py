@@ -128,9 +128,10 @@ class ProjectTests(unittest.TestCase):
 
     def as_read(self, scene, *absent):
         """The scene without the fields that an earlier version does not know."""
-        known = [{key: value for key, value in obj.items() if key not in ("locked", "pixels", "action", *absent, *store.MOVING)}
+        known = [{key: value for key, value in obj.items() if key not in ("locked", "pixels", "action", *absent, *store.MOVING, *store.FADING)}
                  for obj in scene["objects"]]
-        return {**{key: value for key, value in scene.items() if key != "groups"}, "objects": known,
+        later = ("groups", "backdrop", "planes", "veils", "rules")
+        return {**{key: value for key, value in scene.items() if key not in later}, "objects": known,
                 "animations": list(map(motion.pack, scene["animations"]))}
 
     def test_1_6_0_opens_a_styled_dashboard_and_refuses_movement(self):
@@ -192,9 +193,9 @@ class ProjectTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(json.loads(result.stdout), self.as_read(scene, "style", "number"))
                 opened.append(name)
-        # These use no new setting: neither a style nor the name of a group.
+        # These use no new setting: neither a style, the name of a group nor a plane.
         deep = [name for name, model in templates.TEMPLATES.items() if model.kind == "3D"]
-        self.assertEqual(opened, ["Minimal", "Terminal", "Sidebar", "Streams", "Glass", *deep])
+        self.assertEqual(opened, ["Minimal", "Terminal", "Sidebar", "Streams", *deep])
 
     def test_1_8_0_opens_a_dashboard_and_refuses_named_groups(self):
         code = unpack("1.8.0", self.work)
@@ -226,6 +227,21 @@ class ProjectTests(unittest.TestCase):
         for action, wanted in (("", 0), ("folder:home", 1)):
             with self.subTest(action):
                 scene["objects"][0]["action"] = action
+                store.write(self.path, scene, self.assets, project, overwrite=True)
+                result = run(code, "earlier_project.py", "open", self.path)
+                self.assertEqual(result.returncode, wanted, result.stderr)
+                self.assertIn("Unsupported .atelier version" if wanted else "", result.stderr)
+
+    def test_1_10_0_opens_a_button_and_refuses_a_plane(self):
+        code = unpack("1.10.0", self.work)
+        image = QImage(64, 48, QImage.Format.Format_RGB32)
+        image.fill(0)
+        meta = dict(name="Plan", author="Atelier", version="1.0.0", category="2D", description="")
+        project = portable.Project.create(meta, store.DEFAULT_CAMERA, "CC0", image)
+        scene = {**store.empty(), "objects": [store.item("Card", action="folder:home")]}
+        for plane, wanted in (("Middle", 0), ("Foreground", 1)):
+            with self.subTest(plane):
+                scene["objects"][0]["plane"] = plane
                 store.write(self.path, scene, self.assets, project, overwrite=True)
                 result = run(code, "earlier_project.py", "open", self.path)
                 self.assertEqual(result.returncode, wanted, result.stderr)
