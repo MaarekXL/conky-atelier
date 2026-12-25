@@ -169,7 +169,7 @@ Comparaison du 25 décembre 2026 avec la [version 3.0.0 de ConkyForge](https://g
 
 ## Étape 12 · Polices et capteurs
 
-- [ ] Choisir une police de Google Fonts pour une scène, avec sa licence et sa copie dans le projet. Vérifié avec un service simulé, reste un vrai téléchargement.
+- [x] Choisir une police de Google Fonts pour une scène, avec sa licence et sa copie dans le projet. Essayé avec Orbitron, téléchargée puis rouverte sans réseau.
 - [x] Lire la charge des cartes Intel, la température et l’énergie des cartes `xe`, les ventilateurs des cartes et la puissance du processeur, et distinguer plusieurs cartes NVIDIA.
 - [x] Nommer les sondes par fabricant, et écrire la page [D’où viennent les mesures](capteurs.md).
 - [x] Donner l’adresse IP privée, et l’adresse publique après accord.
