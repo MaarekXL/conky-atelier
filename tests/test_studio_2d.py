@@ -10,6 +10,7 @@ import blocks
 import desk
 import elements
 import metrics
+import portable
 import scene_store as store
 import templates
 from PyQt6.QtCore import QEvent, QMimeData, QPoint, QPointF, Qt
@@ -93,7 +94,7 @@ class DocumentTests(unittest.TestCase):
 
     def test_names_of_groups_locks_and_new_styles_need_this_version(self):
         self.cards((0, 0), (5, 0))
-        self.assertLess(store.minimum(self.doc.data), "1.9.0")
+        self.assertLess(portable.version(store.minimum(self.doc.data)), (1, 9, 0))
         changes = (lambda d: d["objects"][0].update(locked=True), lambda d: d["objects"][0].update(style="Raised"),
                    lambda d: (d["objects"][0].update(group="a" * 32), d["groups"].update({"a" * 32: "Menu"})),
                    lambda d: d["objects"].extend(store.item("Card") for _ in range(70)))

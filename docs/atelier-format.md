@@ -31,7 +31,7 @@ JSON files use UTF-8 and unique keys. Every field described here is required, ex
 | Key | Rule |
 |---|---|
 | `formatVersion` | Integer `2` |
-| `minAtelier` | Minimum application version. Atelier writes `1.2.8` for a still scene and `1.2.9` once there is an animation or link, and `1.3.1` once a source added in that version is used. It writes `1.3.2` if the scene holds `font`, `size`, `align` or a `Card` object, `1.5.2` if it uses `system.updates`, and `1.6.0` if it holds `style`, `number`, a `Dial` object, the weather or the music player, and `1.7.0` if it holds `scroll`, `frames`, `rate`, an effect in `finish`, or an optional animation field. It writes `1.8.0` if it holds a `Shader` object, the `Pixel` font, or a `Pixel` or `Hearts` style, and `1.9.0` if it holds `groups`, `locked`, a style of card, image or text, more than 64 objects or more than 24 assets. |
+| `minAtelier` | Minimum application version. Atelier writes `1.2.8` for a still scene and `1.2.9` once there is an animation or link, and `1.3.1` once a source added in that version is used. It writes `1.3.2` if the scene holds `font`, `size`, `align` or a `Card` object, `1.5.2` if it uses `system.updates`, and `1.6.0` if it holds `style`, `number`, a `Dial` object, the weather or the music player, and `1.7.0` if it holds `scroll`, `frames`, `rate`, an effect in `finish`, or an optional animation field. It writes `1.8.0` if it holds a `Shader` object, the `Pixel` font, or a `Pixel` or `Hearts` style, and `1.9.0` if it holds `groups`, `locked`, a style of card, image or text, more than 64 objects or more than 24 assets. It writes `1.10.0` if an object holds `action`. Versions compare number by number: `1.10.0` follows `1.9.0`. |
 | `id` | Project identifier, 32 lowercase hexadecimal characters |
 | `name` | 1 to 100 characters |
 | `author` | 1 to 100 characters |
@@ -96,6 +96,7 @@ The array order is the layer order. For widgets, the last one is drawn on top. E
 | `style` | Optional, empty by default. Drawing of the object, see below |
 | `number` | Optional, `true` by default. A gauge shows its value |
 | `locked` | Optional, `false` by default (1.9.0). In Studio, a click on the scene passes through the object |
+| `action` | Optional, empty by default (1.10.0). What a click on the desktop does, see below |
 | `scroll` | Optional, zero by default. Speed of a `Text` wider than its frame, 0 to 200 units per second |
 | `frames` | Optional. Number of frames of an animated `Image`, 1 to 240. Integer |
 | `rate` | Optional. Frames per second, 0.1 to 60, and 12 by default |
@@ -131,6 +132,17 @@ Styles accepted since 1.6.0, besides the usual drawing:
 | `Card` | `Square`, `Round`, `Outline`, `Glass`, `Raised`, `Sunken` |
 | `Image` | `Stretch` |
 | `Text`, `Counter`, `Clock`, `Date` | `Thin`, `Regular`, `Bold`, `Italic`, `Shadow` |
+
+| `action` | Effect of a click |
+|---|---|
+| `program:` + `browser`, `mail`, `files`, `editor`, `player`, `photos`, `terminal`, `calculator`, `monitor`, `settings`, `printers` | Usual application of the computer |
+| `folder:` + `home`, `desktop`, `documents`, `pictures`, `music`, `videos`, `downloads`, `computer`, `trash` | Personal folder or place of the desktop |
+| `media:` + `play`, `previous`, `next` | Current music player |
+| `volume:` + `up`, `down`, `mute` | Sound of the computer |
+| `session:` + `lock`, `logout`, `shutdown` | Locks, or opens the confirmation window of the desktop |
+| `app:` + identifier of a `.desktop` file, 1 to 121 characters among `A-Z a-z 0-9 _ . + -` | Installed application |
+
+Any other value is rejected. A project cannot hold a command, an argument or an address.
 
 `Pixel`, `Hearts` and the styles of `Shader` date from 1.8.0. Those of `Card`, `Image`, `Text`, `Counter`, `Clock` and `Date` date from 1.9.0. Without a style, a `Shader` draws an aurora. A project chooses one of these pictures but cannot contain code.
 

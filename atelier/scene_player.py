@@ -7,6 +7,7 @@ import tempfile
 import time
 from pathlib import Path
 
+import clicks
 import language
 import performance
 import scene_store as store
@@ -51,12 +52,14 @@ def main():
         view = Canvas()
         view.set_quality(quality)
         view.setWindowTitle("Conky Atelier · " + document.project.meta["name"])
-        desktop_window(view)
+        clickable = clicks.wanted(document.data)
+        desktop_window(view, clickable)
         area = app.primaryScreen().availableGeometry()
         view.resize(*store.window(document.data["size"], area.width(), area.height()))
         view.panel.setProperty("clean", True)
         view.render_scene(document)
         place(view, app)
+        mouse = clicks.Clicks(view, document.data) if clickable else None
         view.show()
         deadline = time.monotonic() + LOAD_SECONDS
         while not view.panel.modelsReady() and time.monotonic() < deadline and not stopping:
@@ -67,6 +70,8 @@ def main():
         if not view.panel.modelsReady():
             raise RuntimeError("The 3D models did not load in time")
         rendered(view)
+        if mouse:
+            mouse.start()
         cost = performance.frame_cost(view)
         view.play("playing")
         notify_ready(view, "Scene", f"{cost:.1f} ms per frame")

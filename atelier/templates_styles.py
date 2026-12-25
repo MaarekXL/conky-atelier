@@ -279,7 +279,8 @@ def morning(assets, sampler=None):
         card(cells[2], tr("Music"))
         kit.reading("media.title", c, d + 5, half - 20, 14, "left", scroll=blocks.TITLE_SPEED)
         kit.reading("media.artist", c, d - 11, half - 20, 10.5, "left", muted)
-        kit.bar("media.progress", c, d - tall / 2 + 11, half - 20, 8, accents[2], style="Marker")
+        kit.bar("media.progress", c - 20, d - tall / 2 + 11, half - 60, 8, accents[2], style="Marker")
+        kit.buttons(c + half / 2 - 28, d - tall / 2 + 11, 9, 14)
     else:
         card(cells[2], title(spare[-1]))
         kit.reading(spare[-1], c, d - 4, half - 20, 24, "left")

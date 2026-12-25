@@ -8,6 +8,7 @@ from PyQt6.QtWidgets import (QCheckBox, QDialog, QFileDialog, QFormLayout, QHBox
                              QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QPushButton,
                              QVBoxLayout)
 
+import actions
 from language import tr
 import portable
 
@@ -40,8 +41,12 @@ class ProjectDialog(QDialog):
         picture.setPixmap(pix.scaled(260, 230, Qt.AspectRatioMode.KeepAspectRatio,
                                      Qt.TransformationMode.SmoothTransformation))
         side.addWidget(picture)
-        hint = QLabel(tr("Scene, layers, assets and camera settings.") if studio else
-                      tr("One embedded model, camera settings and a preview."))
+        text = tr("Scene, layers, assets and camera settings.") if studio else tr("One embedded model, camera settings and a preview.")
+        if studio:
+            clicks = sorted({actions.label(obj["action"]) for obj in viewer.doc.items if obj["action"]})
+            if clicks:
+                text += "\n\n" + tr("Its buttons can: {list}.").format(list=", ".join(clicks))
+        hint = QLabel(text)
         hint.setWordWrap(True)
         hint.setObjectName("muted")
         hint.setMaximumWidth(260)

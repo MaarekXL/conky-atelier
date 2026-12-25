@@ -7,6 +7,18 @@ from PyQt6.QtCore import QPointF, QRectF, Qt
 from PyQt6.QtGui import QColor, QPainterPath, QPen
 
 APPS = "#4a86d8", "#3fa36b", "#d8733f", "#8a63c9", "#c9524f", "#2aa3a8", "#b58a2c", "#5b6f8a"
+# What a click on an entry of the menus and on an icon of the taskbars opens. The other entries are only drawn.
+CLICKS = {
+    "My Documents": "folder:documents", "Documents": "folder:documents", "My Pictures": "folder:pictures", "Pictures": "folder:pictures",
+    "Photos": "folder:pictures", "My Music": "folder:music", "Music": "folder:music", "Videos": "folder:videos",
+    "My Computer": "folder:computer", "Computer": "folder:computer", "Recycle Bin": "folder:trash", "Files": "program:files",
+    "Internet": "program:browser", "Browser": "program:browser", "Mail": "program:mail", "Notes": "program:editor",
+    "Calculator": "program:calculator", "Control Panel": "program:settings", "Settings": "program:settings", "Run…": "program:terminal",
+    "Printers": "program:printers", "Printer": "program:printers", "Devices and Printers": "program:printers",
+    "Log off": "session:logout", "Turn off computer": "session:shutdown", "Shut down…": "session:shutdown",
+}
+FACES = {"globe": "program:browser", "folder": "program:files", "film": "program:player", "computer": "folder:computer",
+         "letter": "program:mail", "gear": "program:settings"}
 
 
 def close(p, x, y, size, color, width):
@@ -179,10 +191,11 @@ def xp(assets, sampler=None):
         if desk.has("system.host"):
             desk.say(tr("Computer"), 68, top + 9, 300, 14, 11, "#cfe0ff")
             desk.show("system.host", 68, top + 26, 300, 24, "#ffffff", style="Shadow")
-        for i, (name, more, face) in enumerate((("Internet", "Web browser", "globe"), ("E-mail", "Mail program", "letter"))):
-            desk.mark(face, left + 8, body + 7 + 40 * i, 32)
-            desk.say(tr(name), left + 46, body + 8 + 40 * i, 140, 16, 12, "#111111", True)
-            desk.say(tr(more), left + 46, body + 23 + 40 * i, 140, 14, 11, "#808080")
+        for i, (name, more, face, key) in enumerate((("Internet", "Web browser", "globe", "browser"), ("E-mail", "Mail program", "letter", "mail"))):
+            with desk.click("program:" + key):
+                desk.mark(face, left + 8, body + 7 + 40 * i, 32)
+                desk.say(tr(name), left + 46, body + 8 + 40 * i, 140, 16, 12, "#111111", True)
+                desk.say(tr(more), left + 46, body + 23 + 40 * i, 140, 14, 11, "#808080")
         fade = (0, "#00a7b7cf"), (0.5, "#a7b7cf"), (1, "#00a7b7cf")
         for at, first, long in ((body + 90, left + 10, 172), (body + 328, left + 10, 172), (body + 158, left + 200, 170),
                                 (body + 234, left + 200, 170)):
@@ -199,24 +212,29 @@ def xp(assets, sampler=None):
         for i, (name, face) in enumerate((*places, *tools)):
             if i in (4, 6):
                 at += 8
-            desk.mark(face, left + 199, at, 25)
-            desk.say(tr(name), left + 230, at, 144, 25, 12, "#0a246a", i < 4)
+            with desk.click(CLICKS.get(name, "")):
+                desk.mark(face, left + 199, at, 25)
+                desk.say(tr(name), left + 230, at, 144, 25, 12, "#0a246a", i < 4)
             at += 37 if i < 4 else 34
         for at, name, face, long in ((left + 72, "Log off", "key", 100), (left + 206, "Turn off computer", "power", 138)):
-            desk.mark(face, at - 3, top + tall - 35, 30)
-            desk.say(tr(name), at + 30, top + tall - 32, long, 24, 11, "#ffffff")
+            with desk.click(CLICKS[name]):
+                desk.mark(face, at - 3, top + tall - 35, 30)
+                desk.say(tr(name), at + 30, top + tall - 32, long, 24, 11, "#ffffff")
     with desk.part(tr("Taskbar")):
         desk.piece(strip, 0, task, 1000, 30, tr("Strip"), 1.6, style="Stretch")
         desk.piece(green, 0, task, 107, 30, tr("Button"))
         desk.mark("flag", 8, task + 3, 24)
         desk.say(tr("start"), 34, task, 68, 28, 18, "#ffffff", style="Italic")
         for at, face in ((118, "globe"), (142, "folder")):
-            desk.mark(face, at, task + 5, 20)
-        desk.piece(pressed, 176, task + 3, 170, 24, tr("Button"), style="Stretch")
-        desk.mark("computer", 181, task + 6, 18)
-        desk.say(tr("My Computer"), 204, task + 3, 138, 24, 11, "#ffffff")
+            with desk.click(FACES[face]):
+                desk.mark(face, at, task + 5, 20)
+        with desk.click("folder:computer"):
+            desk.piece(pressed, 176, task + 3, 170, 24, tr("Button"), style="Stretch")
+            desk.mark("computer", 181, task + 6, 18)
+            desk.say(tr("My Computer"), 204, task + 3, 138, 24, 11, "#ffffff")
         desk.piece(tray, 858, task, 142, 30, tr("Notification area"), style="Stretch")
-        desk.mark("white speaker", 868, task + 6, 18)
+        with desk.click("volume:mute"):
+            desk.mark("white speaker", 868, task + 6, 18)
         desk.mark("watch", 902, task + 6, 18)
         desk.put("Clock", 926, task + 7, 62, 16, "#ffffff")
     return desk.done()
@@ -303,8 +321,9 @@ def seven(assets, sampler=None):
     logo = ("#f4602a", "#8cc63f", "#1668c4", "#ffcb1f")
     desk.piece(lambda p: flag(p, 520, 40, 170, logo, 0.12, 0.2, 0.06), 494, 20, 224, 210, tr("Flag in the wind"), 1.6)["group"] = ""
     with desk.part(tr("Recycle Bin")):
-        desk.mark("bin", 16, 12, 44)
-        desk.say(tr("Recycle Bin"), 0, 58, 76, 16, 11, "#ffffff", align="center", style="Shadow")
+        with desk.click("folder:trash"):
+            desk.mark("bin", 16, 12, 44)
+            desk.say(tr("Recycle Bin"), 0, 58, 76, 16, 11, "#ffffff", align="center", style="Shadow")
     with desk.part(tr("Window")):
         pane(x, y, wide, high, tr("Frame"))
         desk.put("Card", x + 8, y + 30, wide - 16, high - 38, "#ffffff", style="Square", name=tr("Sheet"))
@@ -332,8 +351,9 @@ def seven(assets, sampler=None):
         desk.put("Card", left + 9, top + 9, 252, tall - 18, "#ffffff", style="Square", name=tr("Sheet"))
         desk.piece(field, left + 10, top + 374, 250, 58, tr("Search"), style="Stretch")
         for i, (name, face) in enumerate((("Getting Started", "help"), ("Calculator", "sums"))):
-            desk.mark(face, left + 17, top + 17 + 38 * i, 30)
-            desk.say(tr(name), left + 54, top + 17 + 38 * i, 190, 30, 12, "#111111")
+            with desk.click(CLICKS.get(name, "")):
+                desk.mark(face, left + 17, top + 17 + 38 * i, 30)
+                desk.say(tr(name), left + 54, top + 17 + 38 * i, 190, 30, 12, "#111111")
         for at in (97, 336):
             desk.put("Card", left + 20, top + at, 230, 1, "#d6e5f5", style="Square", name=tr("Line"))
         desk.say(tr("Most active"), left + 20, top + 100, 220, 13, 10, "#808b98")
@@ -350,13 +370,15 @@ def seven(assets, sampler=None):
         names = "Documents", "Pictures", "Music", "Games", "Computer", "Control Panel", "Devices and Printers", "Help and Support"
         at = top + 72
         for i, name in enumerate(names):
-            desk.say(tr(name), left + 276, at, 126, 28, 12, "#ffffff")
+            with desk.click(CLICKS.get(name, "")):
+                desk.say(tr(name), left + 276, at, 126, 28, 12, "#ffffff")
             at += 32
             if i in (2, 4):
                 desk.put("Card", left + 274, at + 1, 124, 1, "#7f9cb4", style="Square", name=tr("Line"))
                 at += 5
-        desk.piece(off, left + 275, top + 388, 123, 28, tr("Buttons"))
-        desk.say(tr("Shut down"), left + 276, top + 389, 96, 26, 12, "#ffffff", align="center")
+        with desk.click("session:shutdown"):
+            desk.piece(off, left + 275, top + 388, 123, 28, tr("Buttons"))
+            desk.say(tr("Shut down"), left + 276, top + 389, 96, 26, 12, "#ffffff", align="center")
     with desk.part(tr("Clock")):
         pane(side, 14, 166, 172, tr("Glass"))
         desk.put("Dial", side + 13, 26, 140, 140, white, style="Glass", name=tr("Dial"))
@@ -386,7 +408,8 @@ def seven(assets, sampler=None):
         desk.piece(orb, 6, task, 42, 40, tr("Button"))
         desk.piece(held, 232, task + 1, 56, 38, tr("Button"), style="Stretch")
         for i, face in enumerate(("globe", "folder", "film", "computer")):
-            desk.mark(face, 71 + 58 * i, task + 5, 30)
+            with desk.click(FACES[face]):
+                desk.mark(face, 71 + 58 * i, task + 5, 30)
         desk.piece(strength, 870, task + 12, 20, 18, tr("Network"))
         desk.put("Clock", 900, task + 3, 78, 17, white)
         desk.put("Date", 896, task + 21, 86, 15, white)
@@ -440,8 +463,8 @@ def ninety_five(assets, sampler=None):
         p.fillRect(band, ramp(band, (0, "#000080"), (1, "#1084d0"), across=True))
 
     flat(0, 0, 900, 600, "#008080", "Wallpaper").update(group="", locked=True)
-    for i, (name, mark) in enumerate((("My Computer", "computer"), ("Network", "globe"), ("Recycle Bin", "bin"))):
-        with desk.part(tr(name)):
+    for i, (name, mark) in enumerate((("My Computer", "computer"), ("Internet", "globe"), ("Recycle Bin", "bin"))):
+        with desk.part(tr(name)), desk.click(CLICKS[name]):
             desk.mark(mark, 34, 14 + 78 * i, 36)
             desk.say(tr(name), 2, 52 + 78 * i, 100, 16, 11, "#ffffff", align="center")
     with desk.part(tr("Window")):
@@ -490,8 +513,9 @@ def ninety_five(assets, sampler=None):
             if i == 0:
                 flat(33, up, 187, 38, "#000080", "Highlight")
             color = "#ffffff" if i == 0 else ink
-            desk.mark(mark, 39, up + 4, 30)
-            desk.say(tr(name), 78, up, 124, 38, 13, color)
+            with desk.click(CLICKS.get(name, "")):
+                desk.mark(mark, 39, up + 4, 30)
+                desk.say(tr(name), 78, up, 124, 38, 13, color)
             if more:
                 desk.say("▶", 200, up, 18, 38, 9, color, align="center")
             up += 39
@@ -510,7 +534,8 @@ def ninety_five(assets, sampler=None):
         desk.piece(lambda p: pixels(p, HOURGLASS, {"K": "#000080", "W": "#ffffff"}, 99, task + 8, 2), 99, task + 8, 14, 14, tr("Hourglass"), 4)
         desk.say(tr("System monitor"), 116, task + 4, 148, 22, 12, ink, True)
         plate(706, task + 4, 190, 22, face, "Notification area", False)
-        desk.mark("speaker", 711, task + 7, 16)
+        with desk.click("volume:mute"):
+            desk.mark("speaker", 711, task + 7, 16)
         desk.put("Date", 732, task + 7, 88, 16, ink, style="Regular")
         desk.put("Clock", 836, task + 7, 54, 16, ink, style="Regular")
     return desk.done()
@@ -588,7 +613,8 @@ def eleven(assets, sampler=None):
             desk.words(tr("Music"), 63, 499, 180, 15, muted)
             desk.show("media.title", 42, 521, 228, 20, ink, scroll=18)
             desk.show("media.artist", 42, 545, 228, 16, muted)
-            desk.bar("media.progress", *desk.spot(42, 574, 228, 12), colors[1], style="Marker")
+            desk.bar("media.progress", *desk.spot(42, 574, 142, 12), colors[1], style="Marker")
+            desk.player(194, 569, 22, 27)
     else:
         with desk.part(tr("Computer")):
             card(28, 490, 256, 114)
@@ -606,8 +632,9 @@ def eleven(assets, sampler=None):
         step = (wide - 48) / 6
         for i, (name, face) in enumerate(pinned):
             at, up = left + 24 + step * (i % 6), top + 112 + 82 * (i // 6)
-            desk.mark(face, at + step / 2 - 17, up, 34)
-            desk.say(tr(name), at, up + 38, step, 20, 12, ink, align="center")
+            with desk.click(CLICKS.get(name, "")):
+                desk.mark(face, at + step / 2 - 17, up, 34)
+                desk.say(tr(name), at, up + 38, step, 20, 12, ink, align="center")
         desk.say(tr("Most active"), left + 38, top + 290, 300, 24, 14, ink, True)
         for i, source in enumerate(programs):
             desk.mark(APPS[i], left + 40 + (i % 2) * (wide / 2 - 24), top + 328 + 58 * (i // 2), 34)
@@ -616,7 +643,7 @@ def eleven(assets, sampler=None):
         desk.piece(portrait, left + 40, top + high - 48, 34, 34, tr("Account"))
         if desk.has("system.host"):
             desk.show("system.host", left + 86, top + high - 40, 260, 18, ink)
-        desk.piece(off, left + wide - 61, top + high - 43, 21, 23, tr("Shut down"))
+        desk.piece(off, left + wide - 61, top + high - 43, 21, 23, tr("Shut down"), action="session:shutdown")
     with desk.part(tr("Side panel")):
         mica(right, 250, 280, 368)
     for i, (source, limit) in enumerate(rates(desk)[:2] or [("cpu.load", 100), ("memory.used", 100)]):
@@ -640,7 +667,7 @@ def eleven(assets, sampler=None):
         for i, face in enumerate(("panes", "lens", "folder", "globe", "letter", "bag", "gear")):
             if i == 0:
                 card(at + 2, task + 4, 40, 40, "Button")
-            desk.mark(face, at + 8, task + 10, 28)
+            desk.mark(face, at + 8, task + 10, 28)["action"] = FACES.get(face, "")
             if face in ("folder", "globe"):
                 desk.put("Card", at + 19, task + 43, 7, 3, colors[0], style="Round", name=tr("Line"))
             at += 46

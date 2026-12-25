@@ -94,6 +94,28 @@ Rectangle {
         }
         return -1
     }
+    function zone(row, left, bottom, right, top) {
+        // Rectangle of an object in the window. The box is the one of scene_store.py, for the solid shapes.
+        const obj = layers[row]
+        if (obj.overlay) {
+            const item = labels.itemAt(row)
+            return item && item.visible ? item.mapToItem(root,0,0,item.width,item.height) : Qt.rect(0,0,0,0)
+        }
+        const node = nodes.objectAt(row)
+        if (!node || !node.visible) return Qt.rect(0,0,0,0)
+        const xs = [], ys = [], deep = (right-left)/2
+        for (const x of [left,right]) for (const y of [bottom,top]) for (const z of [obj.z-deep,obj.z+deep]) {
+            const point = stage.mapFrom3DScene(Qt.vector3d(x,y,z))
+            if (point.z<=0) return Qt.rect(0,0,0,0)
+            xs.push(point.x)
+            ys.push(point.y)
+        }
+        return Qt.rect(Math.min(...xs),Math.min(...ys),Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys))
+    }
+    function press(x, y, width, height) {
+        flash.x=x; flash.y=y; flash.width=width; flash.height=height
+        glow.restart()
+    }
     function modelsReady() {
         for (let i=0; i<nodes.count; ++i) {
             const node=nodes.objectAt(i)
@@ -688,6 +710,17 @@ Rectangle {
         property bool active: false
         visible: active
         color: "#287dffd4"; border.width: 1; border.color: "#7dffd4"
+    }
+    Rectangle {
+        // The answer to a click on the desktop.
+        id: flash
+        z: 1
+        radius: 4
+        color: "#ffffff"
+        border.color: "#70101820"
+        opacity: 0
+        visible: opacity>0
+        NumberAnimation { id: glow; target: flash; property: "opacity"; from: .5; to: 0; duration: 320; easing.type: Easing.OutQuad }
     }
     MouseArea {
         anchors.fill: parent

@@ -141,6 +141,14 @@ Comparaison du 25 décembre 2026 avec la [version 3.0.0 de ConkyForge](https://g
 - [x] Découper les 35 modèles en éléments nommés, et les proposer dans la fenêtre **Éléments**.
 - [ ] Faire essayer le Studio 2D à une personne qui ne le connaît pas.
 
+## Étape 9 · Boutons sur le bureau
+
+- [x] Définir une liste fermée d’actions : applications, dossiers, musique, son, session. Aucune commande libre dans un projet partagé.
+- [x] Recevoir le clic sur les boutons seulement, et le laisser au bureau partout ailleurs, sous X11 et sous Wayland `layer-shell`.
+- [x] Ajouter **Au clic** au Studio, des boutons tout prêts aux éléments et un réglage **Réagir aux clics** par thème.
+- [x] Relier les menus Démarrer, les barres des tâches et les commandes de musique des modèles.
+- [ ] Essayer les fenêtres de confirmation sur GNOME, KDE, Xfce et MATE.
+
 ## Versions proposées
 
 | Version | Contenu |
@@ -156,5 +164,6 @@ Comparaison du 25 décembre 2026 avec la [version 3.0.0 de ConkyForge](https://g
 | **1.7.0** | Étape 6, mouvement et effets. Non publié |
 | **1.8.0** | Étape 7, pixel art, anime, shaders et 35 modèles. Non publié |
 | **1.9.0** | Étape 8, Studio 2D, éléments et fenêtre principale. Non publié |
+| **1.10.0** | Étape 9, boutons sur le bureau. Non publié |
 
 Les images clés et les effets holographiques, prévus pour la 1.3.1 et la 1.3.2 dans le [plan 1.3](plan-1.3.md), passent après la 1.4.0. Ils apportent moins à un nouvel utilisateur.

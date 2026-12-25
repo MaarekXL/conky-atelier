@@ -77,11 +77,14 @@ def stop(name):
 
 
 def main(command, args):
-    if command == "systemd-run":
+    if command == "systemd-run" and "--unit" not in args:
+        with (UNITS / "clicks.log").open("a") as log:  # an application opened by a click is only written down
+            print(*args[args.index("--") + 1:], file=log)
+    elif command == "systemd-run":
         name = args.index("--unit") + 1
         args[name] = args[name].removesuffix(".service")
         return start(args)
-    if command == "systemctl":
+    elif command == "systemctl":
         if "list-units" in args:
             print("\n".join(name + ".service loaded active running" for name in running()))
         elif "stop" in args:

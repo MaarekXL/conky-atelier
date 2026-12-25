@@ -5,6 +5,7 @@ import uuid
 from copy import deepcopy
 from typing import NamedTuple
 
+import actions
 import blocks
 import community
 import desk
@@ -150,6 +151,45 @@ def readings(sampler):
     return found
 
 
+# The icon of each button, under the action it does.
+BUTTONS = {
+    "program:browser": "globe", "program:mail": "letter", "program:files": "folder", "program:editor": "sheet", "program:player": "film",
+    "program:photos": "picture", "program:terminal": "terminal", "program:calculator": "sums", "program:monitor": "steps",
+    "program:settings": "gear", "program:printers": "printer", "folder:home": "person", "folder:documents": "documents",
+    "folder:pictures": "pictures", "folder:music": "music", "folder:videos": "film", "folder:downloads": "down",
+    "folder:computer": "computer", "folder:trash": "bin", "session:lock": "key", "session:logout": "run", "session:shutdown": "power",
+}
+
+
+def buttons(assets, sampler):
+    """An icon and its name for each action, and the ones of the music and of the sound together."""
+    found = []
+
+    def start(name):
+        make = Kit(assets, sampler, blocks.DEFAULT, store.SIZE)
+        found.append((name, make))
+        return make
+
+    def picture(make, face, x, y, size):
+        texture = forms.picture(assets, 128, 128, lambda p: desk.icon(p, face, 0, 0, 128))
+        make.picture(texture, x, y, size, size, name=tr(desk.NAMES[face]))
+
+    for name, family, faces in ((tr("Music player"), "media", dict(previous="previous", play="play", next="next")),
+                                (tr("Sound"), "volume", dict(down="quieter", mute="mute", up="louder"))):
+        make = start(name)
+        for i, (key, face) in enumerate(faces.items()):
+            with make.click(f"{family}:{key}"):
+                picture(make, face, 32 * (i - 1), 0, 27)
+    for action, face in BUTTONS.items():
+        family, _, key = action.partition(":")
+        name = tr(actions.FAMILIES[family][1][key])
+        make = start(name)
+        with make.click(action):
+            picture(make, face, 0, 8, 32)
+            make.label(name.rstrip("…"), 0, -17, 84, 11)["color"] = make.palette.ink
+    return [Part(name, make.objects, [], []) for name, make in found]
+
+
 class Shelf:
     """The parts of one heading and their files."""
 
@@ -234,7 +274,7 @@ class Elements(QDialog):
             item.setData(PLACE, key)
             self.headings.addItem(item)
 
-        for name in ("Icons", *OWN):
+        for name in ("Buttons", "Icons", *OWN):
             entry(tr(name), ("own", name))
         shared = community.entries()
         if shared:
@@ -252,8 +292,8 @@ class Elements(QDialog):
             return self.shelves[key]
         kind, name = key
         if kind == "own":
-            if name == "Icons":
-                self.shelves[key] = Shelf(self.icons(), self.own)
+            if name in ("Buttons", "Icons"):
+                self.shelves[key] = Shelf(buttons(self.own, self.sampler) if name == "Buttons" else self.icons(), self.own)
             else:
                 for heading, found in readings(self.sampler).items():
                     self.shelves["own", heading] = Shelf(found, self.own, blocks.PALETTES[blocks.DEFAULT].background)

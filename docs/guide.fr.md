@@ -1,6 +1,6 @@
 # Guide de Conky Atelier
 
-Ce guide décrit la version 1.9.0. Les fonctions marquées **1.3** manquent dans la 1.2.8 et les versions plus anciennes. [English](guide.md)
+Ce guide décrit la version 1.10.0. Les fonctions marquées **1.3** manquent dans la 1.2.8 et les versions plus anciennes. [English](guide.md)
 
 - [Choisir et régler un thème](#choisir-et-régler-un-thème)
 - [Partir d’un modèle de la galerie](#partir-dun-modèle-de-la-galerie)
@@ -291,7 +291,7 @@ Sans liaison, les jauges, barres, compteurs et graphiques affichent les valeurs 
 
 **Tester sur le bureau** ouvre un aperçu temporaire, sans toucher à votre thème. **Échap** ramène au Studio.
 
-**Activer** remplace le thème affiché. Atelier copie la scène dans la bibliothèque, même si le projet n’est pas enregistré. Activez de nouveau après une modification pour mettre à jour cette copie. La scène s’affiche en haut à droite et laisse passer les clics. Placez-la, renommez-la ou ajoutez-la à un profil comme un autre thème.
+**Activer** remplace le thème affiché. Atelier copie la scène dans la bibliothèque, même si le projet n’est pas enregistré. Activez de nouveau après une modification pour mettre à jour cette copie. La scène s’affiche en haut à droite et laisse passer les clics, sauf sur ses [boutons](#agir-dun-clic--110). Placez-la, renommez-la ou ajoutez-la à un profil comme un autre thème.
 
 **Qualité sur le bureau** se règle dans le Studio ou plus tard avec **Personnaliser**.
 
@@ -304,6 +304,27 @@ Sans liaison, les jauges, barres, compteurs et graphiques affichent les valeurs 
 | **Ultra** | 60 | Oui | 150 000 triangles |
 
 Ce choix reste sur votre ordinateur et ne modifie pas le projet. Sur batterie, l’animation est limitée à 10 images/s. Elle s’arrête quand une application en plein écran couvre la scène. Si l’ordinateur est trop lent pour la qualité choisie, Atelier propose une qualité plus légère. Voir les [mesures de performance](performances-1.2.10.md).
+
+## Agir d’un clic · 1.10
+
+Un objet peut servir de bouton sur le bureau. Sélectionnez-le dans le Studio, puis ouvrez **Au clic**, en bas de l’onglet **Sélection**, ou **Au clic** dans le menu du clic droit.
+
+| Choix | Effet |
+|---|---|
+| Application habituelle | Ouvre le navigateur, la messagerie, le terminal, la calculatrice, les paramètres… de chaque ordinateur |
+| Dossier | Ouvre Documents, Images, Musique, Téléchargements, la corbeille… |
+| Musique | Lecture ou pause, morceau précédent ou suivant, dans le lecteur en cours |
+| Son | Plus fort, moins fort, couper |
+| Session | Verrouille l’écran, ou ouvre la fenêtre de votre bureau qui demande confirmation avant de fermer ou d’arrêter |
+| Application installée… | Ouvre une application précise, à choisir dans la liste |
+
+**Éléments… → Boutons** contient ces boutons tout prêts, avec leur icône. Le menu Démarrer, les icônes et la barre des tâches des styles XP, Windows 7, 95 et 11 les utilisent déjà, comme les blocs **Musique**. Certaines lignes, comme **Aide**, restent un simple dessin.
+
+- Seuls les boutons prennent le clic. Partout ailleurs, il atteint vos icônes et le menu de votre bureau, comme avant.
+- Rien ne s’ouvre pendant que vous travaillez dans le Studio. **Tester sur le bureau** ne réagit pas non plus : activez la scène.
+- Un projet ne peut contenir ni commande, ni script, ni adresse Web. La liste ci-dessus est complète. **Détails du projet** montre ce que ses boutons peuvent faire.
+- **Personnaliser… → Réagir aux clics** désactive tous les boutons d’un thème.
+- Une scène avec un bouton, dont le bloc **Musique**, demande la 1.10.0. Avec le Flatpak d’essai, seule la musique répond.
 
 ## Enregistrer et partager
 

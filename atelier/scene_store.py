@@ -11,6 +11,7 @@ from copy import deepcopy
 from math import cos, radians, sin
 from pathlib import Path
 
+import actions
 import metrics
 import model_import
 import motion
@@ -101,7 +102,7 @@ EXAMPLES = Path(__file__).with_name("examples")
 # Written only when they differ, so that earlier versions still read the other scenes.
 EXTRAS = {"font": "Sans", "size": list(SIZE), "groups": {}}  # groups: names of the groups, by identifier
 MOVING = {"scroll": 0, "frames": 1, "rate": 12}  # since 1.7.0
-OBJECT_EXTRAS = {"align": "center", "style": "", "number": True, "pixels": 0, "locked": False, **MOVING}
+OBJECT_EXTRAS = {"align": "center", "style": "", "number": True, "pixels": 0, "locked": False, "action": "", **MOVING}
 DEFAULT_CAMERA = {"yaw": 0, "pitch": 0, "zoom": 1, "panX": 0, "panY": 0}
 
 
@@ -289,6 +290,7 @@ def validate(scene):
         check(obj["name"].strip() and obj["finish"] in FINISHES and obj["align"] in ALIGNS)
         check(obj["finish"] not in EFFECTS or obj["kind"] in motion.SHAPES)
         check(obj["style"] in STYLES.get(obj["kind"], ("",)))
+        check(actions.valid(obj["action"]))
         for k in ("visible", "shadow", "original", "number", "locked"):
             check(type(obj[k]) is bool)
         for k, limits in RANGES.items():
@@ -450,8 +452,10 @@ def minimum(scene):
         obj["locked"] or (obj["style"] and obj["kind"] in SHEETS) for obj in scene["objects"]
     ):
         later.append("1.9.0")
+    if any(obj["action"] for obj in scene["objects"]):
+        later.append("1.10.0")
     if later:
-        return max(later)
+        return max(later, key=portable.version)
     if any(scene[key] != value for key, value in EXTRAS.items()) or any(
         obj["kind"] == "Card" or obj["align"] != "center" for obj in scene["objects"]
     ):

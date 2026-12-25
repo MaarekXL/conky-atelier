@@ -64,8 +64,8 @@ def select(files):
                       "atelier/shader.vert", "atelier/shader.frag"}:
             patterns.update(("test_dashboard.py", "test_effects.py", "test_moving.py", "test_performance.py", "test_shaders.py",
                              "test_studio_2d.py", "test_styles.py", "test_visual_editor.py"))
-        elif path == "atelier/scene_player.py":
-            patterns.update(("test_desktop_scene.py", "test_wayland.py"))
+        elif path in {"atelier/scene_player.py", "atelier/clicks.py", "atelier/actions.py", "atelier/click_dialog.py"}:
+            patterns.update(("test_clicks.py", "test_desktop_scene.py", "test_wayland.py"))
         elif path == "atelier/performance.py":
             patterns.update(("test_desktop_scene.py", "test_performance.py", "test_reactor.py"))
         elif path in {"atelier/scene_actions.py", "atelier/visual_editor.py", "atelier/scene_canvas.py", "atelier/scene_store.py",
@@ -76,7 +76,7 @@ def select(files):
                       "atelier/kit.py", "atelier/desk.py", "atelier/layers.py", "atelier/elements.py",
                       "atelier/weather.py", "atelier/weather_dialog.py", "atelier/media.py",
                       "atelier/gallery.py", "atelier/forms.py", "atelier/community.py", "atelier/pictures.py"}:
-            patterns.update(("test_community.py", "test_dashboard.py", "test_desktop_scene.py", "test_effects.py",
+            patterns.update(("test_clicks.py", "test_community.py", "test_dashboard.py", "test_desktop_scene.py", "test_effects.py",
                              "test_gallery.py", "test_keyframes.py", "test_motion.py", "test_moving.py", "test_performance.py",
                              "test_shaders.py", "test_studio_2d.py", "test_styles.py", "test_visual_editor.py", "test_weather.py"))
         elif path in {"atelier/Pixel.ttf", "tools/pixel_font.py"}:

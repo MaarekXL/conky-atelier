@@ -107,6 +107,36 @@ class ChoiceTests(unittest.TestCase):
         self.assertIn("--setenv=WAYLAND_DISPLAY=wayland-9", run.call_args[0])
 
 
+class Pointer:
+    """A mouse for a desktop that has none (zwlr_virtual_pointer_manager_v1)."""
+
+    def __init__(self, path):
+        self.link = socket.socket(socket.AF_UNIX)
+        self.link.settimeout(5)
+        self.link.connect(str(path))
+        self.send(1, 1, struct.pack("=I", 2))  # the registry is object 2
+        self.send(1, 0, struct.pack("=I", 3))
+        name, data = b"zwlr_virtual_pointer_manager_v1\0", b""
+        while name not in data:
+            data += self.link.recv(4096)
+        key = struct.unpack_from("=I", data, data.index(name) - 8)[0]
+        self.send(2, 0, struct.pack("=II", key, len(name)) + name.ljust((len(name) + 3) // 4 * 4, b"\0") + struct.pack("=II", 1, 4))
+        self.send(4, 0, struct.pack("=II", 0, 5))  # the pointer is object 5
+        time.sleep(0.5)  # the applications learn that there is a mouse
+
+    def send(self, target, request, data=b""):
+        self.link.sendall(struct.pack("=IHH", target, request, 8 + len(data)) + data)
+
+    def click(self, x, y):
+        self.send(5, 1, struct.pack("=IIIII", 1, x, y, WIDE, HIGH))
+        self.send(5, 4)
+        time.sleep(0.3)
+        for state in (1, 0):
+            self.send(5, 2, struct.pack("=III", 2, 0x110, state))
+            self.send(5, 4)
+            time.sleep(0.1)
+
+
 class DesktopTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -211,6 +241,37 @@ class DesktopTests(unittest.TestCase):
                       **studio.environment(dict(design=studio.REACTOR)))
         left, top, right, bottom = self.area(display)
         self.assertTrue(12 <= left < 120 and 16 <= top < 160 and right <= 12 + 384 and bottom <= 16 + 568, (left, top, right, bottom))
+
+    def test_clicks_reach_the_buttons_and_pass_through_the_rest(self):
+        display = self.sway()
+        shims = self.run_dir / "bin"
+        shims.mkdir()
+        with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1] / "tools"), *sys.path]), \
+                patch.dict(os.environ, ATELIER_FAKE_UNITS=str(shims)):
+            import fake_session
+        for name in fake_session.COMMANDS:
+            (shims / name).symlink_to(Path(fake_session.__file__).resolve())
+        variables = dict(PATH=f"{shims}:{os.environ['PATH']}", ATELIER_FAKE_UNITS=str(shims))
+        # The second scene covers the first one. Its small button is in the middle.
+        for action, side in (("folder:trash", 1.5), ("folder:computer", 0.4)):
+            scene = store.empty()
+            scene["objects"] = [store.item("Card", sx=side, sy=side, action=action)]
+            path = self.run_dir / (action[7:] + ".atelier")
+            assets = store.Assets(tempfile.mkdtemp(dir=self.folder))
+            store.write(path, scene, assets, store.load(self.scene, assets)[1])
+            self.renderer(display, "scene_player.py", ("middle_middle", 0, 0), str(path), **variables)
+        time.sleep(1)
+        pointer = Pointer(self.run_dir / display)
+        self.addCleanup(pointer.link.close)
+        log = shims / "clicks.log"
+        for x, wanted in ((WIDE // 2, "computer:///"), (WIDE // 2 + 80, "trash:///")):
+            log.unlink(missing_ok=True)
+            pointer.click(x, HIGH // 2)
+            end = time.monotonic() + 5
+            while not log.exists() and time.monotonic() < end:
+                time.sleep(0.05)
+            time.sleep(0.2)
+            self.assertEqual(log.read_text() if log.exists() else "", f"gio open {wanted}\n")
 
     def test_a_desktop_without_layers_still_shows_the_scene(self):
         display = self.desktop(["weston", "--backend=headless", "--renderer=pixman", "--socket=wayland-w",

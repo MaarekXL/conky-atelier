@@ -30,7 +30,7 @@ Les fichiers JSON sont en UTF-8, sans clé répétée. Tous les champs décrits 
 | Clé | Règle |
 |---|---|
 | `formatVersion` | Entier `2` |
-| `minAtelier` | Version minimale de l’application. Atelier écrit `1.2.8` pour une scène fixe et `1.2.9` dès qu’il y a une animation ou une liaison, et `1.3.1` dès qu’une source ajoutée dans cette version est utilisée. Il écrit `1.3.2` si la scène contient `font`, `size`, `align` ou un objet `Card`, `1.5.2` si elle utilise `system.updates`, et `1.6.0` si elle contient `style`, `number`, un objet `Dial`, la météo ou le lecteur de musique, et `1.7.0` si elle contient `scroll`, `frames`, `rate`, un effet de `finish` ou un champ facultatif d’animation. Il écrit `1.8.0` si elle contient un objet `Shader`, la police `Pixel` ou un style `Pixel` ou `Hearts`, et `1.9.0` si elle contient `groups`, `locked`, un style de carte, d’image ou de texte, plus de 64 objets ou plus de 24 ressources. |
+| `minAtelier` | Version minimale de l’application. Atelier écrit `1.2.8` pour une scène fixe et `1.2.9` dès qu’il y a une animation ou une liaison, et `1.3.1` dès qu’une source ajoutée dans cette version est utilisée. Il écrit `1.3.2` si la scène contient `font`, `size`, `align` ou un objet `Card`, `1.5.2` si elle utilise `system.updates`, et `1.6.0` si elle contient `style`, `number`, un objet `Dial`, la météo ou le lecteur de musique, et `1.7.0` si elle contient `scroll`, `frames`, `rate`, un effet de `finish` ou un champ facultatif d’animation. Il écrit `1.8.0` si elle contient un objet `Shader`, la police `Pixel` ou un style `Pixel` ou `Hearts`, et `1.9.0` si elle contient `groups`, `locked`, un style de carte, d’image ou de texte, plus de 64 objets ou plus de 24 ressources. Il écrit `1.10.0` si un objet contient `action`. Les versions se comparent nombre par nombre : `1.10.0` suit `1.9.0`. |
 | `id` | Identifiant du projet, 32 caractères hexadécimaux minuscules |
 | `name` | 1 à 100 caractères |
 | `author` | 1 à 100 caractères |
@@ -95,6 +95,7 @@ L’ordre du tableau est celui des calques. Pour les widgets, le dernier s’aff
 | `style` | Facultatif, vide par défaut. Dessin de l’objet, voir plus bas |
 | `number` | Facultatif, `true` par défaut. Une jauge affiche sa valeur |
 | `locked` | Facultatif, `false` par défaut (1.9.0). Dans le Studio, un clic sur la scène passe au travers de l’objet |
+| `action` | Facultatif, vide par défaut (1.10.0). Ce que fait un clic sur le bureau, voir plus bas |
 | `scroll` | Facultatif, nul par défaut. Vitesse d’un `Text` plus large que son cadre, 0 à 200 unités par seconde |
 | `frames` | Facultatif. Nombre d’images d’une `Image` animée, 1 à 240. Entier |
 | `rate` | Facultatif. Images par seconde, 0.1 à 60, et 12 par défaut |
@@ -130,6 +131,17 @@ Styles acceptés depuis la 1.6.0, en plus du dessin habituel :
 | `Card` | `Square`, `Round`, `Outline`, `Glass`, `Raised`, `Sunken` |
 | `Image` | `Stretch` |
 | `Text`, `Counter`, `Clock`, `Date` | `Thin`, `Regular`, `Bold`, `Italic`, `Shadow` |
+
+| `action` | Effet d’un clic |
+|---|---|
+| `program:` + `browser`, `mail`, `files`, `editor`, `player`, `photos`, `terminal`, `calculator`, `monitor`, `settings`, `printers` | Application habituelle de l’ordinateur |
+| `folder:` + `home`, `desktop`, `documents`, `pictures`, `music`, `videos`, `downloads`, `computer`, `trash` | Dossier personnel ou emplacement du bureau |
+| `media:` + `play`, `previous`, `next` | Lecteur de musique en cours |
+| `volume:` + `up`, `down`, `mute` | Son de l’ordinateur |
+| `session:` + `lock`, `logout`, `shutdown` | Verrouille, ou ouvre la fenêtre de confirmation du bureau |
+| `app:` + identifiant d’un fichier `.desktop`, 1 à 121 caractères parmi `A-Z a-z 0-9 _ . + -` | Application installée |
+
+Toute autre valeur est refusée. Un projet ne peut contenir ni commande, ni argument, ni adresse.
 
 `Pixel`, `Hearts` et les styles de `Shader` datent de la 1.8.0. Ceux de `Card`, `Image`, `Text`, `Counter`, `Clock` et `Date` datent de la 1.9.0. Sans style, un `Shader` dessine une aurore. Un projet choisit un de ces dessins, mais ne peut pas contenir de code.
 

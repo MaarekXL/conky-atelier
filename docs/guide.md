@@ -1,6 +1,6 @@
 # Conky Atelier guide
 
-This guide covers version 1.9.0. Features marked **1.3** are missing from 1.2.8 and earlier. [Français](guide.fr.md)
+This guide covers version 1.10.0. Features marked **1.3** are missing from 1.2.8 and earlier. [Français](guide.fr.md)
 
 - [Choose and adjust a theme](#choose-and-adjust-a-theme)
 - [Start from a gallery model](#start-from-a-gallery-model)
@@ -291,7 +291,7 @@ Without a link, gauges, bars, counters and charts show the values you type.
 
 **Desktop test** opens a temporary preview and leaves your theme alone. **Esc** returns to Studio.
 
-**Activate** replaces the theme on display. Atelier copies the scene to the library, even if the project is not saved. Activate it again after a change to update that copy. The scene appears in the top right corner and lets clicks through. Position it, rename it or add it to a profile like any other theme.
+**Activate** replaces the theme on display. Atelier copies the scene to the library, even if the project is not saved. Activate it again after a change to update that copy. The scene appears in the top right corner and lets clicks through, except on its [buttons](#act-with-a-click--110). Position it, rename it or add it to a profile like any other theme.
 
 Set the **Desktop quality** in Studio, or later with **Customize**.
 
@@ -304,6 +304,27 @@ Set the **Desktop quality** in Studio, or later with **Customize**.
 | **Ultra** | 60 | Yes | 150,000 triangles |
 
 This choice stays on your computer and does not change the project. On battery, animation is limited to 10 FPS. It pauses when a fullscreen application covers the scene. If the computer is too slow for the chosen quality, Atelier suggests a lighter one. See the [performance measurements](performances-1.2.10.md) (in French).
+
+## Act with a click · 1.10
+
+An object can be a button on the desktop. Select it in Studio, then open **On click** at the bottom of the **Selection** tab, or **On click** in the right-click menu.
+
+| Choice | Effect |
+|---|---|
+| Usual application | Opens the browser, the mail program, the terminal, the calculator, the settings… of each computer |
+| Folder | Opens Documents, Pictures, Music, Downloads, the trash… |
+| Music | Play or pause, previous or next track, in the current player |
+| Sound | Louder, quieter, mute |
+| Session | Locks the screen, or opens the window of your desktop that asks before it logs out or shuts down |
+| Installed application… | Opens one application, chosen from the list |
+
+**Elements… → Buttons** holds these buttons ready-made, with their icon. The Start menu, the icons and the taskbar of the XP, Windows 7, 95 and 11 styles already use them, and so do the **Music** blocks. Some lines, such as **Help**, are only drawn.
+
+- Only the buttons take the click. Everywhere else it reaches your icons and the menu of your desktop, as before.
+- Nothing opens while you work in Studio. **Desktop test** does not react either: activate the scene.
+- A project cannot hold a command, a script or a Web address. The list above is complete. **Project details** shows what its buttons can do.
+- **Customize… → Respond to clicks** turns off all the buttons of a theme.
+- A scene with a button, including the **Music** block, needs 1.10.0. With the trial Flatpak, only the music responds.
 
 ## Save and share
 

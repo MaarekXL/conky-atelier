@@ -131,6 +131,12 @@ class SceneEditor(QDialog):
         self.hint.setMinimumSize(390, 96)
         self.hint.setAlignment(Qt.AlignmentFlag.AlignTop)
         layout.addWidget(self.hint)
+        self.clicks = QCheckBox(tr("Respond to clicks"))
+        self.clicks.setToolTip(tr("Buttons of this theme can open applications and folders or control the music. "
+                                  "Turned off, every click reaches the desktop."))
+        self.clicks.setChecked(theme.get("style", {}).get("clicks", True))
+        self.clicks.toggled.connect(self.changed)
+        layout.addWidget(self.clicks)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save |
                                    QDialogButtonBox.StandardButton.Cancel)
         buttons.accepted.connect(self.accept)
@@ -140,9 +146,9 @@ class SceneEditor(QDialog):
         self.qualities.setCurrentIndex(self.qualities.findData(performance.selected(theme)))
         self.changed()
 
-    def changed(self):
+    def changed(self, *_):
         name = self.qualities.currentData()
-        self.theme["style"] = {**self.theme.get("style", {}), "quality": name}
+        self.theme["style"] = {**self.theme.get("style", {}), "quality": name, "clicks": self.clicks.isChecked()}
         lines = [tr("Quality hint " + name)]
         if performance.QUALITIES[name].fps:
             lines.append(tr("On battery, animation is limited to 10 FPS."))

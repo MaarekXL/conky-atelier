@@ -75,12 +75,12 @@ def position(area, width, height, anchor, dx, dy):
     return area.x() + x[horizontal], area.y() + y[vertical]
 
 
-def desktop_window(view):
-    """A borderless layer below the applications that lets clicks through."""
+def desktop_window(view, clickable=False):
+    """A borderless layer below the applications that lets clicks through. A clickable one is shaped by clicks.py."""
     view.setAttribute(Qt.WidgetAttribute.WA_X11NetWmWindowTypeDesktop)
-    flags = Qt.WindowType
-    view.setWindowFlags(flags.Tool | flags.FramelessWindowHint | flags.WindowStaysOnBottomHint |
-                        flags.WindowTransparentForInput | flags.WindowDoesNotAcceptFocus)
+    kinds = Qt.WindowType
+    flags = kinds.Tool | kinds.FramelessWindowHint | kinds.WindowStaysOnBottomHint | kinds.WindowDoesNotAcceptFocus
+    view.setWindowFlags(flags if clickable else flags | kinds.WindowTransparentForInput)
 
 
 def place(view, app):

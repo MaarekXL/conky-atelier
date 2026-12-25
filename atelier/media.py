@@ -27,15 +27,28 @@ def describe(state):
                 playing=float(state.get("PlaybackStatus") == "Playing"))
 
 
-def current():
-    """The player that plays, else the first paused one. None without a player."""
+def player():
+    """The name and the state of the player that plays, else of the first paused one. None without a player."""
     session, paused = bus(), None
     names = ask(session, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "ListNames") or []
     for name in sorted(name for name in names if name.startswith(PREFIX)):
         state = ask(session, name, PATH, "org.freedesktop.DBus.Properties", "GetAll", PLAYER)
         if state:
-            found = describe(state)
-            if found["playing"]:
-                return found
-            paused = paused or found
+            if state.get("PlaybackStatus") == "Playing":
+                return name, state
+            paused = paused or (name, state)
     return paused
+
+
+def current():
+    found = player()
+    return describe(found[1]) if found else None
+
+
+def press(button):
+    """PlayPause, Next or Previous on that player. False without a player."""
+    found = player()
+    if found:
+        from PyQt6.QtDBus import QDBusMessage
+        bus().send(QDBusMessage.createMethodCall(found[0], PATH, PLAYER, button))
+    return bool(found)

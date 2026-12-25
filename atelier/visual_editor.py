@@ -6,7 +6,9 @@ import uuid
 from copy import deepcopy
 from pathlib import Path
 
+import actions
 import blocks
+import click_dialog
 import community
 import elements
 import language
@@ -58,6 +60,7 @@ from PyQt6.QtWidgets import (
     QMessageBox,
     QPushButton,
     QScrollArea,
+    QSizePolicy,
     QSlider,
     QVBoxLayout,
     QWidget,
@@ -546,6 +549,12 @@ class Studio(QMainWindow):
         form.addWidget(self.finish)
         self.color = button("", lambda: self.choose_color("color"))
         form.addWidget(self.color)
+        self.clicks = button("")
+        self.clicks.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)  # a long name does not widen the panel
+        self.clicks.setMenu(QMenu(self.clicks))
+        self.clicks.menu().aboutToShow.connect(lambda: self.fill_clicks(self.clicks.menu()))
+        self.clicks.setToolTip(tr("What a click on this object does once the scene is on the desktop. "
+                                  "The clicks made elsewhere still reach your desktop."))
         settings = QFormLayout()
         settings.setVerticalSpacing(4)
         self.settings = settings
@@ -574,6 +583,7 @@ class Studio(QMainWindow):
         self.shadow = QCheckBox(tr("Cast shadows"))
         self.shadow.toggled.connect(lambda value: self.change("shadow", value))
         form.addWidget(self.shadow)
+        form.addWidget(self.clicks)
         self.animations = Animations(self.edit_motion, self.show_moment)
         self.bindings = Bindings(self.edit_motion)
         self.canvas.sampled.connect(self.bindings.show_reading)
@@ -1080,13 +1090,27 @@ class Studio(QMainWindow):
         shut = some and all(doc.items[i]["locked"] for i in doc.selected)
         entry("Unlock" if shut else "Lock", act("unlock" if shut else "lock"), "", some)
         entry("Keep as an element…", self.keep_element, "", some)
+        if some:
+            clicks = QMenu(tr("On click"), menu)
+            self.fill_clicks(clicks)
+            menu.addMenu(clicks)
         menu.addSeparator()
         entry("Select all", self.choose_all, "Ctrl+A", bool(doc.items))
         menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         menu.popup(place)
 
+    def fill_clicks(self, menu):
+        rows, found = sorted(self.doc.selected), self.click_actions()
+        menu.clear()
+        for old in menu.findChildren(QMenu):
+            old.deleteLater()
+        click_dialog.fill(menu, found.pop() if len(found) == 1 else None, lambda action: self.mark(rows, "action", action), self)
+
+    def click_actions(self):
+        return {self.doc.items[i]["action"] for i in self.doc.selected}
+
     def mark(self, rows, key, on):
-        """Show, hide or lock lines of the layers."""
+        """Show, hide or lock lines of the layers, or choose what their click does."""
         before = self.doc.snapshot()
         for i in rows:
             self.doc.items[i][key] = on
@@ -1199,6 +1223,9 @@ class Studio(QMainWindow):
             self.texture.setVisible(shape and not used or obj["kind"] == "Image")
             self.texture.setText(tr("Change texture…") if obj["texture"] else tr("Texture…"))
             self.clear.setVisible(shape and not used and bool(obj["texture"]))
+            found = self.click_actions()
+            self.clicks.setText(tr("On click: {name}").format(name=actions.label(found.pop()) if len(found) == 1 else tr("Several actions")))
+            self.clicks.setVisible(obj["kind"] != "Light")
             self.swatch(self.color, tr("Color"), obj["color"])
             self.color.setVisible(obj["kind"] != "Image")
             self.settings.setRowVisible(self.spins["opacity"], obj["kind"] != "Light")

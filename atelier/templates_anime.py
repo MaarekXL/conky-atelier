@@ -280,7 +280,8 @@ def sakura(assets, sampler=None):
         if desk.has("media.title"):
             desk.show("media.title", 46, y, 290, 22, ink, "center", scroll=18)
             desk.show("media.artist", 46, y + 24, 290, 17, soft, "center")
-            desk.bar("media.progress", *desk.spot(66, y + 48, 250, 12), pink, style="Marker")
+            desk.bar("media.progress", *desk.spot(46, y + 48, 200, 12), pink, style="Marker")
+            desk.player(262, y + 43, 22, 27)
             y += 70
         for i, source in enumerate(desk.programs(2)):
             if y < 400:

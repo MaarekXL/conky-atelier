@@ -71,6 +71,12 @@ class Desk(Kit):
             self.faces[face] = forms.picture(self.assets, 96, 96, lambda p: icon(p, face, 0, 0, 96))
         return self.put("Image", x, y, size, size, "#ffffff", texture=self.faces[face], name=tr(NAMES.get(face, "Program")))
 
+    def player(self, x, y, size, step):
+        """Previous track, play or pause, next track."""
+        for i, name in enumerate(("previous", "play", "next")):
+            with self.click("media:" + name):
+                self.mark(name, x + step * i, y, size)
+
     def sign(self, source, x, y, size=16):
         """The icon of a reading."""
         return self.mark(MARKS.get(metrics.split(source)[0], "panel"), x, y, size)
@@ -466,6 +472,51 @@ def speaker(p, color="#4a6fb0"):
     p.drawArc(QRectF(12, 6, 16, 20), -58 * 16, 116 * 16)
 
 
+def button(p, *shapes, color="#3f7fd8"):
+    """A round button of a music player."""
+    p.setPen(QPen(QColor("#ffffff"), 1.4))
+    p.setBrush(ramp(QRectF(3, 3, 26, 26), (0, QColor(color).lighter(140)), (1, color)))
+    p.drawEllipse(QRectF(3, 3, 26, 26))
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(QColor("#ffffff"))
+    for points in shapes:
+        p.drawPolygon(shape(*points))
+
+
+def play(p):
+    button(p, ((10, 10), (17, 16), (10, 22)), ((19, 10), (21, 10), (21, 22), (19, 22)), ((22.5, 10), (24.5, 10), (24.5, 22), (22.5, 22)))
+
+
+def skip(p, way=1):
+    def turned(*points):
+        return tuple((16 + way * (x - 16), y) for x, y in points)
+    button(p, turned((8, 10.5), (15, 16), (8, 21.5)), turned((14.5, 10.5), (21.5, 16), (14.5, 21.5)),
+           turned((21.5, 10.5), (23.5, 10.5), (23.5, 21.5), (21.5, 21.5)))
+
+
+def sound(p, sign):
+    """A loudspeaker with a plus, a minus or a cross."""
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(QColor("#4a6fb0"))
+    p.drawPolygon(shape((3, 12), (8, 12), (15, 5.5), (15, 26.5), (8, 20), (3, 20)))
+    p.setPen(QPen(QColor("#d2492f" if sign == "×" else "#4a6fb0"), 2.8, cap=Qt.PenCapStyle.RoundCap))
+    if sign == "×":
+        p.drawLine(QPointF(20, 12), QPointF(28, 20))
+        p.drawLine(QPointF(28, 12), QPointF(20, 20))
+    else:
+        p.drawLine(QPointF(19.5, 16), QPointF(28.5, 16))
+        if sign == "+":
+            p.drawLine(QPointF(24, 11.5), QPointF(24, 20.5))
+
+
+def terminal(p):
+    box(p, 3, 5, 26, 22, ramp(QRectF(3, 5, 26, 22), (0, "#3c464f"), (1, "#1c2329")), "#aab6bf", 3, 1.4)
+    p.setPen(QPen(QColor("#8ff0a4"), 2.2, cap=Qt.PenCapStyle.RoundCap))
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    p.drawPolyline(shape((8, 11), (12.5, 15), (8, 19)))
+    p.drawLine(QPointF(15, 20.5), QPointF(22, 20.5))
+
+
 def note(p):
     p.setPen(Qt.PenStyle.NoPen)
     p.setBrush(QColor("#8a4fd3"))
@@ -492,7 +543,9 @@ ICONS = {
     "folder": folder, "documents": lambda p: folder(p, mark=lines), "pictures": lambda p: folder(p, mark=view),
     "music": lambda p: folder(p, mark=tune), "computer": computer, "drive": drive, "globe": globe, "letter": letter,
     "gear": gear, "panel": panel, "lens": lens, "help": question, "run": run, "printer": printer, "film": film, "bin": bin,
-    "picture": picture, "bag": bag, "sheet": sheet, "sums": sums,
+    "picture": picture, "bag": bag, "sheet": sheet, "sums": sums, "terminal": terminal,
+    "play": play, "next": skip, "previous": lambda p: skip(p, -1),
+    "louder": lambda p: sound(p, "+"), "quieter": lambda p: sound(p, "−"), "mute": lambda p: sound(p, "×"),
 }
 
 
@@ -504,7 +557,8 @@ NAMES = {
     "antenna": "Wi-Fi", "globe": "Network", "watch": "Time", "steps": "Processes", "seed": "Kernel", "note": "Song", "speaker": "Sound",
     "folder": "Folder", "documents": "Documents", "pictures": "Pictures", "music": "Music", "letter": "Mail", "gear": "Settings",
     "panel": "Control Panel", "lens": "Search", "help": "Help", "run": "Run…", "printer": "Printer", "film": "Videos", "bin": "Recycle Bin",
-    "picture": "Photos", "bag": "Store", "sheet": "Notes", "sums": "Calculator", "key": "Log off", "power": "Shut down",
+    "picture": "Photos", "bag": "Store", "sheet": "Notes", "sums": "Calculator", "key": "Log off", "power": "Shut down", "terminal": "Terminal",
+    "previous": "Previous track", "play": "Play or pause", "next": "Next track", "louder": "Louder", "quieter": "Quieter", "mute": "Mute or unmute",
     "#4a86d8": "Program", "#3fa36b": "Green program", "#d8733f": "Orange program", "#8a63c9": "Violet program", "#c9524f": "Red program",
 }
 # The icon of each reading.

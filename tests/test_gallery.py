@@ -108,7 +108,7 @@ class TemplateTests(unittest.TestCase):
         for name, _, scene in self.every():
             self.shared.verify(scene)
             self.assertEqual(blocks.is_flat(scene), templates.TEMPLATES[name].kind == "2D")
-            self.assertIn(store.minimum(scene), ("1.3.1", "1.3.2", "1.6.0", "1.7.0", "1.8.0", "1.9.0"))
+            self.assertIn(store.minimum(scene), ("1.3.1", "1.3.2", "1.6.0", "1.7.0", "1.8.0", "1.9.0", "1.10.0"))
             self.assertGreaterEqual(len(scene["objects"]), 5)
 
     def test_models_only_show_what_the_computer_measures(self):

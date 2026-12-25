@@ -1,8 +1,10 @@
 """Ready-made parts of a dashboard: palettes, linked blocks and complete layouts."""
 
 import uuid
+from contextlib import contextmanager
 from typing import NamedTuple
 
+import actions
 import metrics
 import motion
 import scene_store as store
@@ -100,6 +102,14 @@ class Maker:
         self.palette, self.sampler, self.missing, self.looks = palette, sampler, missing, looks or {}
         self.objects, self.bindings = [], []
         self.group = uuid.uuid4().hex
+        self.action = ""
+
+    @contextmanager
+    def click(self, action):
+        """The objects added inside are one button of the desktop."""
+        self.action, before = action, self.action
+        yield
+        self.action = before
 
     def add(self, kind, x, y, width, height, color, **values):
         """width and height are the space on screen, in scene units."""
@@ -107,7 +117,7 @@ class Maker:
         if self.looks.get(kind):
             values.setdefault("style", self.looks[kind])
         obj = store.item(kind, x=round(x, 2), y=round(y, 2), z=0, sx=round(width / base[0], 3),
-                         sy=round(height / base[1], 3), color=color, group=self.group, **values)
+                         sy=round(height / base[1], 3), color=color, group=self.group, **{"action": self.action, **values})
         self.objects.append(obj)
         return obj
 
@@ -135,6 +145,12 @@ class Maker:
         """The last readings of a speed. Its range suits an ordinary use, not the fastest link."""
         self.link(self.add("Chart", x, y, width, height, self.palette.accents[2], name=metrics.label(source)[:120]), source)
         self.bindings[-1].update(dict.fromkeys(("in_high", "out_high"), 512 if metrics.unit(source) == "KiB/s" else 50))
+
+    def buttons(self, x, y, size, step):
+        """Previous track, play or pause, next track."""
+        for i, (name, sign) in enumerate((("previous", "◀◀"), ("play", "▶"), ("next", "▶▶"))):
+            with self.click("media:" + name):
+                self.add("Text", x + step * (i - 1), y, step * 0.9, size, self.palette.ink, text=sign, name=actions.label("media:" + name))
 
     def card(self, name, size):
         self.add("Card", 0, 0, *size, self.palette.surface, name=name)
@@ -184,8 +200,9 @@ def tile(name, make, clock=WIDE):
         make.reading("weather.city", 0, -35, 100, 9.5, color=make.palette.muted)
     elif name == "Music":
         make.reading("media.title", 0, 12, 100, 13, scroll=TITLE_SPEED)
-        make.reading("media.artist", 0, -7, 100, 10.5, color=make.palette.muted)
-        make.link(make.add("Bar", 0, -31, 96, 5, accents[2]), "media.progress")
+        make.reading("media.artist", 0, -5, 100, 10.5, color=make.palette.muted)
+        make.link(make.add("Bar", 0, -19, 96, 5, accents[2]), "media.progress")
+        make.buttons(0, -34, 11, 26)
     else:
         color = accents[("Processor", "Memory", "Disk", "Battery").index(name)]
         make.link(make.add("Gauge", 0, 2, 56, 56, color, text="%"), sources[0])
@@ -202,7 +219,7 @@ def line(name, make):
     """A low card for a column: title, value and bar."""
     accents, ink = make.palette.accents, make.palette.ink
     title, sources = tr(name), BLOCKS[name]
-    size = {"Clock": (156, 46), "Network": (156, 56), "Programs": (156, 62), "Weather": (156, 46), "Music": (156, 56)}.get(name, ROW)
+    size = {"Clock": (156, 46), "Network": (156, 56), "Programs": (156, 62), "Weather": (156, 46), "Music": (156, 70)}.get(name, ROW)
     top, wide = size[1] / 2 - 11, ROW[0] - 16
     make.card(title, size)
     if name == "Clock":
@@ -224,7 +241,8 @@ def line(name, make):
     elif name == "Music":
         make.reading("media.title", 0, top - 13, wide, 10.5, "left", scroll=TITLE_SPEED)
         make.reading("media.artist", wide / 4, top, wide / 2, 9.5, "right", make.palette.muted)
-        make.link(make.add("Bar", 0, -19, wide, 5, accents[2]), "media.progress")
+        make.link(make.add("Bar", 0, -9, wide, 5, accents[2]), "media.progress")
+        make.buttons(0, -24, 10.5, 28)
     else:
         color = accents[("Processor", "Memory", "Disk", "Battery").index(name)]
         make.reading(sources[0], wide / 4, top, wide / 2, 9.5, "right")

@@ -593,6 +593,24 @@ FRENCH = {
         "La première ligne est devant. Double-clic pour renommer, Ctrl + clic pour en choisir plusieurs, clic droit pour les actions. La deuxième colonne verrouille un objet.",
     "{n} objects": "{n} objets", "Objects": "Groupe", "3D model library…": "Bibliothèque de modèles 3D…",
     "A scene supports up to 200 objects, 96 assets and 6 point lights.": "Une scène accepte jusqu’à 200 objets, 96 ressources et 6 lumières.",
+    # Clicks on the desktop (1.10.0)
+    "Buttons of this theme can open applications and folders or control the music. Turned off, every click reaches the desktop.":
+        "Les boutons de ce thème peuvent ouvrir des applications et des dossiers ou piloter la musique. Désactivé, tous les clics vont au bureau.",
+    "Choose an application": "Choisir une application", "Desktop folder": "Dossier Bureau", "Downloads": "Téléchargements",
+    "File manager": "Gestionnaire de fichiers", "Home folder": "Dossier personnel", "Image viewer": "Visionneuse d’images",
+    "Installed application…": "Application installée…", "Its buttons can: {list}.": "Ses boutons peuvent : {list}.",
+    "Lock the screen": "Verrouiller l’écran", "Log out…": "Fermer la session…", "Louder": "Plus fort", "Music player": "Lecteur de musique",
+    "Mute or unmute": "Couper ou rétablir le son", "Next track": "Morceau suivant", "Nothing": "Rien",
+    "On another computer, the click only works if the same application is installed. “Usual application” suits a project you share better.":
+        "Sur un autre ordinateur, le clic ne marche que si la même application est installée. « Application habituelle » convient mieux à un projet partagé.",
+    "On click": "Au clic", "On click: {name}": "Au clic : {name}", "Open {name}": "Ouvrir : {name}", "Play or pause": "Lecture ou pause",
+    "Previous track": "Morceau précédent", "Quieter": "Moins fort", "Respond to clicks": "Réagir aux clics",
+    "Search an application…": "Chercher une application…", "Session": "Session", "Several actions": "Plusieurs actions",
+    "System settings": "Paramètres du système", "Text editor": "Éditeur de texte", "Trash": "Corbeille",
+    "Usual application": "Application habituelle",
+    "What a click on this object does once the scene is on the desktop. The clicks made elsewhere still reach your desktop.":
+        "Ce que fait un clic sur cet objet quand la scène est sur le bureau. Les clics faits ailleurs atteignent toujours votre bureau.",
+    "{name} (not installed)": "{name} (non installée)",
 }
 
 current = "en"

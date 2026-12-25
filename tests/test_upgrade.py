@@ -128,7 +128,7 @@ class ProjectTests(unittest.TestCase):
 
     def as_read(self, scene, *absent):
         """The scene without the fields that an earlier version does not know."""
-        known = [{key: value for key, value in obj.items() if key not in ("locked", "pixels", *absent, *store.MOVING)}
+        known = [{key: value for key, value in obj.items() if key not in ("locked", "pixels", "action", *absent, *store.MOVING)}
                  for obj in scene["objects"]]
         return {**{key: value for key, value in scene.items() if key != "groups"}, "objects": known,
                 "animations": list(map(motion.pack, scene["animations"]))}
@@ -183,7 +183,7 @@ class ProjectTests(unittest.TestCase):
                 path = self.work / f"{name}.atelier"
                 store.write(path, scene, self.assets, portable.Project.create(meta, scene["camera"], templates.LICENSE, image))
                 result = run(code, "earlier_project.py", "open", path)
-                if store.minimum(scene) >= "1.6.0":
+                if portable.version(store.minimum(scene)) >= (1, 6, 0):
                     self.assertEqual(result.returncode, 1)
                     # Earlier versions count the files of the archive before they read its version.
                     many = len(self.assets.verify(scene)) > store.FORMER_ASSETS
@@ -202,7 +202,7 @@ class ProjectTests(unittest.TestCase):
         image.fill(0)
         meta = dict(name="Tableau", author="Atelier", version="1.0.0", category="2D", description="")
         project = portable.Project.create(meta, store.DEFAULT_CAMERA, "CC0", image)
-        scene = blocks.dashboard("Tiles", "Night", "Sans", list(blocks.BLOCKS))
+        scene = blocks.dashboard("Tiles", "Night", "Sans", [name for name in blocks.BLOCKS if name != "Music"])
         store.write(self.path, scene, self.assets, project, overwrite=True)
         result = run(code, "earlier_project.py", "open", self.path)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -213,6 +213,23 @@ class ProjectTests(unittest.TestCase):
                 result = run(code, "earlier_project.py", "open", self.path)
                 self.assertEqual(result.returncode, 1)
                 self.assertIn("Unsupported .atelier version", result.stderr)
+
+
+    def test_1_9_0_opens_a_group_and_refuses_a_button(self):
+        code = unpack("1.9.0", self.work)
+        image = QImage(64, 48, QImage.Format.Format_RGB32)
+        image.fill(0)
+        meta = dict(name="Bouton", author="Atelier", version="1.0.0", category="2D", description="")
+        project = portable.Project.create(meta, store.DEFAULT_CAMERA, "CC0", image)
+        group = "a" * 32
+        scene = {**store.empty(), "objects": [store.item("Card", group=group)], "groups": {group: "Clock"}}
+        for action, wanted in (("", 0), ("folder:home", 1)):
+            with self.subTest(action):
+                scene["objects"][0]["action"] = action
+                store.write(self.path, scene, self.assets, project, overwrite=True)
+                result = run(code, "earlier_project.py", "open", self.path)
+                self.assertEqual(result.returncode, wanted, result.stderr)
+                self.assertIn("Unsupported .atelier version" if wanted else "", result.stderr)
 
 
 class UpgradeTests(DesktopCase):
