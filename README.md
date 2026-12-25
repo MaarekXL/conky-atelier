@@ -4,10 +4,10 @@ Qt 6 theme manager and system dashboard for Conky on Debian 13 with X11. [Franç
 
 ## Install
 
-Download the [Debian package](packages/conky-atelier_1.5.0-1_all.deb) and run this command from the download directory.
+Download the [Debian package](packages/conky-atelier_1.6.0-1_all.deb) and run this command from the download directory.
 
 ```sh
-sudo apt install ./conky-atelier_1.5.0-1_all.deb
+sudo apt install ./conky-atelier_1.6.0-1_all.deb
 ```
 
 Open **Conky Atelier** from the applications menu. The manager also starts at sign-in and is available from the system tray. On first use, it adds six official themes to the library. Choose **Settings → Language** for English, French or the desktop language.
@@ -20,15 +20,15 @@ Open **Studio 3D** to edit the sample planet or choose **File → New scene** to
 
 The [guide](docs/guide.md) covers Studio step by step, lists the shortcuts and helps with common problems.
 
-### Planned for 1.6, not published yet
+### New in 1.6
 
-- 25 models in the gallery, including the XP, Windows 7, 95, Neon, Equalizer and Cockpit styles.
-- More than 35 drawings of bars, gauges, charts and clocks with hands.
-- The weather of your city and the music playing. Until you choose a city, Atelier contacts no weather service.
+- Choose from 25 models in the **Gallery…**, including the XP, Windows 7, 95, Neon, Equalizer and Cockpit styles.
+- Change how bars, gauges, charts and clocks with hands are drawn, with 39 styles.
+- Show the weather of your city, the music playing and the number of available updates. Until you choose a city, Atelier contacts no weather service.
 
 ### New in 1.4 and 1.5
 
-- Start from one of twelve 2D and 3D models in the **Gallery…**, with a live preview. Each one adapts to your computer.
+- Start from a 2D or 3D model in the gallery, with a live preview. Each one adapts to your computer.
 - Add models made by other people to the gallery, and [share your own](docs/community-models.md) (1.5).
 - Show scenes and Reactor on Wayland desktops that offer `layer-shell`, such as Sway and labwc (1.5, experimental).
 
