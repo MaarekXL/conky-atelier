@@ -315,7 +315,7 @@ Un objet peut servir de bouton sur le bureau. Sélectionnez-le dans le Studio, p
 | Dossier | Ouvre Documents, Images, Musique, Téléchargements, la corbeille… |
 | Musique | Lecture ou pause, morceau précédent ou suivant, dans le lecteur en cours |
 | Son | Plus fort, moins fort, couper |
-| Session | Verrouille l’écran, ou ouvre la fenêtre de votre bureau qui demande confirmation avant de fermer ou d’arrêter |
+| Session | Verrouille l’écran, ou propose de fermer la session ou d’arrêter. Atelier demande toujours confirmation, puis votre bureau affiche sa propre fenêtre |
 | Application installée… | Ouvre une application précise, à choisir dans la liste |
 
 **Éléments… → Boutons** contient ces boutons tout prêts, avec leur icône. Le menu Démarrer, les icônes et la barre des tâches des styles XP, Windows 7, 95 et 11 les utilisent déjà, comme les blocs **Musique**. Certaines lignes, comme **Aide**, restent un simple dessin.

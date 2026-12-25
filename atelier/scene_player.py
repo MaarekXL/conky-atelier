@@ -33,6 +33,7 @@ class SceneDocument:
 def main():
     wayland.choose()
     app = QApplication(sys.argv[:1])
+    app.setQuitOnLastWindowClosed(False)  # closing a question keeps the theme
     stopping = []
     language.select(os.getenv("CONKY_ATELIER_LANGUAGE", "system"))  # units inside text readings
     quality = os.getenv("CONKY_ATELIER_QUALITY", performance.DEFAULT)

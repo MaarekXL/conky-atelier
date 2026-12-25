@@ -1,7 +1,7 @@
 """What a click on an object of the desktop may do.
 
 The list is closed: a project received from someone else can open an installed application or a folder, never run a
-command, open an address or skip the confirmation of the session. An action is written "family:name"."""
+command, open an address or close the session without a question. An action is written "family:name"."""
 
 import os
 import re
@@ -52,6 +52,8 @@ SESSIONS = {
     "shutdown": {"X-CINNAMON": ("cinnamon-session-quit", "--power-off"), "GNOME": ("gnome-session-quit", "--power-off"),
                  "MATE": ("mate-session-save", "--shutdown-dialog"), "XFCE": ("xfce4-session-logout",)},
 }
+# Some desktops close after a countdown, or at once when their question is turned off. Atelier asks first, without a countdown.
+CONFIRM = {"session:logout": ("Log out of this session?", "Log off"), "session:shutdown": ("Shut down this computer?", "Shut down")}
 KDE = {"logout": "promptLogout", "shutdown": "promptShutDown"}
 
 
@@ -145,15 +147,28 @@ def folder(name):
     return QUrl.fromLocalFile(path if Path(path).is_dir() else str(Path.home())).toString()
 
 
+# How to ask each sound server whether it runs, then its louder, quieter and mute commands.
+SOUND = (
+    (("wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"),
+     dict(up=("wpctl", "set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SINK@", f"{STEP}%+"),
+          down=("wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", f"{STEP}%-"), mute=("wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"))),
+    (("pactl", "get-default-sink"),
+     dict(up=("pactl", "set-sink-volume", "@DEFAULT_SINK@", f"+{STEP}%"), down=("pactl", "set-sink-volume", "@DEFAULT_SINK@", f"-{STEP}%"),
+          mute=("pactl", "set-sink-mute", "@DEFAULT_SINK@", "toggle"))),
+    (("amixer", "sget", "Master"),
+     dict(up=("amixer", "-q", "-M", "sset", "Master", f"{STEP}%+"), down=("amixer", "-q", "-M", "sset", "Master", f"{STEP}%-"),
+          mute=("amixer", "-q", "sset", "Master", "toggle"))),
+)
+
+
 def volume(name):
-    """The command of the sound server in use."""
-    if shutil.which("wpctl"):
-        sink = "@DEFAULT_AUDIO_SINK@"
-        return ("wpctl", "set-mute", sink, "toggle") if name == "mute" else \
-            ("wpctl", "set-volume", "-l", "1.0", sink, f"{STEP}%{'+' if name == 'up' else '-'}")
-    if shutil.which("pactl"):
-        return ("pactl", "set-sink-mute", "@DEFAULT_SINK@", "toggle") if name == "mute" else \
-            ("pactl", "set-sink-volume", "@DEFAULT_SINK@", f"{'+' if name == 'up' else '-'}{STEP}%")
+    """The command of the sound server that answers. An installed program does not prove that its server runs."""
+    for question, commands in SOUND:
+        try:
+            if subprocess.run(question, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2).returncode == 0:
+                return commands[name]
+        except (OSError, subprocess.TimeoutExpired):
+            continue
     return None
 
 

@@ -315,7 +315,7 @@ An object can be a button on the desktop. Select it in Studio, then open **On cl
 | Folder | Opens Documents, Pictures, Music, Downloads, the trash… |
 | Music | Play or pause, previous or next track, in the current player |
 | Sound | Louder, quieter, mute |
-| Session | Locks the screen, or opens the window of your desktop that asks before it logs out or shuts down |
+| Session | Locks the screen, or offers to log out or shut down. Atelier always asks first, then your desktop shows its own window |
 | Installed application… | Opens one application, chosen from the list |
 
 **Elements… → Buttons** holds these buttons ready-made, with their icon. The Start menu, the icons and the taskbar of the XP, Windows 7, 95 and 11 styles already use them, and so do the **Music** blocks. Some lines, such as **Help**, are only drawn.

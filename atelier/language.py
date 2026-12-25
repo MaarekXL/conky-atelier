@@ -599,6 +599,8 @@ FRENCH = {
     "Choose an application": "Choisir une application", "Desktop folder": "Dossier Bureau", "Downloads": "Téléchargements",
     "File manager": "Gestionnaire de fichiers", "Home folder": "Dossier personnel", "Image viewer": "Visionneuse d’images",
     "Installed application…": "Application installée…", "Its buttons can: {list}.": "Ses boutons peuvent : {list}.",
+    "Log out of this session?": "Fermer la session ?", "Shut down this computer?": "Arrêter l’ordinateur ?",
+    "Save your work first.": "Enregistrez d’abord votre travail.",
     "Lock the screen": "Verrouiller l’écran", "Log out…": "Fermer la session…", "Louder": "Plus fort", "Music player": "Lecteur de musique",
     "Mute or unmute": "Couper ou rétablir le son", "Next track": "Morceau suivant", "Nothing": "Rien",
     "On another computer, the click only works if the same application is installed. “Usual application” suits a project you share better.":

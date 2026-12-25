@@ -6,8 +6,10 @@ import sys
 
 import actions
 import scene_store as store
+from language import tr
 from PyQt6.QtCore import QEvent, QObject, QRect, QRectF, Qt, QTimer
 from PyQt6.QtGui import QGuiApplication, QRegion
+from PyQt6.QtWidgets import QMessageBox
 
 REPEATED = ("media", "volume")  # a double click counts twice
 NOWHERE = QRect(-10, -10, 1, 1)  # Wayland reads an empty region as the whole window
@@ -44,7 +46,7 @@ class Clicks(QObject):
         super().__init__(view)
         self.view, self.run = view, run
         self.objects = [(row, obj) for row, obj in enumerate(scene["objects"]) if obj["action"]]
-        self.zones, self.held = [], None
+        self.zones, self.held, self.box = [], None, None
         self.shape = Shape(int(view.winId())) if QGuiApplication.platformName() == "xcb" else None
         self.open([])
         view.setCursor(Qt.CursorShape.PointingHandCursor)  # only seen above the zones
@@ -102,6 +104,35 @@ class Clicks(QObject):
 
     def press(self, rect, action):
         self.view.panel.press(rect.x(), rect.y(), rect.width(), rect.height())
+        if action in actions.CONFIRM:
+            self.ask(action)
+        else:
+            self.do(action)
+
+    def ask(self, action):
+        """Closing the session needs a second click. Nothing happens if nobody answers."""
+        if self.box:
+            self.box.close()
+        question, name = actions.CONFIRM[action]
+        self.box = box = QMessageBox(QMessageBox.Icon.Question, "Conky Atelier", tr(question))
+        box.setInformativeText(tr("Save your work first."))
+        go = box.addButton(tr(name), QMessageBox.ButtonRole.AcceptRole)
+        stay = box.addButton(tr("Cancel"), QMessageBox.ButtonRole.RejectRole)
+        box.setDefaultButton(stay)
+        box.setEscapeButton(stay)
+        box.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint)
+
+        def answered():
+            if self.box is box:
+                self.box = None
+            box.deleteLater()
+            if box.clickedButton() is go:
+                self.do(action)
+
+        box.finished.connect(answered)
+        box.show()
+
+    def do(self, action):
         try:
             self.run(action)
         except OSError as err:

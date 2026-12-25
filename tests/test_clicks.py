@@ -8,11 +8,12 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import actions
 import blocks
 import click_dialog
+import clicks
 import elements
 import language
 import library as lib
@@ -21,6 +22,7 @@ import scene_store as store
 import templates
 from desktop import DesktopCase
 from language import tr
+from PyQt6.QtCore import QRect
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QMenu, QWidget
 
@@ -65,6 +67,14 @@ class ActionTests(unittest.TestCase):
             with patch.dict(os.environ, XDG_CURRENT_DESKTOP="sway"):
                 self.assertIsNone(actions.session("shutdown"))
                 self.assertEqual(actions.session("lock"), ("loginctl", "lock-session"))
+
+    def test_the_sound_uses_the_server_that_answers(self):
+        """wpctl and pactl may be installed without their servers."""
+        for working in ("wpctl", "pactl", "amixer", None):
+            with patch.object(actions.subprocess, "run", side_effect=lambda words, w=working, **_: Mock(returncode=int(words[0] != w))):
+                for name in actions.VOLUME:
+                    found = actions.volume(name)
+                    self.assertEqual(found and found[0], working)
 
     def test_applications_come_from_their_description(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -147,9 +157,9 @@ class SceneTests(DesktopCase):
         self.assertEqual(below.count, 3)
 
     def test_solid_shapes_and_repeated_clicks(self):
-        volume = "wpctl set-volume" if actions.shutil.which("wpctl") else "pactl set-sink-volume"
+        volume = "wpctl set-volume"
         shims = Path(os.environ["PATH"].split(":")[0])
-        (shims / volume.split()[0]).symlink_to("/bin/true")
+        (shims / "wpctl").symlink_to("/bin/true")
         _, _, below, center = self.scene(("Cube", dict(sx=0.5, sy=0.5, sz=0.5, action="volume:up")))
         self.click(center, 0, 0, "--repeat", "2", "--delay", "60")
         lines = self.opened(2)
@@ -157,6 +167,20 @@ class SceneTests(DesktopCase):
         self.assertTrue(all(line.startswith(volume) for line in lines), lines)
         self.click(center, 0, 70)
         self.assertEqual(below.count, 1)
+
+    def test_closing_the_session_needs_a_second_click(self):
+        _, _, _, center = self.scene(("Card", dict(sx=0.6, sy=0.6, action="session:shutdown")))
+        shims = Path(os.environ["PATH"].split(":")[0])
+        (shims / "cinnamon-session-quit").symlink_to("/bin/true")
+        for key, count in (("Escape", 0), ("Return", 0)):  # Return answers with the default button
+            with self.subTest(key):
+                self.click(center, 0, 0)
+                box = subprocess.run(["xdotool", "search", "--onlyvisible", "--name", "^Conky Atelier$"], capture_output=True, text=True)
+                window = box.stdout.split()[-1]
+                subprocess.run(["xdotool", "mousemove", "--window", window, "5", "5", "key", key], check=True, timeout=10)
+                QTest.qWait(300)
+                self.assertEqual((len(self.opened(count)), len(self.titles())), (count, 1))
+        self.assertEqual(subprocess.run(["xdotool", "search", "--onlyvisible", "--name", "^Conky Atelier$"], capture_output=True).stdout, b"")
 
     def test_a_theme_can_ignore_the_clicks(self):
         card = ("Card", dict(sx=0.6, sy=0.6, action="folder:trash"))
@@ -170,6 +194,21 @@ class SceneTests(DesktopCase):
         QTest.qWait(200)
         self.click(center, 0, 0)
         self.assertEqual((below.count, len(self.opened(1))), (1, 1))
+
+
+class QuestionTests(DesktopCase):
+    def test_only_the_named_button_closes_the_session(self):
+        done, view = [], QWidget()
+        view.panel = Mock()
+        self.addCleanup(view.close)
+        mouse = clicks.Clicks(view, store.empty(), done.append)
+        for action, (_, name) in actions.CONFIRM.items():
+            for answer, wanted in ((tr("Cancel"), []), (tr(name), [action])):
+                done.clear()
+                mouse.press(QRect(0, 0, 5, 5), action)
+                self.assertEqual((done, mouse.box.defaultButton().text()), ([], tr("Cancel")))
+                next(b for b in mouse.box.buttons() if b.text() == answer).click()
+                self.assertEqual((done, mouse.box), (wanted, None))
 
 
 class StudioTests(DesktopCase):
