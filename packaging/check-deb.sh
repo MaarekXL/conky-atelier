@@ -38,8 +38,12 @@ docker run --rm -v "$PWD:/src:ro" "$@" -w /src "${ATELIER_IMAGE:-debian:13-slim}
         test ! -e /usr/share/conky-atelier
         apt-get install -y --no-install-recommends ./conky-atelier_$old-1_all.deb
         dpkg-query -W conky-atelier | grep -qF "$old-1"
+        # An administrator leaves compiled code behind. The new version must not run it.
+        python3 -m compileall -q /usr/share/conky-atelier
         apt-get install -y --no-install-recommends /tmp/packages/*.deb
         dpkg --verify conky-atelier
+        loaded=$(cd /usr/share/conky-atelier && python3 -c "import portable; print(portable.VERSION)")
+        dpkg-query -W conky-atelier | grep -qF "$loaded-1"
         echo "$old → $(dpkg-query -W conky-atelier)" | tee -a /reports/upgrade.txt
     done
 '
