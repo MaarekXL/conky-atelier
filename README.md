@@ -109,6 +109,10 @@ Design your skin in [ConkyForge](https://github.com/Tasarte66/ConkyForge) and us
 
 If Forge downloads `weather.sh` separately, extract the ZIP, put the script next to the configuration files and import the folder. Widgets that reference external images, fonts or commands still need those resources on your machine.
 
+## License
+
+Conky Atelier is free software under the [GNU GPL version 3](LICENSE) or any later version. You may use, change and share it under the same license. It comes without warranty. The projects you create with Atelier remain yours.
+
 ## Build the package
 
 From the repository root on Debian, run `./packaging/build-deb.sh`. The resulting architecture-independent package is written to `packages/`. The standalone dashboard configuration is in `conky.conf`. Its `scale`, `gap_x`, `gap_y`, `ac_interval` and `battery_interval` settings control size, position and refresh rate.

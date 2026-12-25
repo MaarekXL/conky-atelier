@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (C) 2026 MaarekXL -->
+<component type="desktop-application">
+  <id>io.github.MaarekXL.ConkyAtelier</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Conky Atelier</name>
+  <summary>Create and manage animated desktop dashboards</summary>
+  <summary xml:lang="fr">Créer et gérer des tableaux de bord animés sur le bureau</summary>
+  <developer id="io.github.maarekxl">
+    <name>MaarekXL</name>
+  </developer>
+  <description>
+    <p>Conky Atelier shows your system readings on the desktop: clock, battery, processor, memory, disks, network, weather and music. Start from a model or compose your own dashboard.</p>
+    <p xml:lang="fr">Conky Atelier affiche les mesures de votre ordinateur sur le bureau : heure, batterie, processeur, mémoire, disques, réseau, météo et musique. Partez d’un modèle ou composez votre propre tableau de bord.</p>
+    <ul>
+      <li>36 models, to show with one click</li>
+      <li xml:lang="fr">36 modèles, à afficher d’un clic</li>
+      <li>A 2D and 3D studio with layers, animations and effects</li>
+      <li xml:lang="fr">Un studio 2D et 3D avec calques, animations et effets</li>
+      <li>Colors taken from a picture, such as your wallpaper</li>
+      <li xml:lang="fr">Des couleurs tirées d’une image, comme votre fond d’écran</li>
+      <li>Import of existing Conky themes</li>
+      <li xml:lang="fr">L’import de thèmes Conky existants</li>
+    </ul>
+    <p>The Flatpak cannot read the busiest programs, the failed services or the available updates. Its desktop buttons only control the music.</p>
+    <p xml:lang="fr">Le Flatpak ne peut pas lire les programmes les plus actifs, les services en échec ni les mises à jour disponibles. Ses boutons sur le bureau ne pilotent que la musique.</p>
+  </description>
+  <launchable type="desktop-id">io.github.MaarekXL.ConkyAtelier.desktop</launchable>
+  <url type="homepage">https://github.com/MaarekXL/conky-dashboard</url>
+  <url type="bugtracker">https://github.com/MaarekXL/conky-dashboard/issues</url>
+  <url type="help">https://github.com/MaarekXL/conky-dashboard/blob/main/docs/guide.md</url>
+  <url type="vcs-browser">https://github.com/MaarekXL/conky-dashboard</url>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="1.13.0" date="2026-12-25">
+      <url type="details">https://github.com/MaarekXL/conky-dashboard/releases/tag/v1.13.0</url>
+    </release>
+    <release version="1.6.0" date="2026-12-25"/>
+    <release version="1.5.0" date="2026-12-24"/>
+    <release version="1.4.0" date="2026-12-24"/>
+  </releases>
+</component>

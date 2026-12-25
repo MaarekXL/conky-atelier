@@ -72,7 +72,15 @@ Non essayés dans ces sessions : le verrouillage de GNOME et de KDE sous X11, de
 
 ## Flatpak
 
-Essai du 24 décembre 2026 sur Debian 13, avec Qt 6.11 et Conky 1.22.1. Rien n’est publié. Le paquet pèse 8,8 Mo, sans l’environnement KDE partagé entre les applications.
+Construit avec la 1.13.0 le 25 décembre 2026 sur Debian 13, avec Qt 6.11 et Conky 1.22.1. Rien n’est publié. Le fichier pèse 9,7 Mo, sans l’environnement KDE partagé entre les applications, qui se télécharge depuis Flathub à la première installation. Il est prévu pour les processeurs x86_64.
+
+```sh
+flatpak install --user ./conky-atelier_1.13.0_x86_64.flatpak
+```
+
+La fiche de l’application et les licences des logiciels embarqués sont dans le Flatpak. Un fichier installé ainsi ne se met pas à jour tout seul : il faut installer le suivant.
+
+Cette recette n’est pas destinée à Flathub. Ses [règles](https://docs.flathub.org/docs/for-app-authors/requirements) refusent une recette écrite avec une IA et demandent de déclarer le code qui l’est.
 
 `packaging/build-flatpak.sh [dossier]` le construit. Il faut `flatpak-builder`, le dépôt Flathub configuré et environ 6 Go libres, sur un système de fichiers Linux. La recette est dans `packaging/flatpak/`.
 
@@ -90,7 +98,11 @@ Essai du 24 décembre 2026 sur Debian 13, avec Qt 6.11 et Conky 1.22.1. Rien n�
 - Ubuntu 24.04.5 et Linux Mint 22.3, dans des conteneurs, avec un compte ordinaire et Flatpak 1.14.6 : installation, premier thème en 1,3 seconde au plus, activation d’une scène 3D et ouverture d’un fichier `.atelier` par la commande du bureau.
 - Fichiers ouverts par le portail sur ces deux systèmes, avec la vraie boîte de dialogue GTK : import d’une archive, d’un dossier, d’un modèle `.glb`, d’un `.gltf` et d’une image, ajout à la galerie, enregistrement, export, ouverture et modification d’un projet. Cet essai a révélé que l’enregistrement et l’export échouaient. Ils passent maintenant par un fichier provisoire, car le portail refuse de créer un dossier à côté du document.
 - Entrée de démarrage écrite par le portail de Linux Mint.
-- Seize suites de tests ont tourné dans le bac à sable. Deux tests y échouent à cause de l’outillage : la détection du plein écran demande `xprop`, absent du Flatpak, et le transfert de projet utilise un dossier de session au chemin trop long. Ce transfert réussit avec le vrai dossier de session.
+- Trente suites de tests ont tourné dans le bac à sable avec la 1.13.0, dont vingt-cinq sans échec. Dans les cinq autres, les échecs viennent :
+  - de l’outillage absent du Flatpak : `dbus-daemon` pour `test_autostart.py`, `xprop` pour `test_performance.py` ;
+  - d’un dossier de session au chemin trop long pour `test_transfer.py` ;
+  - des limites ci-dessous, que les tests ne prévoient pas : fond d’écran pour `test_wallpaper.py`, programmes les plus actifs pour `test_studio_2d.py`.
+- `test_welcome.py` et `test_desktop_scene.py` réussissent lancées seules. Lancées ensemble, elles partagent le dossier de session et arrêtent leurs thèmes.
 - `test_upgrade.py` et `test_harness.py` concernent le paquet Debian et n’ont pas été lancés dans le Flatpak.
 
 ### Limites
@@ -98,6 +110,8 @@ Essai du 24 décembre 2026 sur Debian 13, avec Qt 6.11 et Conky 1.22.1. Rien n�
 - Si vous retirez l’entrée de démarrage dans les réglages du bureau, la case des Préférences reste cochée. Pour la rétablir, décochez-la, enregistrez, puis cochez-la de nouveau.
 - Le paquet Debian et le Flatpak ne se connaissent pas. Installés ensemble, ils affichent chacun leur thème.
 - Cinq mesures affichent un tiret : nombre de programmes, programmes les plus gourmands en processeur et en mémoire, services en échec, mises à jour disponibles. Un Flatpak ne voit pas les programmes de l’ordinateur.
+- Atelier ne trouve pas le fond d’écran tout seul : il demande de choisir l’image.
+- Les boutons posés sur le bureau ne pilotent que la musique.
 - Seul le disque système est proposé, pas les autres disques.
 - Un thème Conky importé ne trouve pas les commandes installées sur l’ordinateur.
 - Pour un `.gltf`, une boîte de dialogue s’ouvre pour chaque fichier associé. L’application ne voit que les fichiers choisis. Un `.glb` évite ces questions.

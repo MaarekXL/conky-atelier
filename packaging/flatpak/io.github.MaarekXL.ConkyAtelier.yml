@@ -3,6 +3,7 @@ id: io.github.MaarekXL.ConkyAtelier
 runtime: org.kde.Platform
 runtime-version: '6.11'
 sdk: org.kde.Sdk
+default-branch: stable
 base: com.riverbankcomputing.PyQt.BaseApp
 base-version: '6.11'
 command: conky-atelier
@@ -26,6 +27,7 @@ cleanup:
   - /lib/cmake
   - /share/man
   - /share/doc
+  - /share/applications/conky.desktop
   - '*.a'
   - '*.la'
 cleanup-commands:
@@ -41,6 +43,7 @@ modules:
       - make -C build/QtQuick3D -j${FLATPAK_BUILDER_N_JOBS}
       - install -m 755 $(find build -name 'libQtQuick3D.so' -o -name 'QtQuick3D.abi3.so' | head -1)
         /app/lib/python3.13/site-packages/PyQt6/QtQuick3D.abi3.so
+      - install -Dm 644 LICENSE -t /app/share/licenses/$FLATPAK_ID/pyqt-quick3d
     sources:
       - type: archive
         url: https://files.pythonhosted.org/packages/8b/47/b25c13eca5bebc6505394d0223e46d7ebf0c57dcac2ed908d7d19b18ab6b/pyqt6-6.11.0.tar.gz
@@ -50,11 +53,14 @@ modules:
     build-commands:
       - make -j${FLATPAK_BUILDER_N_JOBS} linux MYCFLAGS="-fPIC"
       - make install INSTALL_TOP=/app
+      - install -Dm 644 doc/readme.html -t /app/share/licenses/$FLATPAK_ID/lua
     sources:
       - type: archive
         url: https://www.lua.org/ftp/lua-5.4.7.tar.gz
         sha256: 9fbf5e28ef86c69858f6d3d34eccc32e911c1a28b4120ff3e84aaa70cfbf1e30
   - name: imlib2
+    post-install:
+      - install -Dm 644 COPYING COPYING-PLAIN -t /app/share/licenses/$FLATPAK_ID/imlib2
     sources:
       - type: archive
         url: https://downloads.sourceforge.net/enlightenment/imlib2-1.12.3.tar.xz
@@ -66,6 +72,7 @@ modules:
       - install -Dm 755 libiw.so.30 /app/lib/libiw.so.30
       - ln -s libiw.so.30 /app/lib/libiw.so
       - install -Dm 644 iwlib.h wireless.h -t /app/include
+      - install -Dm 644 COPYING -t /app/share/licenses/$FLATPAK_ID/wireless-tools
     sources:
       - type: archive
         url: https://hewlettpackard.github.io/wireless-tools/wireless_tools.30.pre9.tar.gz
@@ -82,11 +89,16 @@ modules:
       - -DBUILD_CURL=ON
       - -DBUILD_RSS=ON
       - -DBUILD_ICONV=ON
+    post-install:
+      - install -Dm 644 ../COPYING ../LICENSE.BSD ../LICENSE.md -t /app/share/licenses/$FLATPAK_ID/conky
+      - install -Dm 644 ../3rdparty/toluapp/COPYRIGHT -t /app/share/licenses/$FLATPAK_ID/toluapp
     sources:
       - type: archive
         url: https://github.com/brndnmtthws/conky/archive/refs/tags/v1.22.1.tar.gz
         sha256: 9959fde719d3d4340ab973aadbeb97a03e9f6bf4f928be0de69cfb02871d522e
   - name: xwininfo
+    post-install:
+      - install -Dm 644 COPYING -t /app/share/licenses/$FLATPAK_ID/xwininfo
     sources:
       - type: archive
         url: https://www.x.org/releases/individual/app/xwininfo-1.1.6.tar.xz
@@ -97,6 +109,8 @@ modules:
     config-opts:
       - -DCMAKE_BUILD_TYPE=Release
       - -DBUILD_TESTING=OFF
+    post-install:
+      - install -Dm 644 ../LICENSES/* -t /app/share/licenses/$FLATPAK_ID/layer-shell-qt
     sources:
       - type: archive
         url: https://download.kde.org/stable/plasma/6.8.4/layer-shell-qt-6.8.4.tar.xz
@@ -106,6 +120,8 @@ modules:
     build-commands:
       - packaging/install-files.sh "" /app
       - sed -i "s/icon name=\"conky-atelier\"/icon name=\"$FLATPAK_ID\"/" /app/share/mime/packages/conky-atelier.xml
+      - install -Dm 644 packaging/flatpak/$FLATPAK_ID.metainfo.xml -t /app/share/metainfo
+      - install -Dm 644 LICENSE -t /app/share/licenses/$FLATPAK_ID/conky-atelier
     sources:
       - type: dir
         path: ../..
