@@ -93,7 +93,7 @@ Chaque modèle est une scène modifiable, créée pour Atelier, avec sa miniatur
 - [ ] Confirmer ce retour après une vraie reconnexion, sur Cinnamon, GNOME et KDE.
 - [x] Essayer le Flatpak sur Ubuntu 24.04 et Linux Mint 22, avec les fichiers ouverts par le portail, dans des conteneurs.
 - [x] Construire le Flatpak de la 1.13.0 avec sa fiche et ses licences, et choisir la licence GPL-3.0-or-later.
-- [ ] Proposer le Flatpak en téléchargement, à côté du paquet Debian. Le dépôt doit être public.
+- [x] Proposer le Flatpak en téléchargement, à côté du paquet Debian, dans le dépôt public.
 - [ ] Déposer la demande sur Flathub, avec une recette écrite sans IA.
 - [x] Accepter les modèles de la communauté, avec contrôle du fichier et licence obligatoire.
 - [ ] Ouvrir un catalogue en ligne de ces modèles. Demande un dépôt public.

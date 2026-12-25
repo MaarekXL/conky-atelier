@@ -1,8 +1,29 @@
 # Conky Atelier
 
-Gestionnaire de thèmes Qt 6 et tableau de bord système pour Conky sous Debian 13 avec X11. [English](README.md)
+Des tableaux de bord animés pour votre bureau Linux : heure, météo, musique et mesures du système, en 2D ou en 3D. Choisissez un modèle ou composez le vôtre, sans programmer. [English](README.md)
+
+**[Télécharger la version 1.13.0](https://github.com/MaarekXL/conky-atelier/releases/latest)** · [Guide](docs/guide.fr.md) · [Signaler un problème](https://github.com/MaarekXL/conky-atelier/issues)
+
+| ![Cerisiers](atelier/examples/gallery/fr-Cherry%20trees.jpg) | ![Anneaux](atelier/examples/gallery/fr-Rings.jpg) | ![Feu de camp](atelier/examples/gallery/fr-Campfire.jpg) |
+|:---:|:---:|:---:|
+| Cerisiers | Anneaux | Feu de camp |
+| ![Planètes](atelier/examples/gallery/fr-Planets.jpg) | ![Verre](atelier/examples/gallery/fr-Glass.jpg) | ![Hyperespace](atelier/examples/gallery/fr-Hyperspace.jpg) |
+| Planètes | Verre | Hyperespace |
+| ![Égaliseur](atelier/examples/gallery/fr-Equalizer.jpg) | ![Cristal](atelier/examples/gallery/fr-Crystal.jpg) | ![Ciel d’été](atelier/examples/gallery/fr-Summer%20sky.jpg) |
+| Égaliseur | Cristal | Ciel d’été |
+
+Neuf des 36 modèles de la galerie, avec des valeurs d’exemple.
 
 ## Installation
+
+| Votre système | Paquet |
+|---|---|
+| Debian 13, Ubuntu 26.04 | [Paquet Debian](#paquet-debian) |
+| Ubuntu 24.04, Linux Mint 22 et autres | [Flatpak](#flatpak) |
+
+Cinnamon sous X11 est le bureau de référence. GNOME, KDE Plasma, Xfce et MATE ont été essayés dans des machines virtuelles. La prise en charge de Wayland est expérimentale. Voir la [page de compatibilité](docs/compatibilite.md).
+
+### Paquet Debian
 
 Téléchargez le [paquet Debian](packages/conky-atelier_1.13.0-1_all.deb), puis exécutez cette commande depuis le dossier de téléchargement.
 
@@ -10,49 +31,45 @@ Téléchargez le [paquet Debian](packages/conky-atelier_1.13.0-1_all.deb), puis 
 sudo apt install ./conky-atelier_1.13.0-1_all.deb
 ```
 
+### Flatpak
+
+Téléchargez `conky-atelier_1.13.0_x86_64.flatpak` depuis la [page de la version](https://github.com/MaarekXL/conky-atelier/releases/tag/v1.13.0), puis exécutez cette commande depuis le dossier de téléchargement. La première installation télécharge aussi l’environnement KDE depuis Flathub, soit plus d’un Go.
+
+```sh
+flatpak install --user ./conky-atelier_1.13.0_x86_64.flatpak
+```
+
+Le Flatpak ne peut pas lire les programmes les plus actifs, les services en échec ni les mises à jour disponibles. Ses boutons sur le bureau ne pilotent que la musique, et il ne se met pas à jour tout seul. Il a été essayé sur Ubuntu 24.04 et Linux Mint 22 dans des conteneurs, pas encore sur de vrais bureaux.
+
+### Premier lancement
+
 Ouvrez **Conky Atelier** depuis le menu des applications. Le gestionnaire démarre aussi à l’ouverture de session et reste accessible depuis son icône dans le panneau. Au premier lancement, il ajoute six thèmes officiels à la bibliothèque et propose six modèles à essayer d’un clic. **Réglages → Langue** permet de choisir le français, l’anglais ou la langue du système.
 
 En cas de mise à jour, quittez le gestionnaire depuis son icône puis relancez-le. La mise à jour conserve les imports, les placements et la sélection de démarrage. Le tableau de bord 1.1.1 d’origine devient Canopée. Si vous avez modifié ses scripts ou sa configuration, il reste dans la bibliothèque à côté des six thèmes officiels.
 
-## Nouveau dans la 1.13
+## Ce que vous pouvez faire
 
-Cette version réunit aussi les versions 1.7 à 1.12, qui n’ont pas été publiées séparément. Le [guide](docs/guide.fr.md) détaille chaque fonction.
+![Studio 2D avec le modèle Néon](docs/images/studio-2d-fr.jpg)
 
-- Accorder un tableau de bord aux couleurs de votre fond d’écran, et choisir l’écran de chaque thème.
-- Composer à plat dans le **Studio 2D**, avec des éléments prêts à poser, des calques et des groupes.
-- Placer des boutons sur le bureau : applications, dossiers, musique, son et session.
-- Partir de 36 modèles, dont du pixel art, des paysages anime et des fonds calculés par la carte graphique.
-- Estomper un élément selon l’heure, la musique ou la charge du processeur.
-- Animer avec des images clés, et utiliser cinq effets 3D : verre, cristal, hologramme, énergie et lave.
-- Choisir parmi environ 1 800 polices de Google Fonts. Rien n’est téléchargé avant votre accord.
+- **Partir d’un modèle.** Chacun s’adapte à votre ordinateur, et vous pouvez ajouter des [modèles d’autres personnes](docs/modeles-communaute.md).
+- **Composer dans le Studio 2D**, avec des éléments prêts à poser, des calques et des groupes, ou utilisez **Nouveau tableau de bord…** pour tout régler dans une seule fenêtre.
+- **Afficher toute mesure :** processeur, mémoire, disques, sondes, batterie, réseau, météo, musique, ou un seul disque ou ventilateur.
+- **Animer sans programmer,** avec des images clés, neuf fonds animés et cinq effets 3D.
+- **Accorder au bureau :** couleurs de votre fond d’écran, environ 1 800 polices de Google Fonts et l’écran de votre choix.
+- **Placer des boutons sur le bureau** pour les applications, les dossiers, la musique, le son et la session.
+- **Estomper un élément** selon l’heure, la musique ou la charge du processeur.
+
+Atelier ne contacte aucun service de météo, de polices ou d’adresse publique avant votre demande. Les [notes de version](https://github.com/MaarekXL/conky-atelier/releases) donnent les changements de chaque version.
 
 ## Studio 3D
+
+![Studio 3D avec le modèle Planètes](docs/images/studio-3d-fr.jpg)
 
 Choisissez **Studio 3D** pour modifier la planète de démonstration ou **Fichier → Nouvelle scène** pour partir de zéro. Ajoutez des formes, des fichiers GLB ou glTF, des lumières et des widgets. Placez-les à la souris et changez leurs matériaux. **Tester sur le bureau** ouvre un aperçu temporaire. **Échap** ramène au Studio.
 
 Le [guide](docs/guide.fr.md) explique le Studio pas à pas, donne les raccourcis et aide à résoudre les problèmes courants.
 
-### Nouveau dans la 1.6
-
-- Choisir parmi 25 modèles dans la **Galerie…**, dont les styles XP, Windows 7, 95, Néon, Égaliseur et Cockpit.
-- Changer le dessin des barres, des jauges, des graphiques et des horloges à aiguilles, avec 39 styles.
-- Afficher la météo de votre ville, la musique en cours et le nombre de mises à jour disponibles. Sans ville choisie, Atelier ne contacte aucun service météo.
-
-### Nouveau dans les versions 1.4 et 1.5
-
-- Partir d’un modèle 2D ou 3D de la galerie, avec un aperçu en direct. Chacun s’adapte à votre ordinateur.
-- Ajouter à la galerie des modèles d’autres personnes et [partager les vôtres](docs/modeles-communaute.md) (1.5).
-- Afficher les scènes et Reactor sur les bureaux Wayland qui proposent `layer-shell`, comme Sway et labwc (1.5, expérimental).
-
-### Nouveau dans la 1.3
-
-- Composer un tableau de bord dans une seule fenêtre : **Nouveau tableau de bord…**, puis une disposition, des couleurs, une police et des mesures (1.3.2).
-- Ajouter des blocs déjà reliés, glisser des mesures sur la scène et les ranger en vue 2D (1.3.2).
-- Animer les objets, sans programmer.
-- Relier une vitesse, une couleur, une taille ou une jauge au processeur, à la mémoire, aux disques, aux sondes, à la batterie, au réseau ou à l’heure.
-- Suivre un seul élément, comme un disque ou un ventilateur, dans une liste avec recherche et valeurs en direct (1.3.1).
-- Activer une scène du Studio comme thème du bureau et choisir sa qualité.
-- Partir de l’exemple du ventilateur et suivre son [tutoriel](docs/tutoriel-ventilateur.md).
+Vous pouvez aussi partir de l’exemple du ventilateur et suivre son [tutoriel](docs/tutoriel-ventilateur.md).
 
 ## Projets portables
 
@@ -118,5 +135,3 @@ Conky Atelier est un logiciel libre, sous [licence GNU GPL version 3](LICENSE) o
 À la racine du dépôt sous Debian, exécutez `./packaging/build-deb.sh`. Le paquet indépendant de l’architecture est créé dans `packages/`. Le tableau de bord autonome se configure dans `conky.conf`. Les paramètres `scale`, `gap_x`, `gap_y`, `ac_interval` et `battery_interval` règlent la taille, la position et la fréquence d’actualisation.
 
 Pour développer, lancez `./harness` puis `./harness doctor`. Avec les dépendances du paquet, Xvfb et xauth, `./harness check` teste le paquet reconstruit et capture les thèmes sur un bureau virtuel. Utilisez `./packaging/check-deb.sh` pour le contrôle Debian 13 avec Docker. Consultez le [guide de développement](docs/harness.md) et le [plan 1.4](docs/plan-1.4.md).
-
-![Tableau de bord Conky](apercu-conky.png)

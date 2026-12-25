@@ -27,14 +27,14 @@
     <p xml:lang="fr">Le Flatpak ne peut pas lire les programmes les plus actifs, les services en échec ni les mises à jour disponibles. Ses boutons sur le bureau ne pilotent que la musique.</p>
   </description>
   <launchable type="desktop-id">io.github.MaarekXL.ConkyAtelier.desktop</launchable>
-  <url type="homepage">https://github.com/MaarekXL/conky-dashboard</url>
-  <url type="bugtracker">https://github.com/MaarekXL/conky-dashboard/issues</url>
-  <url type="help">https://github.com/MaarekXL/conky-dashboard/blob/main/docs/guide.md</url>
-  <url type="vcs-browser">https://github.com/MaarekXL/conky-dashboard</url>
+  <url type="homepage">https://github.com/MaarekXL/conky-atelier</url>
+  <url type="bugtracker">https://github.com/MaarekXL/conky-atelier/issues</url>
+  <url type="help">https://github.com/MaarekXL/conky-atelier/blob/main/docs/guide.md</url>
+  <url type="vcs-browser">https://github.com/MaarekXL/conky-atelier</url>
   <content_rating type="oars-1.1"/>
   <releases>
     <release version="1.13.0" date="2026-12-25">
-      <url type="details">https://github.com/MaarekXL/conky-dashboard/releases/tag/v1.13.0</url>
+      <url type="details">https://github.com/MaarekXL/conky-atelier/releases/tag/v1.13.0</url>
     </release>
     <release version="1.6.0" date="2026-12-25"/>
     <release version="1.5.0" date="2026-12-24"/>

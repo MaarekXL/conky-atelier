@@ -1,8 +1,29 @@
 # Conky Atelier
 
-Qt 6 theme manager and system dashboard for Conky on Debian 13 with X11. [Français](README.fr.md)
+Animated dashboards for your Linux desktop: clock, weather, music and system readings, in 2D or 3D. Pick a model, or compose your own without programming. [Français](README.fr.md)
+
+**[Download version 1.13.0](https://github.com/MaarekXL/conky-atelier/releases/latest)** · [Guide](docs/guide.md) · [Report a problem](https://github.com/MaarekXL/conky-atelier/issues)
+
+| ![Cherry trees](atelier/examples/gallery/en-Cherry%20trees.jpg) | ![Rings](atelier/examples/gallery/en-Rings.jpg) | ![Campfire](atelier/examples/gallery/en-Campfire.jpg) |
+|:---:|:---:|:---:|
+| Cherry trees | Rings | Campfire |
+| ![Planets](atelier/examples/gallery/en-Planets.jpg) | ![Glass](atelier/examples/gallery/en-Glass.jpg) | ![Hyperspace](atelier/examples/gallery/en-Hyperspace.jpg) |
+| Planets | Glass | Hyperspace |
+| ![Equalizer](atelier/examples/gallery/en-Equalizer.jpg) | ![Crystal](atelier/examples/gallery/en-Crystal.jpg) | ![Summer sky](atelier/examples/gallery/en-Summer%20sky.jpg) |
+| Equalizer | Crystal | Summer sky |
+
+Nine of the 36 models in the gallery, with sample readings.
 
 ## Install
+
+| Your system | Package |
+|---|---|
+| Debian 13, Ubuntu 26.04 | [Debian package](#debian-package) |
+| Ubuntu 24.04, Linux Mint 22 and others | [Flatpak](#flatpak) |
+
+Cinnamon on X11 is the reference desktop. GNOME, KDE Plasma, Xfce and MATE were tried in virtual machines. Wayland support is experimental. See the [compatibility notes](docs/compatibilite.md) in French.
+
+### Debian package
 
 Download the [Debian package](packages/conky-atelier_1.13.0-1_all.deb) and run this command from the download directory.
 
@@ -10,49 +31,45 @@ Download the [Debian package](packages/conky-atelier_1.13.0-1_all.deb) and run t
 sudo apt install ./conky-atelier_1.13.0-1_all.deb
 ```
 
+### Flatpak
+
+Download `conky-atelier_1.13.0_x86_64.flatpak` from the [release page](https://github.com/MaarekXL/conky-atelier/releases/tag/v1.13.0), then run this command from the download directory. The first installation also downloads the KDE runtime from Flathub, more than 1 GB.
+
+```sh
+flatpak install --user ./conky-atelier_1.13.0_x86_64.flatpak
+```
+
+The Flatpak cannot read the busiest programs, the failed services or the available updates. Its desktop buttons only control the music, and it does not update by itself. It was tried on Ubuntu 24.04 and Linux Mint 22 in containers, not on real desktops yet.
+
+### First launch
+
 Open **Conky Atelier** from the applications menu. The manager also starts at sign-in and is available from the system tray. On first use, it adds six official themes to the library and offers six models to try with one click. Choose **Settings → Language** for English, French or the desktop language.
 
 After upgrading, quit the manager from the system tray and reopen it. The upgrade keeps imports, placements and sign-in preferences. The unmodified 1.1.1 dashboard becomes Canopée. If you edited the configuration or scripts, your copy stays in the library alongside the six official themes.
 
-## New in 1.13
+## What you can do
 
-This version also brings together versions 1.7 to 1.12, which were not published separately. The [guide](docs/guide.md) covers each feature.
+![Studio 2D with the Neon model](docs/images/studio-2d-en.jpg)
 
-- Match a dashboard to the colors of your wallpaper, and choose the screen of each theme.
-- Compose on a flat page in **Studio 2D**, with ready-made elements, layers and groups.
-- Put buttons on the desktop: applications, folders, music, sound and session.
-- Start from 36 models, including pixel art, anime landscapes and backgrounds computed by the graphics card.
-- Fade an element depending on the time, the music or the processor load.
-- Animate with keyframes, and use five 3D effects: glass, crystal, hologram, energy and lava.
-- Choose among about 1,800 fonts from Google Fonts. Nothing is downloaded before you agree.
+- **Start from a model.** Each one adapts to your computer, and you can add [models made by other people](docs/community-models.md).
+- **Compose in Studio 2D**, with ready-made elements, layers and groups, or use **New dashboard…** to build one in a single window.
+- **Show any reading:** processor, memory, disks, sensors, battery, network, weather, music, or a single disk or fan.
+- **Animate without programming,** with keyframes, nine animated backgrounds and five 3D effects.
+- **Match your desktop:** colors of your wallpaper, about 1,800 fonts from Google Fonts, and the screen of your choice.
+- **Put buttons on the desktop** for applications, folders, music, sound and session.
+- **Fade an element** depending on the time, the music or the processor load.
+
+Atelier contacts no weather, font or public address service before you ask for it. The [release notes](https://github.com/MaarekXL/conky-atelier/releases) list the changes of each version.
 
 ## Studio 3D
+
+![Studio 3D with the Planets model](docs/images/studio-3d-en.jpg)
 
 Open **Studio 3D** to edit the sample planet or choose **File → New scene** to start from scratch. Add shapes, GLB or glTF models, lights and widgets. Place them with the mouse and change their materials. **Desktop test** opens a temporary preview. Press **Esc** to return to Studio.
 
 The [guide](docs/guide.md) covers Studio step by step, lists the shortcuts and helps with common problems.
 
-### New in 1.6
-
-- Choose from 25 models in the **Gallery…**, including the XP, Windows 7, 95, Neon, Equalizer and Cockpit styles.
-- Change how bars, gauges, charts and clocks with hands are drawn, with 39 styles.
-- Show the weather of your city, the music playing and the number of available updates. Until you choose a city, Atelier contacts no weather service.
-
-### New in 1.4 and 1.5
-
-- Start from a 2D or 3D model in the gallery, with a live preview. Each one adapts to your computer.
-- Add models made by other people to the gallery, and [share your own](docs/community-models.md) (1.5).
-- Show scenes and Reactor on Wayland desktops that offer `layer-shell`, such as Sway and labwc (1.5, experimental).
-
-### New in 1.3
-
-- Build a dashboard in one window: choose **New dashboard…**, then a layout, colors, a font and readings (1.3.2).
-- Add linked blocks, drag readings onto the scene and arrange them in 2D view (1.3.2).
-- Animate objects without programming.
-- Link a speed, color, size or gauge to the processor, memory, disks, sensors, battery, network or time.
-- Follow a single element, such as a disk or a fan, from a searchable list with live values (1.3.1).
-- Activate a Studio scene as your desktop theme and choose its quality.
-- Start from the fan example and follow its [tutorial](docs/fan-tutorial.md).
+Start from the fan example and follow its [tutorial](docs/fan-tutorial.md).
 
 ## Portable projects
 
@@ -118,5 +135,3 @@ Conky Atelier is free software under the [GNU GPL version 3](LICENSE) or any lat
 From the repository root on Debian, run `./packaging/build-deb.sh`. The resulting architecture-independent package is written to `packages/`. The standalone dashboard configuration is in `conky.conf`. Its `scale`, `gap_x`, `gap_y`, `ac_interval` and `battery_interval` settings control size, position and refresh rate.
 
 For development, run `./harness` and `./harness doctor`. With the package dependencies, Xvfb and xauth installed, `./harness check` tests the rebuilt package and captures the themes on a virtual display. Run `./packaging/check-deb.sh` for the Debian 13 check with Docker. See the [development guide](docs/harness.md) and [1.4 roadmap](docs/plan-1.4.md) in French.
-
-![Conky Dashboard](apercu-conky.png)
