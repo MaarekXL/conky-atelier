@@ -7,7 +7,9 @@ from pathlib import Path
 
 import language
 import metrics
+import motion
 import performance
+import rules
 import scene_store as store
 import studio
 from language import tr
@@ -24,6 +26,12 @@ LIVE_NODE = {**LIVE_COMMON, "rx": ("turnX", 0.0), "ry": ("turnY", 0.0),
              "emission": ("glow", -1.0), "power": ("gain", 1.0)}
 LIVE_WIDGET = {**LIVE_COMMON, "value": ("reading", float("nan")), "text": ("columns", ""),
                "missing": ("missing", False)}
+
+
+def restless(obj):
+    """Whether an object moves on its own."""
+    flowing = obj["finish"] in store.FLOWING and obj["kind"] in motion.SHAPES and not obj["original"]
+    return obj["visible"] and (obj["kind"] in ("Particles", "Shader") or obj["frames"] > 1 or flowing)
 
 
 class Measure(QThread):
@@ -65,6 +73,7 @@ class Canvas(QQuickWidget):
     def __init__(self):
         super().__init__()
         self.setResizeMode(QQuickWidget.ResizeMode.SizeRootObjectToView)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setAcceptDrops(False)  # the window receives them, a Qt Quick view would swallow them
         self.meshes = Meshes(self)
         self.rootContext().setContextProperty("meshes", self.meshes)
@@ -78,6 +87,8 @@ class Canvas(QQuickWidget):
         self.clock.start()
         self.scene = store.empty()
         self.motion = Motion()
+        self.dimmer = rules.Dimmer()
+        self.dims = {}
         self.measure = Measure(self)
         self.measure.done.connect(self.measured)
         self.values = {}
@@ -87,7 +98,7 @@ class Canvas(QQuickWidget):
         self.frames = []
         self.items = []
         self.shown = []
-        self.last = time.monotonic()
+        self.last = self.counted = time.monotonic()
         self.unplugged = False
         self.suspended = False
         self.quality = performance.QUALITIES[performance.DEFAULT]
@@ -97,30 +108,39 @@ class Canvas(QQuickWidget):
         self.sampling = QTimer(self)
         self.sampling.timeout.connect(self.request)
         self.panel.modelLoaded.connect(self.hold_clips)
+        self.panel.rollingChanged.connect(self.schedule, Qt.ConnectionType.QueuedConnection)
         self.tick()
 
     def play(self, mode):
         """stopped shows the edited pose, paused holds the current frame."""
         if mode == "stopped":
             self.motion.reset()
+            self.dimmer.reset()
             self.panel.setProperty("drift", 0)
+            self.panel.setProperty("elapsed", 0)
         self.mode = mode
-        self.last = time.monotonic()
+        self.last = self.counted = time.monotonic()
         self.schedule()
         self.advance(0)
         self.state.emit(mode)
+
+    def seek(self, clock, seconds):
+        """Pause on one moment of an animation, and of those that share its clock."""
+        self.motion.elapsed[clock] = seconds
+        self.play("paused")
 
     def set_quality(self, name):
         self.quality = quality = performance.QUALITIES[name]
         self.panel.setProperty("samples", quality.samples)
         self.panel.setProperty("shadowsAllowed", quality.shadows)
         self.panel.setProperty("particleCount", quality.particles)
+        self.panel.setProperty("still", not quality.fps)
         self.schedule()
 
     def suspend(self, hidden):
         """Stop drawing and measuring while a fullscreen application hides the scene."""
         self.suspended = hidden
-        self.last = time.monotonic()
+        self.last = self.counted = time.monotonic()
         self.schedule()
 
     def hold_clips(self):
@@ -139,22 +159,27 @@ class Canvas(QQuickWidget):
         return self.panel.ground(x, y)
 
     def animated(self):
-        return any(self.scene[key] for key in store.MOTION) or any(
-            obj["kind"] == "Particles" and obj["visible"] for obj in self.scene["objects"]
-        )
+        return any(self.scene[key] for key in (*store.MOTION, "rules")) or self.restless() or any(
+            obj["scroll"] for obj in self.scene["objects"])
+
+    def restless(self):
+        return any(restless(obj) and store.seen(self.scene, obj) for obj in self.scene["objects"])
+
+    def links(self):
+        """Everything that needs a reading."""
+        return self.scene["bindings"] + self.scene["rules"]
 
     def lively(self):
         """Whether something moves all the time."""
         links = self.scene["bindings"]
         charts = {obj["id"] for obj in self.scene["objects"] if obj["kind"] == "Chart"}
-        return bool(self.scene["animations"]) or any(
-            obj["kind"] == "Particles" and obj["visible"] for obj in self.scene["objects"]
-        ) or any(link["property"].startswith("spin") for link in links) or (
+        return bool(self.scene["animations"]) or self.panel.property("rolling") > 0 or self.restless() or any(
+            link["property"].startswith("spin") for link in links) or (
             any(link["smooth"] for link in links) and any(link["target"] in charts for link in links))
 
     def continuous(self):
         """A scene that only shows readings is drawn when they arrive, not between them."""
-        return self.lively() or any(link["smooth"] for link in self.scene["bindings"])
+        return self.lively() or bool(self.scene["rules"]) or any(link["smooth"] for link in self.scene["bindings"])
 
     def schedule(self):
         """Run timers only for a scene that needs them."""
@@ -165,7 +190,7 @@ class Canvas(QQuickWidget):
         elif not self.animation.isActive() or self.animation.interval() != round(1000 / rate):
             self.last = time.monotonic()
             self.animation.start(round(1000 / rate))
-        links = self.scene["bindings"]
+        links = self.links()
         self.readings = {link["id"]: self.values[link["source"]] for link in links if link["source"] in self.values}
         if self.suspended or (not links and not moving):
             self.sampling.stop()
@@ -180,7 +205,7 @@ class Canvas(QQuickWidget):
     def request(self):
         """The power source sets the frame rate even without a system link."""
         if self.isVisible() and not self.measure.isRunning():
-            self.measure.names = {link["source"] for link in self.scene["bindings"]}
+            self.measure.names = {link["source"] for link in self.links()}
             self.measure.start()
 
     def measured(self, values, unplugged):
@@ -198,6 +223,11 @@ class Canvas(QQuickWidget):
         self.measure.done.disconnect()
         self.measure.wait()
 
+    def pretend(self, source):
+        """The simulated reading of a rule, in the usual range of its measurement."""
+        low, high = metrics.METRICS[metrics.split(source)[0]][2:]
+        return low + self.simulated * (high - low)
+
     def inputs(self):
         if self.simulated is None:
             return self.readings
@@ -205,7 +235,7 @@ class Canvas(QQuickWidget):
             link["id"]: self.readings.get(link["id"]) if link["property"] == "text"
             else link["in_low"] + self.simulated * (link["in_high"] - link["in_low"])
             for link in self.scene["bindings"]
-        }
+        } | {entry["id"]: self.pretend(entry["source"]) for entry in self.scene["rules"]}
 
     def animate(self):
         now = time.monotonic()
@@ -213,15 +243,32 @@ class Canvas(QQuickWidget):
         elapsed, self.last = min(now - self.last, 0.25), now
         if self.isVisible():
             self.panel.setProperty("drift", (self.panel.property("drift") + elapsed * DRIFT) % 360)
+            self.panel.setProperty("elapsed", self.panel.property("elapsed") + elapsed)
             self.advance(elapsed)
-            if not self.motion.moving and not self.lively():
+            if not self.motion.moving and not self.dimmer.moving and not self.lively():
                 self.animation.stop()  # everything has reached its reading, the next one starts it again
 
     def advance(self, elapsed):
         step = self.motion.step if self.quality.fps else self.motion.still
         frames = [] if self.mode == "stopped" else step(self.scene, elapsed, self.inputs())
+        dims = {}
+        # Nothing is drawn while everything is still: the wait of a rule goes on.
+        now = time.monotonic()
+        waited, self.counted = max(elapsed, now - self.counted), now
+        if frames and self.scene["rules"]:
+            dims = self.dimmer.step(self.scene["rules"], elapsed, self.inputs(), not self.quality.fps, waited)
+            for obj, frame in zip(self.scene["objects"], frames):
+                if obj["id"] in dims:
+                    frame["fade"] = frame.get("fade", 1) * dims[obj["id"]]
+        self.dim(dims)
         self.frames = frames
         self.show_frames(frames)
+
+    def dim(self, dims):
+        """Fade the groups, the planes and the theme. The objects follow their frame."""
+        if dims != self.dims:
+            self.dims = dims
+            self.panel.setProperty("dims", dims)
 
     def show_frames(self, frames):
         """Write only the properties that changed. A still object costs nothing."""
@@ -243,15 +290,37 @@ class Canvas(QQuickWidget):
         self.panel.setProperty("stamp", QTime.currentTime().toString("HH:mm"))
         self.panel.setProperty("dateText", QDate.currentDate().toString("dd/MM/yyyy"))
 
+    @staticmethod
+    def knots(scene):
+        """The groups that fade as one picture. Such a group stands where its closest object is."""
+        faded = scene["veils"].keys() | {entry["target"] for entry in scene["rules"]}
+        found = {}
+        for i, obj in enumerate(scene["objects"]):
+            if obj["group"] in faded and obj["kind"] in store.WIDGETS:
+                a, b, c, d = store.box(obj)
+                last = found.get(obj["group"])
+                e, f, g, h = last["box"] if last else (a, b, c, d)
+                found[obj["group"]] = {"key": obj["group"], "plane": obj["plane"], "at": i,
+                                       "box": [min(a, e), min(b, f), max(c, g), max(d, h)]}
+        return list(found.values())
+
     def render_scene(self, doc):
         data = deepcopy(doc.data)
         for obj in data["objects"]:
             obj["overlay"] = obj["kind"] in store.WIDGETS
+            obj["visible"], obj["locked"] = store.seen(data, obj), store.held(data, obj)
             for key in ("model", "texture"):
                 if obj[key]:
-                    obj[key] = QUrl.fromLocalFile(str(doc.assets.paths[obj[key]].absolute())).toString()
+                    obj[key] = doc.assets.address(obj[key])
+        data["letters"] = [doc.assets.address(path) for path in data["typeface"].get("files", ())]
+        data["knots"] = self.knots(doc.data)
+        data["sheer"] = store.sheer(doc.data)
         self.panel.setProperty("payload", json.dumps(data, allow_nan=False))
         self.panel.setProperty("current", doc.current)
+        # A scene on the desktop has no selection.
+        chosen = [i for i in doc.selected if i < len(doc.data["objects"])] if doc.current >= 0 else []
+        self.panel.setProperty("selection", doc.frame(chosen) if chosen and doc.flat else [])
+        self.panel.setProperty("fixed", any(store.held(doc.data, doc.items[i]) for i in chosen))
         self.scene = doc.data
         self.items = []  # the objects may have been created again
         self.schedule()
@@ -262,9 +331,15 @@ class Canvas(QQuickWidget):
             raise ValueError(tr("Wait for the 3D models to load or remove the unreadable model."))
         previous = self.panel.property("clean")
         self.panel.setProperty("clean", True)
+        dims, self.dims = self.dims, None
+        self.dim({})
         self.show_frames([])
         try:
             frame = self.grabFramebuffer()
+            if any(veil["blur"] or veil["feather"] for veil in self.scene["veils"].values()) or any(
+                    obj["blur"] or obj["feather"] for obj in self.scene["objects"]):
+                for _ in range(2):  # an effect inside another one is one image late
+                    frame = self.grabFramebuffer()
             if frame.isNull():
                 raise ValueError(tr("The 3D preview could not be loaded."))
             size = self.scene["size"]
@@ -276,4 +351,5 @@ class Canvas(QQuickWidget):
             return frame
         finally:
             self.panel.setProperty("clean", previous)
+            self.dim(dims)
             self.show_frames(self.frames)

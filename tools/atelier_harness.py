@@ -56,24 +56,36 @@ def select(files):
     for path in files or []:
         if path in {"atelier/Reactor.qml", "atelier/plasma.vert", "atelier/plasma.frag",
                     "atelier/reactor.py"}:
-            patterns.update(("test_performance.py", "test_reactor.py", "test_wayland.py"))
+            patterns.update(("test_performance.py", "test_reactor.py", "test_screens.py", "test_wayland.py"))
         elif path in {"atelier/wayland.py", "atelier/Layer.qml"}:
             patterns.add("test_wayland.py")
-        elif path in {"atelier/Studio.qml", "atelier/Widgets.js"}:
-            patterns.update(("test_dashboard.py", "test_performance.py", "test_styles.py", "test_visual_editor.py"))
-        elif path == "atelier/scene_player.py":
-            patterns.update(("test_desktop_scene.py", "test_wayland.py"))
+        elif path in {"atelier/Studio.qml", "atelier/Veil.qml", "atelier/veil.frag", "atelier/Widgets.js", "atelier/effect.vert", "atelier/glass.frag",
+                      "atelier/hologram.frag", "atelier/energy.frag", "atelier/lava.frag",
+                      "atelier/shader.vert", "atelier/shader.frag"}:
+            patterns.update(("test_dashboard.py", "test_effects.py", "test_fading.py", "test_moving.py", "test_performance.py", "test_shaders.py",
+                             "test_studio_2d.py", "test_styles.py", "test_visual_editor.py"))
+        elif path in {"atelier/scene_player.py", "atelier/clicks.py", "atelier/actions.py", "atelier/click_dialog.py"}:
+            patterns.update(("test_clicks.py", "test_desktop_scene.py", "test_screens.py", "test_wayland.py"))
+        elif path in {"atelier/screens.py", "atelier/placement.py"}:
+            patterns.update(("test_desktop_scene.py", "test_reactor.py", "test_screens.py", "test_wayland.py"))
         elif path == "atelier/performance.py":
             patterns.update(("test_desktop_scene.py", "test_performance.py", "test_reactor.py"))
         elif path in {"atelier/scene_actions.py", "atelier/visual_editor.py", "atelier/scene_canvas.py", "atelier/scene_store.py",
                       "atelier/motion.py", "atelier/motion_panel.py", "atelier/metrics.py",
                       "atelier/metric_picker.py", "atelier/nvidia.py", "atelier/blocks.py", "atelier/assistant.py",
-                      "atelier/templates.py", "atelier/templates_retro.py", "atelier/templates_styles.py", "atelier/kit.py",
-                      "atelier/weather.py", "atelier/weather_dialog.py", "atelier/media.py",
-                      "atelier/gallery.py", "atelier/forms.py", "atelier/community.py"}:
-            patterns.update(("test_community.py", "test_dashboard.py", "test_desktop_scene.py", "test_gallery.py",
-                             "test_motion.py", "test_performance.py", "test_styles.py",
-                             "test_visual_editor.py", "test_weather.py"))
+                      "atelier/templates.py", "atelier/templates_retro.py", "atelier/templates_styles.py",
+                      "atelier/templates_windows.py", "atelier/templates_pixel.py", "atelier/templates_anime.py",
+                      "atelier/kit.py", "atelier/desk.py", "atelier/layers.py", "atelier/fading.py", "atelier/fold.py",
+                      "atelier/rules.py", "atelier/elements.py",
+                      "atelier/weather.py", "atelier/weather_dialog.py", "atelier/media.py", "atelier/online.py", "atelier/background.py",
+                      "atelier/drivers.py", "atelier/drm.py", "atelier/google_fonts.py", "atelier/font_dialog.py",
+                      "atelier/gallery.py", "atelier/forms.py", "atelier/community.py", "atelier/pictures.py", "atelier/wallpaper.py"}:
+            patterns.update(("test_clicks.py", "test_community.py", "test_dashboard.py", "test_desktop_scene.py", "test_effects.py", "test_fading.py",
+                             "test_fonts.py", "test_gallery.py", "test_keyframes.py", "test_motion.py", "test_moving.py", "test_performance.py",
+                             "test_shaders.py", "test_studio_2d.py", "test_styles.py", "test_visual_editor.py", "test_wallpaper.py",
+                             "test_weather.py"))
+        elif path in {"atelier/Pixel.ttf", "tools/pixel_font.py"}:
+            patterns.add("test_shaders.py")
         elif path in {"atelier/ModelView.qml", "atelier/model_import.py", "atelier/model_viewer.py"}:
             patterns.update(("test_models.py", "test_portable.py", "test_visual_editor.py"))
         elif path in {"atelier/project_dialog.py", "atelier/portable.py"}:

@@ -66,6 +66,8 @@ class DrawingTests(unittest.TestCase):
 
     def test_every_style_has_its_own_drawing_and_follows_the_reading(self):
         for kind, styles in store.STYLES.items():
+            if kind == "Shader" or kind in store.SHEETS:
+                continue  # test_shaders.py, test_studio_2d.py
             low = self.draw(kind, 20, "03:20")
             high = self.draw(kind, 80)
             with self.subTest(kind):

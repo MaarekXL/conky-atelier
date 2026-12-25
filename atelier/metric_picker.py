@@ -2,7 +2,9 @@
 
 import unicodedata
 
+import drivers
 import metrics
+import online
 from language import decimal, tr
 from PyQt6.QtCore import QMimeData, Qt, QThread, QTimer, pyqtSignal
 from PyQt6.QtGui import QBrush, QColor
@@ -12,6 +14,7 @@ from PyQt6.QtWidgets import (
     QHeaderView,
     QLabel,
     QLineEdit,
+    QMessageBox,
     QTreeWidget,
     QTreeWidgetItem,
     QVBoxLayout,
@@ -22,8 +25,10 @@ GROUPS = {
     "gpu": "Graphics card", "battery": "Battery", "sensor": "Sensors", "process": "Programs", "system": "System",
     "uptime": "System", "time": "Time", "weather": "Weather", "media": "Music",
 }
-WHOLE = {"cpu.freq", "gpu.freq", "sensor.fan", "process.count", "system.failed", "system.updates", "battery.charging",
+WHOLE = {"cpu.freq", "gpu.freq", "gpu.fan", "sensor.fan", "process.count", "system.failed", "system.updates", "battery.charging",
          "time.day", "weather.humidity", "weather.rain", "weather.wind", "media.playing", "media.progress"}
+NOTICE = ("The public address is given by api.ipify.org, which sees where the request comes from, like any website. "
+          "Atelier sends nothing else. It asks every half hour and when the network changes, only while a scene shows the address.")
 SOURCE = Qt.ItemDataRole.UserRole
 MIME = "application/x-atelier-measurement"
 
@@ -40,6 +45,15 @@ def shown(source, value):
         return value
     digits = 0 if metrics.split(source)[0] in WHOLE else 1
     return (decimal(value, digits) + " " + tr(metrics.unit(source))).strip()
+
+
+def agree(parent, source):
+    """The public address comes from a service on the internet: ask once before the first request."""
+    if source != "net.public" or online.allowed():
+        return True
+    answer = QMessageBox.question(parent, tr("Public IP address"), tr(NOTICE) + "\n\n" + tr("Allow Atelier to ask for it?"))
+    online.allow(answer == QMessageBox.StandardButton.Yes)
+    return online.allowed()
 
 
 class Reader(QThread):
@@ -101,12 +115,16 @@ class MetricPicker(QDialog):
         self.tree.itemDoubleClicked.connect(lambda *_: self.accept())
         self.tree.itemExpanded.connect(lambda _: self.request())
         layout.addWidget(self.tree)
-        hint = QLabel(tr("Drag a line onto the scene, or double-click it. The widget that suits it is linked at once.")
+        self.usual = (tr("Drag a line onto the scene, or double-click it. The widget that suits it is linked at once.")
                       if stay else
                       tr("Open a line to follow one processor, disk or sensor. The line itself covers the whole computer."))
-        hint.setWordWrap(True)
-        hint.setObjectName("muted")
-        layout.addWidget(hint)
+        self.hint = QLabel(self.usual)
+        self.hint.setWordWrap(True)
+        self.hint.setMinimumHeight(2 * self.hint.fontMetrics().lineSpacing())  # the list does not move with the text
+        self.hint.setAlignment(Qt.AlignmentFlag.AlignTop)
+        self.hint.setObjectName("muted")
+        layout.addWidget(self.hint)
+        self.missing = set()
         self.buttons = QDialogButtonBox()
         self.ok = self.buttons.addButton(tr("Add to the scene") if stay else tr("Choose"), QDialogButtonBox.ButtonRole.AcceptRole)
         self.buttons.addButton(tr("Close") if stay else tr("Cancel"), QDialogButtonBox.ButtonRole.RejectRole)
@@ -203,9 +221,17 @@ class MetricPicker(QDialog):
     def show_values(self, values):
         for source, value in values.items():
             row = self.rows[source]
-            row.setText(1, shown(source, value))
+            row.setText(1, tr("On request") if source == "net.public" and not online.allowed() else shown(source, value))
+            row.setToolTip(1, drivers.reason(source) if value is None else "")
+            (self.missing.add if value is None else self.missing.discard)(source)
             for column in (0, 1):
                 row.setForeground(column, QBrush(QColor("#80969a")) if value is None else QBrush())
+
+        self.explain()
+
+    def explain(self):
+        """Under the list: why the chosen measurement is missing, or how to use the list."""
+        self.hint.setText(drivers.reason(self.source) if self.source in self.missing else self.usual)
 
     @property
     def source(self):
@@ -214,6 +240,7 @@ class MetricPicker(QDialog):
 
     def select(self):
         self.ok.setEnabled(self.source is not None)
+        self.explain()
 
     def accept(self):
         if self.source and self.stay:
@@ -231,6 +258,6 @@ def choose(parent, current="", text=False):
     """Return the chosen source, or None."""
     picker = MetricPicker(parent, current, text)
     try:
-        return picker.source if picker.exec() else None
+        return picker.source if picker.exec() and agree(parent, picker.source) else None
     finally:
         picker.deleteLater()

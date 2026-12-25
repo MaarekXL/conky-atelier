@@ -13,12 +13,14 @@ from unittest.mock import patch
 import language
 import library as lib
 import blocks
+import google_fonts
 import motion
 import portable
 import scene_store as store
 import studio
 from desktop import ROOT, DesktopCase
 from PyQt6.QtGui import QImage
+from PyQt6.QtWidgets import QApplication
 
 sys.path.insert(0, str(ROOT / "tools"))
 from model_fixtures import fixtures
@@ -46,6 +48,10 @@ def run(code, tool, *args):
 
 
 class ProjectTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])  # some models draw texts
+
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
@@ -68,7 +74,7 @@ class ProjectTests(unittest.TestCase):
         self.assertEqual({key: store.pack(scene)[key] for key in saved}, saved)
         self.assertEqual((scene["animations"], scene["bindings"]), ([], []))
         self.assertEqual((project.meta["name"], project.license), ("Ancien projet", "CC0"))
-        self.assertEqual({obj["kind"] for obj in scene["objects"]}, set(store.KINDS) - {"Card", "Dial"})
+        self.assertEqual({obj["kind"] for obj in scene["objects"]}, set(store.KINDS) - {"Card", "Dial", "Shader"})
 
     def test_model_saved_by_1_2_7_opens_in_the_viewer_and_the_studio(self):
         saved = self.earlier("1.2.7", "model", self.sources[0])
@@ -121,6 +127,49 @@ class ProjectTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("Unsupported .atelier version", result.stderr)
 
+    def as_read(self, scene, *absent):
+        """The scene without the fields that an earlier version does not know."""
+        known = [{key: value for key, value in obj.items() if key not in ("locked", "pixels", "action", *absent, *store.MOVING, *store.FADING)}
+                 for obj in scene["objects"]]
+        later = ("groups", "backdrop", "planes", "veils", "rules", "typeface")
+        return {**{key: value for key, value in scene.items() if key not in later}, "objects": known,
+                "animations": list(map(motion.pack, scene["animations"]))}
+
+    def test_1_6_0_opens_a_styled_dashboard_and_refuses_movement(self):
+        code = unpack("1.6.0", self.work)
+        image = QImage(64, 48, QImage.Format.Format_RGB32)
+        image.fill(0)
+        meta = dict(name="Tableau", author="Atelier", version="1.0.0", category="3D", description="")
+        project = portable.Project.create(meta, store.DEFAULT_CAMERA, "CC0", image)
+        scene = blocks.dashboard("Tiles", "Night", "Sans", ["Clock", "Processor", "Weather"], looks={"Gauge": "Needle"})
+        store.write(self.path, scene, self.assets, project, overwrite=True)
+        result = run(code, "earlier_project.py", "open", self.path)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), self.as_read(scene))
+        scene["objects"].append(store.item("Text", scroll=20))
+        store.write(self.path, scene, self.assets, project, overwrite=True)
+        result = run(code, "earlier_project.py", "open", self.path)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Unsupported .atelier version", result.stderr)
+
+    def test_1_7_0_opens_its_scenes_and_refuses_shaders(self):
+        code = unpack("1.7.0", self.work)
+        image = QImage(64, 48, QImage.Format.Format_RGB32)
+        image.fill(0)
+        meta = dict(name="Fond", author="Atelier", version="1.0.0", category="3D", description="")
+        project = portable.Project.create(meta, store.DEFAULT_CAMERA, "CC0", image)
+        scene = {**store.starter(), "objects": [store.item("Text", scroll=20), store.item("Bar", style="Gel")],
+                 "animations": [], "bindings": []}
+        store.write(self.path, scene, self.assets, project, overwrite=True)
+        result = run(code, "earlier_project.py", "open", self.path)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for obj in (store.item("Shader"), store.item("Bar", style="Hearts")):
+            with self.subTest(obj["kind"]):
+                store.write(self.path, {**scene, "objects": [obj]}, self.assets, project, overwrite=True)
+                result = run(code, "earlier_project.py", "open", self.path)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("Unsupported .atelier version", result.stderr)
+
     def test_1_3_2_opens_usual_models_and_refuses_the_new_styles(self):
         import templates
 
@@ -136,15 +185,86 @@ class ProjectTests(unittest.TestCase):
                 path = self.work / f"{name}.atelier"
                 store.write(path, scene, self.assets, portable.Project.create(meta, scene["camera"], templates.LICENSE, image))
                 result = run(code, "earlier_project.py", "open", path)
-                if store.minimum(scene) == "1.6.0":
+                if portable.version(store.minimum(scene)) >= (1, 6, 0):
                     self.assertEqual(result.returncode, 1)
-                    self.assertIn("Unsupported .atelier version", result.stderr)
+                    # Earlier versions count the files of the archive before they read its version.
+                    many = len(self.assets.verify(scene)) > store.FORMER_ASSETS
+                    self.assertIn("Invalid or incomplete" if many else "Unsupported .atelier version", result.stderr)
                     continue
                 self.assertEqual(result.returncode, 0, result.stderr)
-                known = [{key: value for key, value in obj.items() if key not in ("style", "number")} for obj in scene["objects"]]
-                self.assertEqual(json.loads(result.stdout), {**scene, "objects": known})
+                self.assertEqual(json.loads(result.stdout), self.as_read(scene, "style", "number"))
                 opened.append(name)
-        self.assertEqual(len(opened), 14)  # the first twelve, Helix and Globe use no new setting
+        # These use no new setting: neither a style, the name of a group nor a plane.
+        deep = [name for name, model in templates.TEMPLATES.items() if model.kind == "3D"]
+        self.assertEqual(opened, ["Minimal", "Terminal", "Sidebar", "Streams", *deep])
+
+    def test_1_8_0_opens_a_dashboard_and_refuses_named_groups(self):
+        code = unpack("1.8.0", self.work)
+        image = QImage(64, 48, QImage.Format.Format_RGB32)
+        image.fill(0)
+        meta = dict(name="Tableau", author="Atelier", version="1.0.0", category="2D", description="")
+        project = portable.Project.create(meta, store.DEFAULT_CAMERA, "CC0", image)
+        scene = blocks.dashboard("Tiles", "Night", "Sans", [name for name in blocks.BLOCKS if name != "Music"])
+        store.write(self.path, scene, self.assets, project, overwrite=True)
+        result = run(code, "earlier_project.py", "open", self.path)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for change in ({"groups": {scene["objects"][0]["group"]: "Clock"}},
+                       {"objects": [store.item("Card", style="Raised")], "bindings": [], "animations": []}):
+            with self.subTest(list(change)[0]):
+                store.write(self.path, {**scene, **change}, self.assets, project, overwrite=True)
+                result = run(code, "earlier_project.py", "open", self.path)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("Unsupported .atelier version", result.stderr)
+
+
+    def test_1_9_0_opens_a_group_and_refuses_a_button(self):
+        code = unpack("1.9.0", self.work)
+        image = QImage(64, 48, QImage.Format.Format_RGB32)
+        image.fill(0)
+        meta = dict(name="Bouton", author="Atelier", version="1.0.0", category="2D", description="")
+        project = portable.Project.create(meta, store.DEFAULT_CAMERA, "CC0", image)
+        group = "a" * 32
+        scene = {**store.empty(), "objects": [store.item("Card", group=group)], "groups": {group: "Clock"}}
+        for action, wanted in (("", 0), ("folder:home", 1)):
+            with self.subTest(action):
+                scene["objects"][0]["action"] = action
+                store.write(self.path, scene, self.assets, project, overwrite=True)
+                result = run(code, "earlier_project.py", "open", self.path)
+                self.assertEqual(result.returncode, wanted, result.stderr)
+                self.assertIn("Unsupported .atelier version" if wanted else "", result.stderr)
+
+    def test_1_12_0_opens_a_rule_and_refuses_a_font_or_a_new_measurement(self):
+        code = unpack("1.12.0", self.work)
+        image = QImage(64, 48, QImage.Format.Format_RGB32)
+        image.fill(0)
+        meta = dict(name="Police", author="Atelier", version="1.0.0", category="2D", description="")
+        project = portable.Project.create(meta, store.DEFAULT_CAMERA, "CC0", image)
+        scene = {**store.empty(), "objects": [store.item("Gauge", plane="Foreground")]}
+        letters = Path(store.__file__).with_name("Pixel.ttf").read_bytes()
+        font = self.assets.add_font(google_fonts.Font("Example", "ofl", "", (letters,)))
+        link = motion.binding("cpu.power", scene["objects"][0]["id"], "value")
+        for change, accepted in (({}, True), ({"typeface": font}, False), ({"bindings": [link]}, False)):
+            with self.subTest(list(change)):
+                store.write(self.path, {**scene, **change}, self.assets, project, overwrite=True)
+                result = run(code, "earlier_project.py", "open", self.path)
+                self.assertEqual(result.returncode, 0 if accepted else 1, result.stderr)
+                if not accepted:
+                    self.assertRegex(result.stderr, "Unsupported .atelier version|Invalid or incomplete")
+
+    def test_1_10_0_opens_a_button_and_refuses_a_plane(self):
+        code = unpack("1.10.0", self.work)
+        image = QImage(64, 48, QImage.Format.Format_RGB32)
+        image.fill(0)
+        meta = dict(name="Plan", author="Atelier", version="1.0.0", category="2D", description="")
+        project = portable.Project.create(meta, store.DEFAULT_CAMERA, "CC0", image)
+        scene = {**store.empty(), "objects": [store.item("Card", action="folder:home")]}
+        for plane, wanted in (("Middle", 0), ("Foreground", 1)):
+            with self.subTest(plane):
+                scene["objects"][0]["plane"] = plane
+                store.write(self.path, scene, self.assets, project, overwrite=True)
+                result = run(code, "earlier_project.py", "open", self.path)
+                self.assertEqual(result.returncode, wanted, result.stderr)
+                self.assertIn("Unsupported .atelier version" if wanted else "", result.stderr)
 
 
 class UpgradeTests(DesktopCase):

@@ -1,9 +1,11 @@
 from PyQt6.QtCore import QRect, Qt
 from PyQt6.QtGui import QColor, QPainter, QPen
-from PyQt6.QtWidgets import (QApplication, QButtonGroup, QDialog, QDialogButtonBox, QGridLayout,
+from PyQt6.QtWidgets import (QApplication, QButtonGroup, QComboBox, QDialog, QDialogButtonBox, QGridLayout,
                              QHBoxLayout, QLabel, QPushButton, QSpinBox, QVBoxLayout)
 from language import tr
 import library as lib
+import screens
+import studio
 
 
 class DragBox(QDialog):
@@ -59,8 +61,24 @@ class Placement(QDialog):
         self.result_place = None
         self.drag_target = None
         cfg = theme["configs"][index]
-        self.anchor, x, y = theme["placements"].get(cfg, ["top_left", 0, 0])
+        ours = bool(theme.get("scene")) or theme.get("design") == studio.REACTOR  # Conky has its own screen setting
+        self.anchor, x, y = theme["placements"].get(cfg, screens.CORNER if ours else ["top_left", 0, 0])
+        self.result_screen = screens.chosen(theme)
+        self.screens = None
         main = QVBoxLayout(self)
+        if ours:
+            self.screens = QComboBox()
+            for text, choice in screens.options(self.result_screen):
+                self.screens.addItem(text, choice)
+                if choice == self.result_screen:
+                    self.screens.setCurrentIndex(self.screens.count() - 1)
+            self.screens.setEnabled(self.screens.count() > 1)
+            self.screens.setToolTip(tr("When this screen is unplugged, the theme goes to the main one, then comes back.")
+                                    if self.screens.isEnabled() else tr("Only one screen is connected."))
+            line = QHBoxLayout()
+            line.addWidget(QLabel(tr("Screen")))
+            line.addWidget(self.screens, 1)
+            main.addLayout(line)
         main.addWidget(QLabel(tr("Anchor point and margins in pixels")))
         grid = QGridLayout()
         group = QButtonGroup(self)
@@ -75,6 +93,7 @@ class Placement(QDialog):
                 self.anchors[anchor] = b
                 grid.addWidget(b, row, col)
         main.addLayout(grid)
+        self.anchors[self.anchor].setFocus()
         margins = QHBoxLayout()
         self.spins = []
         for label, value in (("X", x), ("Y", y)):
@@ -90,14 +109,20 @@ class Placement(QDialog):
         drag.clicked.connect(self.drag)
         main.addWidget(drag)
         reset = QPushButton(tr("Restore the theme’s original position"))
-        reset.clicked.connect(self.accept)
+        reset.clicked.connect(self.restore)
         main.addWidget(reset)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Cancel | QDialogButtonBox.StandardButton.Apply)
         buttons.rejected.connect(self.reject)
         buttons.button(QDialogButtonBox.StandardButton.Apply).clicked.connect(self.apply_grid)
         main.addWidget(buttons)
 
+    def restore(self):
+        self.result_screen = None
+        self.accept()
+
     def apply_grid(self):
+        if self.screens:
+            self.result_screen = self.screens.currentData()
         self.result_place = [next(a for a, b in self.anchors.items() if b.isChecked()),
                              *(s.value() for s in self.spins)]
         self.accept()
@@ -118,6 +143,10 @@ class Placement(QDialog):
             self.drag_target = (point.x(), point.y())
             area = QApplication.screenAt(point) or QApplication.primaryScreen()
             origin = area.availableGeometry().topLeft()
+            main_screen = QApplication.primaryScreen()
+            now = screens.find(self.result_screen, QApplication.screens()) or main_screen
+            if self.screens and area.name() != now.name():
+                self.result_screen = None if area.name() == main_screen.name() else screens.saved(area)
             self.result_place = ["top_left", point.x() - origin.x(), point.y() - origin.y()]
             self.accept()
         else:

@@ -203,6 +203,116 @@ Mesures du 25 décembre 2026 avec la version 1.6.0 installée, sur le même ordi
 
 La puce consommait de 5,2 à 6,6 W sans modèle, en trois relevés, et de 5,2 à 6,8 W avec. Là encore, l’écart ne permet pas de classer les modèles.
 
+### Textes et images animés de la 1.7.0
+
+Mesures du 25 décembre 2026 dans les mêmes conditions, avec un seul objet par scène et 7 secondes par relevé.
+
+| Scène | Images/s | CPU (% d’un cœur) | GPU (%) |
+|---|---|---|---|
+| Texte fixe | 0 | 0,3 | 0 |
+| Texte qui défile | 23,8 | 6,2 | 1,3 |
+| GIF de 320 × 240 à 10 images/s | 10,1 | 3,5 | 0,6 |
+
+### Images clés de la 1.7.0
+
+Mêmes conditions. Chaque animation compte 11 images clés qui changent la hauteur, l’angle, la taille et la couleur d’un cube.
+
+| Scène | Images/s | CPU (% d’un cœur) | GPU (%) |
+|---|---|---|---|
+| 1 cube, rotation | 23,8 | 7,0 | 1,9 |
+| 1 cube, images clés | 23,9 | 7,4 | 1,9 |
+| 10 cubes, rotation | 23,8 | 8,7 | 2,0 |
+| 10 cubes synchronisés, images clés | 23,9 | 14,0 | 1,9 |
+
+### Effets 3D de la 1.7.0
+
+Mêmes conditions, avec 6 secondes par relevé. La sphère occupe les trois quarts de la largeur du panneau.
+
+| Scène | Qualité | Images/s | CPU (% d’un cœur) | GPU (%) | ms par image |
+|---|---|---|---|---|---|
+| Plastique, rotation | Équilibré | 23,9 | 8,1 | 3,0 | 3,4 |
+| Verre immobile | Équilibré | 0 | 0,3 | 0 | 2,9 |
+| Verre, rotation | Équilibré | 23,9 | 8,8 | 3,2 | 2,6 |
+| Cristal, rotation | Équilibré | 23,9 | 8,6 | 5,6 | 5,2 |
+| Hologramme | Équilibré | 23,9 | 7,5 | 4,6 | 3,5 |
+| Énergie | Équilibré | 23,8 | 7,5 | 3,9 | 3,1 |
+| Lave | Équilibré | 23,9 | 7,1 | 6,5 | 5,2 |
+| 10 petites sphères, deux de chaque effet | Équilibré | 23,9 | 11,3 | 9,6 | 3,4 |
+| 10 petites sphères, deux de chaque effet | Ultra | 58,9 | 24,9 | 25,5 | 7,9 |
+| 10 petites sphères en plastique | Ultra | 59,0 | 22,2 | 12,8 | 3,9 |
+| Grande sphère en cristal dépoli | Ultra | 59,0 | 18,7 | 18,4 | 5,3 |
+
+Une scène fixe avec du verre ou du cristal n’est pas redessinée. Hologramme, énergie et lave bougent en permanence et coûtent donc comme une animation, sauf en **Image fixe**.
+
+### Modèles et shaders de la 1.8.0
+
+Mesures du 25 décembre 2026 avec la 1.8.0 non installée, sur le même ordinateur, sur secteur, en qualité **Équilibré** et sans répétition. Chaque relevé dure 3 secondes. D’autres applications étaient ouvertes.
+
+| Modèle | Images/s | CPU (% d’un cœur) | GPU (%) | Mémoire (Mio) | ms par image |
+|---|---|---|---|---|---|
+| Style XP | 1,9 | 6,2 | 0,2 | 107 | 3,6 |
+| Style Windows 7 | 2,4 | 4,5 | 0,3 | 97 | 3,8 |
+| Style 95 | 2,5 | 5,9 | 0,3 | 94 | 3,8 |
+| Style Windows 11 | 2,4 | 5,4 | 0,3 | 99 | 4,4 |
+| Quête en pixels | 6,9 | 7,5 | 0,6 | 90 | 3,6 |
+| Ville en pixels | 13,4 | 10,3 | 1,7 | 138 | 3,3 |
+| Carte du système | 1,8 | 3,6 | 0,2 | 88 | 3,7 |
+| Feu de camp | 14,1 | 10,8 | 1,4 | 108 | 3,4 |
+| Ciel d’été | 24,9 | 12,8 | 5,9 | 95 | 3,8 |
+| Cerisiers | 25,0 | 8,7 | 5,2 | 101 | 4,1 |
+| Pilote | 9,0 | 9,6 | 1,0 | 97 | 3,1 |
+| Aurore | 25,1 | 8,4 | 4,0 | 99 | 2,8 |
+| Hyperespace | 25,6 | 11,1 | 4,5 | 101 | 5,5 |
+
+Un seul shader par scène, sur 960 × 540 unités :
+
+| Shader | Images/s | CPU (% d’un cœur) | GPU (%) | ms par image |
+|---|---|---|---|---|
+| Aurore | 23,8 | 6,3 | 3,5 | 3,3 |
+| Nuages | 23,8 | 6,9 | 3,7 | 3,1 |
+| Étoiles | 23,8 | 6,9 | 4,2 | 3,6 |
+| Pluie | 23,8 | 6,3 | 3,0 | 5,0 |
+| Neige | 23,8 | 6,6 | 3,7 | 5,5 |
+| Pétales | 23,8 | 5,4 | 4,3 | 6,6 |
+| Vagues | 23,8 | 6,3 | 3,0 | 4,5 |
+| Feu | 24,1 | 5,7 | 3,5 | 5,3 |
+| Plasma | 23,9 | 5,6 | 2,8 | 3,8 |
+| Aurore, pixels sur 120 lignes | 12,0 | 3,6 | 1,3 | 4,7 |
+| Nuages, pixels sur 120 lignes | 12,0 | 4,2 | 1,2 | 5,0 |
+| Pluie, pixels sur 120 lignes | 12,1 | 4,5 | 1,2 | 5,2 |
+| Feu, pixels sur 120 lignes | 12,0 | 4,8 | 1,4 | 2,7 |
+
+Un shader lisse coûte comme une animation, car il change à chaque image. En pixel art, il n’est redessiné que 12 fois par seconde. Avec la qualité **Image fixe**, il ne bouge pas.
+
+### Plans et estompe de la 1.11.0
+
+Mesures du 25 décembre 2026 avec la 1.11.0 non installée, sur le bureau virtuel et **sans carte graphique**. Une mesure change à chaque image. Médiane de 32 images, en ms par image. La valeur sans effet est donnée au début et à la fin du relevé.
+
+| Réglage | Style XP | Style Windows 11 | Feu de camp |
+|---|---|---|---|
+| Sans effet | 19,0 à 17,5 | 22,0 à 23,6 | 12,5 à 12,7 |
+| Arrière-plan flou | 12,8 | 18,4 | 9,9 |
+| Arrière-plan à 60 % | 16,3 | 24,4 | 12,9 |
+| Bords du thème fondus | 15,3 | 12,1 | 8,5 |
+| Premier plan à 60 % | 13,9 | 21,5 | 13,0 |
+
+Aucun réglage ne ralentit nettement le dessin : un plan estompé qui ne change pas est gardé comme une image. Chaque plan ou groupe estompé demande en échange une image de sa taille en mémoire. Ces chiffres ne permettent pas de prévoir le coût sur une carte graphique.
+
+### Plans et estompe sur une carte graphique
+
+Mesures du 25 décembre 2026 sur l’Intel Iris Xe du PC, branché sur secteur, dans une fenêtre hors de l’écran. Les réglages sont alternés pour que la fréquence du processeur pèse autant sur chacun. Médiane d’environ 250 images par réglage, en ms par image. Les lignes suivantes donnent l’écart avec la première.
+
+| Réglage | Style XP | Style Windows 11 |
+|---|---|---|
+| Sans effet | 6,76 | 7,54 |
+| Arrière-plan flou | −0,51 | −0,28 |
+| Arrière-plan à 60 % | −0,64 | −0,77 |
+| Bords du thème fondus | +1,39 | +1,39 |
+| Premier plan à 60 % | −1,63 | −2,28 |
+| Plan moyen flou, avec des mesures qui changent | +5,31 | +4,05 |
+
+Un décor flou ou estompé ne coûte rien de mesurable. Les bords fondus du thème ajoutent environ 1,4 ms, car le thème entier change à chaque image. Flouter un plan dont le contenu bouge ajoute 4 à 5 ms : préférez le flou pour un décor immobile.
+
 ## Limites
 
 La consommation dépend de l’ordinateur, de l’écran et des applications ouvertes. La charge GPU dépend des informations publiées par le pilote. Le tableau de la 1.2.10 compare Reactor à une scène différente. Ces relevés portent sur un seul ordinateur.

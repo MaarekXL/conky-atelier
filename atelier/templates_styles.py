@@ -2,8 +2,10 @@
 
 from math import cos, pi, sin
 
+import blocks
 import forms
 import metrics
+import scene_store as store
 from kit import Kit, graphics, rates, title
 from language import tr
 from PyQt6.QtCore import QPointF, QRectF, Qt
@@ -45,24 +47,31 @@ def neon(assets, sampler=None):
     wide, high = kit.wide, kit.high
     ground = -high * 0.12  # height of the horizon
 
-    def draw(p, rect):
-        sky = QRectF(-wide / 2, -high / 2, wide, high / 2 - ground)
-        fade(p, sky, (0, "#0c0524"), (0.55, "#2b0d57"), (0.85, "#7a1b7c"), (1, "#d63a8a"))
+    horizon = QRectF(-wide / 2, -high / 2, wide, high / 2 - ground)
+
+    def sky(p, rect):
+        fade(p, rect(0, 0, wide, high), (0, "#0c0524"), (1, "#0d0523"))
+        fade(p, horizon, (0, "#0c0524"), (0.55, "#2b0d57"), (0.85, "#7a1b7c"), (1, "#d63a8a"))
         p.setPen(Qt.PenStyle.NoPen)
         for i in range(70):  # stars, always at the same place
             p.setBrush(QColor(255, 235, 255, 60 + i * 37 % 150))
             p.drawEllipse(QPointF(-wide / 2 + i * 97.3 % wide, -high / 2 + i * i * 13.7 % (high * 0.42)), 0.5 + i % 3 * 0.2,
                           0.5 + i % 3 * 0.2)
+
+    def sun(p, rect):
         radius, center = high * 0.3, QPointF(0, -ground - high * 0.06)
-        p.setClipRect(sky)
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setClipRect(horizon)
         light = QLinearGradient(center - QPointF(0, radius), center + QPointF(0, radius))
         for at, color in ((0, "#ffe36b"), (0.5, "#ff8a4c"), (1, "#ff2f8e")):
             light.setColorAt(at, QColor(color))
         p.setBrush(light)
         p.drawEllipse(center, radius, radius)
+        p.setCompositionMode(p.CompositionMode.CompositionMode_SourceAtop)
         for i in range(6):  # stripes that widen toward the horizon
             p.fillRect(QRectF(-radius, center.y() - radius * 0.1 + i * radius * 0.18, 2 * radius, 1 + i * 0.9), QColor("#6a197a"))
-        p.setClipping(False)
+
+    def grid(p, rect):
         floor = QRectF(-wide / 2, -ground, wide, high / 2 + ground)
         fade(p, floor, (0, "#3a0f5e"), (1, "#0d0523"))
         p.setClipRect(floor)
@@ -75,7 +84,9 @@ def neon(assets, sampler=None):
         p.setClipping(False)
         p.fillRect(QRectF(-wide / 2, -ground - 0.7, wide, 1.4), QColor("#ffc1ea"))
 
-    kit.backdrop(draw)
+    kit.backdrop(sky)
+    kit.layer(sun, tr("Sun"))
+    kit.layer(grid, tr("Ground"))
     kit.add("Clock", 0, high / 2 - 34, 170, 46, ink)
     kit.add("Date", 0, high / 2 - 64, 120, 12, "#ffd9f3")
     shown = kit.percents(4)
@@ -83,14 +94,18 @@ def neon(assets, sampler=None):
     size = min(94, step - 14)
     for i, source in enumerate(shown):
         x, y = -wide / 2 + step * (i + 0.5), -high * 0.13
-        kit.add("Card", x, y - 10, size + 8, size + 34, "#12062b", opacity=72, name=title(source))
-        kit.gauge(source, x, y, size, accents[(1, 0, 2, 3)[i]], style="Glow")
-        kit.add("Text", x, y - size / 2 - 11, size, 11, ink, text=title(source), name=title(source))
+        with kit.part(title(source)):
+            kit.add("Card", x, y - 10, size + 8, size + 34, "#12062b", opacity=72, name=title(source))
+            kit.gauge(source, x, y, size, accents[(1, 0, 2, 3)[i]], style="Glow")
+            kit.add("Text", x, y - size / 2 - 11, size, 11, ink, text=title(source), name=title(source))
     for i, (source, top) in enumerate(rates(kit)[:2]):
         x = (-1, 1)[i] * wide / 4
-        kit.add("Card", x, -high / 2 + 24, wide / 2 - 12, 30, "#12062b", opacity=72, name=title(source))
-        kit.graph(source, x, -high / 2 + 24, wide / 2 - 130, 22, accents[1 - i], top, style="Glow")
-        kit.reading(source, x + (-1, 1)[i] * (wide / 4 - 34), -high / 2 + 24, 60, 11, color=accents[1 - i])
+        with kit.part(title(source)):
+            kit.add("Card", x, -high / 2 + 24, wide / 2 - 12, 30, "#12062b", opacity=72, name=title(source))
+            kit.graph(source, x, -high / 2 + 24, wide / 2 - 130, 22, accents[1 - i], top, style="Glow")
+            at = x + (-1, 1)[i] * (wide / 4 - 36)
+            kit.add("Text", at, -high / 2 + 31, 56, 9, ink, text=title(source), name=title(source))
+            kit.reading(source, at, -high / 2 + 18, 56, 10.5, color=accents[1 - i])
     return kit.done()
 
 
@@ -136,7 +151,8 @@ def equalizer(assets, sampler=None):
     kit.add("Text", -wide / 2 + 14 + 45, low, 90, 11, ink, text=tr("Processor"), name=tr("Processor"), align="left")
     kit.reading("cpu.load", -wide / 2 + 134, low, 54, 12, color="#46d66b")
     if kit.has("cpu.temp"):
-        kit.reading("cpu.temp", -wide / 2 + 196, low, 54, 12, color="#ffd043")
+        kit.add("Text", -wide / 2 + 212, low, 80, 11, ink, text=title("cpu.temp"), name=title("cpu.temp"), align="left")
+        kit.reading("cpu.temp", -wide / 2 + 276, low, 54, 12, color="#ffd043")
     kit.add("Date", wide / 2 - 122, low, 90, 10.5, muted, align="right")
     kit.add("Clock", wide / 2 - 42, low, 56, 14, accents[0])
     return kit.done()
@@ -211,8 +227,9 @@ def cockpit(assets, sampler=None):
         kit.bar(source, x, -47, 122, 9, accents[1], style="Slanted")
     facts = [source for source in ("cpu.temp", "cpu.freq", "net.down", "net.up") if kit.has(source)]
     for i, source in enumerate(facts):
-        x = (-1, 1)[i % 2] * middle
-        kit.reading(source, x, -68 - 17 * (i // 2), 122, 11.5, color=cyan, suffix={"net.down": " ↓", "net.up": " ↑"}.get(source, ""))
+        x, y = (-1, 1)[i % 2] * middle, -68 - 17 * (i // 2)
+        kit.add("Text", x - 28, y, 66, 10, muted, text=title(source), name=title(source), align="left")
+        kit.reading(source, x + 30, y, 62, 10.5, "right", cyan)
     kit.add("Clock", -middle, high / 2 - 18, 80, 17, ink)
     kit.add("Date", middle, high / 2 - 18, 90, 12, muted)
     return kit.done()
@@ -252,16 +269,19 @@ def morning(assets, sampler=None):
         kit.reading("weather.icon", c - half / 2 + 26, d - 2, 34, 32, color=accents[1])
         kit.reading("weather.temp", c + 22, d + 2, half - 64, 24, "left")
         kit.reading("weather.sky", c, d - tall / 2 + 12, half - 20, 10.5, "left", muted)
-        kit.reading("weather.rain", c + half / 4, d - tall / 2 + 12, half / 2 - 20, 10.5, "right", accents[2])
+        if kit.has("weather.rain"):
+            kit.add("Text", c + half / 4, d - tall / 2 + 24, half / 2 - 20, 9, muted, text=title("weather.rain"), name=title("weather.rain"), align="right")
+            kit.reading("weather.rain", c + half / 4, d - tall / 2 + 12, half / 2 - 20, 10.5, "right", accents[2])
     else:
         card(cells[1], title(spare[0]))
         kit.reading(spare[0], c, d - 4, half - 20, 24, "left")
     c, d = cells[2]
     if kit.has("media.title"):
         card(cells[2], tr("Music"))
-        kit.reading("media.title", c, d + 5, half - 20, 14, "left")
+        kit.reading("media.title", c, d + 5, half - 20, 14, "left", scroll=blocks.TITLE_SPEED)
         kit.reading("media.artist", c, d - 11, half - 20, 10.5, "left", muted)
-        kit.bar("media.progress", c, d - tall / 2 + 11, half - 20, 8, accents[2], style="Marker")
+        kit.bar("media.progress", c - 20, d - tall / 2 + 11, half - 60, 8, accents[2], style="Marker")
+        kit.buttons(c + half / 2 - 28, d - tall / 2 + 11, 9, 14)
     else:
         card(cells[2], title(spare[-1]))
         kit.reading(spare[-1], c, d - 4, half - 20, 24, "left")
@@ -273,6 +293,39 @@ def morning(assets, sampler=None):
         kit.add("Text", c - half / 4, y + 5, half / 2 - 20, 9.5, muted, text=title(source), name=title(source), align="left")
         kit.reading(source, c + half / 4, y + 5, half / 2 - 20, 9.5, "right")
         kit.bar(source, c, y - 5, half - 20, 4, accents[i], style="Gradient")
+    return kit.done()
+
+
+def floating(assets, sampler=None):
+    """No background: the readings stand on the wallpaper of the desktop, and what is quiet fades."""
+    kit = Kit(assets, sampler, "Night", (1120, 230), "Thin")
+    accents, white, soft = kit.palette.accents, "#ffffff", "#dfe8ee"
+    kit.scene["backdrop"] = 0
+    wide = kit.wide
+    # A soft shade keeps the letters readable on a light picture.
+    kit.add("Card", 0, 0, wide, kit.high, "#0a1218", opacity=46, feather=70, name=tr("Shade"), plane="Background", locked=True)
+    left = -wide / 2 + 26
+    with kit.part(tr("Clock")):
+        kit.add("Clock", left + 62, 11, 124, 46, white, align="left", style="Shadow")
+        kit.add("Date", left + 62, -22, 124, 13, soft, align="left", style="Shadow")
+    shown, side, step = kit.percents(4), 62, 74
+    calm = {"cpu.load": "The processor is quiet", "memory.used": "The memory is mostly free", "battery.charge": "The battery is well charged"}
+    for i, source in enumerate(shown):
+        x = left + 178 + step * i
+        with kit.part(title(source)):
+            kit.gauge(source, x, 8, side, accents[i % len(accents)], style="Thin")
+            kit.add("Text", x, -35, step - 4, 11, soft, text=title(source), name=title(source), style="Shadow")
+            if source in calm:
+                kit.fade(calm[source], opacity=60)
+    if kit.has("media.title"):
+        x, room = wide / 2 - 62, 82
+        with kit.part(tr("Music")):
+            kit.reading("media.title", x, 20, room, 14, "left", white, scroll=blocks.TITLE_SPEED)
+            kit.reading("media.artist", x, 4, room, 11, "left", soft)
+            kit.bar("media.progress", x, -11, room, 3, accents[1])
+            kit.buttons(x, -28, 11, 22)
+            kit.fade("Nothing is playing")
+    kit.fade("At night, from 22:00 to 7:00", store.SCENE, opacity=60)
     return kit.done()
 
 
@@ -295,7 +348,8 @@ def helix(assets, sampler=None):
     kit.solid("Light", color="#8fe9ff", x=90, y=-20, z=80, power=5)
     kit.solid("Particles", color=accents[2], y=middle, s=1.2, opacity=70)
     low = -kit.high / 2 + 38
-    kit.reading("cpu.load", 0, low + 22, 120, 26, color=accents[0])
+    kit.reading("cpu.load", 0, low + 30, 120, 26, color=accents[0])
+    kit.add("Text", 0, low + 13, 120, 10, muted, text=title("cpu.load"), name=title("cpu.load"))
     shown = [s for s in ("memory.used", "cpu.temp", "disk.used", "battery.charge") if kit.has(s)][:3]
     for i, source in enumerate(shown):
         x = (i - (len(shown) - 1) / 2) * 88
@@ -329,5 +383,5 @@ def globe(assets, sampler=None):
         kit.add("Text", x, low - 9, 110, 10, muted, text=title(source), name=title(source))
     kit.add("Clock", 0, kit.high / 2 - 20, 120, 20, ink)
     if kit.has("net.address"):
-        kit.reading("net.address", 0, kit.high / 2 - 38, 180, 10.5, color=muted)
+        kit.pair("net.address", kit.high / 2 - 38, 10.5, ink, muted)
     return kit.done(pitch=-10)

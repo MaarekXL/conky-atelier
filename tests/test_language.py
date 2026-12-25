@@ -9,7 +9,10 @@ from pathlib import Path
 from unittest.mock import patch
 
 import app
+import assistant
 import blocks
+import drivers
+import font_dialog
 import language
 import library as lib
 import metric_picker
@@ -42,7 +45,8 @@ from model_fixtures import fixtures
 
 SOURCES = Path(language.__file__).resolve().parent
 # Written the same way in both languages, or names.
-SHARED = {"Archive…", "Options", "Placement", "Texture…", "Local", "Position", "Rotation °", "Zoom", "Version",
+SHARED = {"Studio 2D", "Studio 3D", "Rotation", "Torii", "Messages", "Branches", "Widgets",
+          "Archive…", "Options", "Placement", "Texture…", "Local", "Position", "Rotation °", "Zoom", "Version",
           "Description", "Date", "Cube", "Chrome", "Image", "°", "%", "°C", "MHz", "W", "V", "h", "min", "s", ""}
 UNITS = re.compile(r"\d\s?(FPS|KiB|MiB|GiB|images/s|Kio|Mio|Gio)\b")
 
@@ -56,12 +60,15 @@ def sources():
                     and isinstance(node.args[0], ast.Constant):
                 found.add(node.args[0].value)
     found.update(store.KINDS, store.FINISHES, performance.QUALITIES, motion.ANIMATIONS)
+    found.update(assistant.MATCHES)
     found.update(blocks.PALETTES, blocks.BLOCKS, blocks.LAYOUTS, store.SIZES, store.FONTS)
     found.update(templates.TEMPLATES, (entry.about for entry in templates.TEMPLATES.values()), [templates.LICENSE])
     found.update(name for names in store.STYLES.values() for name in names if name)
     found.update(store.USUAL.values(), (name for _, name, _ in weather.SKIES))
     found.update("Text on the " + side for side in store.ALIGNS if side != "center")
     found.update(motion_panel.PROPERTY_LABELS.values())
+    found.update(font_dialog.CATEGORY_LABELS.values())
+    found.update(drivers.OWNERS.values(), drivers.PLACES.values(), drivers.REASONS.values(), [metric_picker.NOTICE])
     found.update(metrics.TEXTS.values(), metric_picker.GROUPS.values())
     for name, unit, _, _ in metrics.METRICS.values():
         found.update((name, unit))
@@ -106,7 +113,7 @@ class GuideTests(unittest.TestCase):
         return {part.rstrip("…") for label in re.findall(r"\*\*(.+?)\*\*", text) for part in label.split(" → ")}
 
     def test_guides_name_existing_controls(self):
-        shared = {"Studio 3D", "+ Widget", "1.3", "2D", "3D"} | SHARED
+        shared = {"Studio 3D", "Google Fonts", "+ Widget", "1.3", "2D", "3D"} | SHARED
         for names, table, key in ((("guide.fr.md", "tutoriel-ventilateur.md"), language.FRENCH.values(), "Échap"),
                                   (("guide.md", "fan-tutorial.md"), language.FRENCH, "Esc")):
             known = {re.sub("^[▶❚■]+ ", "", text).rstrip("…") for text in {*table, *shared}} | {key}
@@ -118,7 +125,7 @@ class GuideTests(unittest.TestCase):
 
     def test_both_languages_cover_the_same_ground(self):
         for pair in (("guide.fr.md", "guide.md"), ("tutoriel-ventilateur.md", "fan-tutorial.md"),
-                     ("modeles-communaute.md", "community-models.md")):
+                     ("modeles-communaute.md", "community-models.md"), ("capteurs.md", "sensors.md")):
             texts = [(ROOT / "docs" / name).read_text() for name in pair]
             for mark in ("\n## ", "\n### ", "\n| ", "\n- ", "\n1. "):
                 with self.subTest(pair=pair, mark=mark):
@@ -282,6 +289,9 @@ class WindowTests(DesktopCase):
         manager = app.Window(state)
         self.addCleanup(manager.tray.hide)
         self.addCleanup(manager.preview.stop)
+        manager.present()
+        yield "welcome", manager.welcome
+        manager.welcome.close()
         manager.show()
         yield "manager", manager
         shown = []
@@ -315,11 +325,24 @@ class WindowTests(DesktopCase):
         QTest.qWait(300)
         yield "measurements", picker
         picker.reject()
+        google = font_dialog.FontDialog(editor)
+        google.show()
+        yield "Google Fonts", google
+        google.reject()
         editor.show_measures()
         yield "measurements to drag", editor.measures
         editor.measures.reject()
         editor.flat.setChecked(True)
         yield "studio 2D", editor
+        editor.doc.selected = []
+        editor.refresh()
+        yield "scene in 2D", editor
+        editor.show_elements()
+        for row in range(editor.library.headings.count()):
+            editor.library.headings.setCurrentRow(row)
+            editor.library.drawing.stop()  # the pictures have their own test
+            yield "elements " + editor.library.headings.item(row).text(), editor.library
+        editor.library.reject()
         guide = Assistant(editor, Canvas())
         guide.show()
         yield "assistant", guide

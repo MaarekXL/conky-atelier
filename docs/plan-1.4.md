@@ -108,7 +108,8 @@ Comparaison du 25 décembre 2026 avec la [version 3.0.0 de ConkyForge](https://g
 | Modèles prêts | Non comparés | 25, adaptés à l’ordinateur |
 | Styles | Barres, anneaux, spirales, égaliseurs | 13 styles de barres, 14 de jauges, 8 de graphiques et 4 d’horloges, en plus du dessin habituel |
 | Météo, musique, horloge à aiguilles | Oui | Oui |
-| Adresse IP publique, courriels non lus, texte défilant, image animée | Oui | Non |
+| Texte défilant, image animée | Oui | Oui, depuis la 1.7.0 |
+| Adresse IP publique, courriels non lus | Oui | Non |
 
 - [x] Ajouter des styles aux barres, aux jauges, aux graphiques, et une horloge à aiguilles.
 - [x] Ajouter treize modèles, dont les styles XP, Windows 7 et 95, sans logo ni image de Microsoft.
@@ -116,6 +117,70 @@ Comparaison du 25 décembre 2026 avec la [version 3.0.0 de ConkyForge](https://g
 - [x] Auditer le code et garder les règles dans `test_hygiene.py`.
 - [x] Mesurer la consommation des treize nouveaux modèles sur un vrai bureau. Résultats dans [Performances](performances-1.2.10.md#modèles-ajoutés-dans-la-160).
 - [ ] Décider de l’adresse IP publique et des courriels, qui demandent un service extérieur ou un mot de passe.
+
+## Étape 6 · Mouvement et effets
+
+- [x] Faire défiler un texte trop long, dont le titre de la musique. Un texte court ne coûte rien.
+- [x] Afficher des GIF et des PNG animés, convertis à l’import en une planche contrôlée.
+- [x] Ajouter les images clés, la lecture inversée, les courbes d’accélération et la synchronisation de plusieurs objets.
+- [x] Ajouter les effets verre, cristal, hologramme, énergie et lave, avec leur [coût mesuré](performances-1.2.10.md#effets-3d-de-la-170).
+
+## Étape 7 · Pixel art, anime et shaders
+
+- [x] Refaire les styles XP, Windows 7 et 95 avec leur bureau, leur menu Démarrer et les logos redessinés. Ajouter Windows 11.
+- [x] Ajouter quatre modèles en pixel art, avec une police et des styles de widgets.
+- [x] Ajouter trois modèles anime, avec des personnages et des paysages originaux.
+- [x] Ajouter neuf fonds calculés par un shader, lisses ou en pixel art, avec leur [coût mesuré](performances-1.2.10.md#modèles-et-shaders-de-la-180).
+- [ ] Avant toute publication, décider si les logos Windows redessinés restent dans le paquet. Ce sont des marques de Microsoft.
+
+## Étape 8 · Studio 2D et thèmes à composer
+
+- [x] Ajouter un onglet Studio 2D à côté du Studio 3D : cadre à la souris, positions en pixels, alignement, répartition, verrou, copier-coller et menu du clic droit.
+- [x] Réorganiser la fenêtre principale : ce qu’on peut créer, puis les thèmes, avec une recherche et une seule action principale.
+- [x] Donner un nom et une icône à chaque mesure des styles XP, Windows 7, 95 et 11.
+- [x] Découper les 35 modèles en éléments nommés, et les proposer dans la fenêtre **Éléments**.
+- [ ] Faire essayer le Studio 2D à une personne qui ne le connaît pas.
+
+## Étape 9 · Boutons sur le bureau
+
+- [x] Définir une liste fermée d’actions : applications, dossiers, musique, son, session. Aucune commande libre dans un projet partagé.
+- [x] Recevoir le clic sur les boutons seulement, et le laisser au bureau partout ailleurs, sous X11 et sous Wayland `layer-shell`.
+- [x] Ajouter **Au clic** au Studio, des boutons tout prêts aux éléments et un réglage **Réagir aux clics** par thème.
+- [x] Relier les menus Démarrer, les barres des tâches et les commandes de musique des modèles.
+- [x] Essayer les fenêtres de confirmation sur GNOME, KDE, Xfce et MATE, jusqu’à la vraie fermeture et au vrai arrêt.
+
+## Étape 10 · Plans et estompe
+
+- [x] Ranger les objets dans trois plans, à masquer, verrouiller ou estomper d’un geste. Trier les modèles de la galerie sans changer leur dessin.
+- [x] Régler l’opacité, le flou et les bords fondus d’un objet, d’un groupe, d’un plan ou du thème.
+- [x] Laisser voir le bureau derrière un thème, avec un réglage **Opacité du thème** par thème.
+- [x] Estomper selon une mesure ou l’heure, avec des conditions toutes prêtes. Ajouter le modèle **Flottant**.
+- [x] Mesurer le coût du flou et des bords fondus sur la carte graphique du PC.
+- [x] Essayer la transparence sur GNOME, KDE, Xfce et MATE, avec leurs gestionnaires de fenêtres dans des conteneurs.
+
+## Étape 11 · Consolidation
+
+- [x] Adapter la fenêtre des thèmes à MATE et à KDE, où elle disparaissait après un clic sur le bureau.
+- [x] Essayer le Studio sur le vrai écran : glisser un objet, changer de plan, estomper, annuler.
+- [x] Essayer les boutons de **Flottant** avec un vrai lecteur de musique, et respecter l’attente des règles quand rien ne bouge.
+- [x] Replier les réglages peu utilisés du panneau de droite.
+- [x] Essayer Atelier dans une session complète de GNOME, KDE, Xfce et MATE. Fait dans des machines virtuelles, sous X11 et sous Wayland. Six défauts corrigés, voir [la compatibilité](compatibilite.md#sessions-complètes).
+- [ ] Faire essayer le Studio 2D dix minutes à quelqu’un d’autre.
+
+## Étape 12 · Polices et capteurs
+
+- [x] Choisir une police de Google Fonts pour une scène, avec sa licence et sa copie dans le projet. Essayé avec Orbitron, téléchargée puis rouverte sans réseau.
+- [x] Lire la charge des cartes Intel, la température et l’énergie des cartes `xe`, les ventilateurs des cartes et la puissance du processeur, et distinguer plusieurs cartes NVIDIA.
+- [x] Nommer les sondes par fabricant, et écrire la page [D’où viennent les mesures](capteurs.md).
+- [x] Donner l’adresse IP privée, et l’adresse publique après accord.
+- [ ] Essayer les mesures sur une vraie carte AMD, NVIDIA et Intel séparée.
+
+## Étape 13 · Accord avec le bureau
+
+- [x] Accorder les couleurs d’une scène au fond d’écran, ou à une image choisie, avec des textes lisibles. Recherche essayée sur les vrais réglages de Cinnamon, GNOME, KDE, Xfce et MATE.
+- [x] Choisir l’écran d’un thème du Studio ou de Reactor, et le suivre quand l’écran est débranché puis rebranché. Essayé sur deux écrans virtuels avec Muffin, Mutter, KWin, Xfwm4, Marco et Sway.
+- [ ] Essayer le choix de l’écran avec deux vrais moniteurs.
+- [x] Accueillir au premier lancement : six modèles qui s’affichent d’un clic, couleurs du fond d’écran, retour au thème précédent. Essayé dans des sessions neuves de GNOME et de KDE.
 
 ## Versions proposées
 
@@ -129,5 +194,13 @@ Comparaison du 25 décembre 2026 avec la [version 3.0.0 de ConkyForge](https://g
 | **1.5.2** | Étape 1, mises à jour disponibles. Publié avec la 1.6.0 |
 | **1.5.3** | Étape 2, parcours mesuré et corrigé. Publié avec la 1.6.0 |
 | **1.6.0** | Étape 5, styles, 25 modèles, météo et musique |
+| **1.7.0** | Étape 6, mouvement et effets. Non publié |
+| **1.8.0** | Étape 7, pixel art, anime, shaders et 35 modèles. Non publié |
+| **1.9.0** | Étape 8, Studio 2D, éléments et fenêtre principale. Non publié |
+| **1.10.0** | Étape 9, boutons sur le bureau. Non publié |
+| **1.11.0** | Étape 10, plans, estompe et 36 modèles. Non publié |
+| **1.12.0** | Étape 11, consolidation : MATE, KDE, règles et panneau du Studio. Non publié |
+| **1.12.1** | Étape 12, polices de Google Fonts, capteurs AMD, Intel et NVIDIA, adresses IP. Non publié |
+| **1.13.0** | Étape 13, accord avec le bureau. Non publié |
 
 Les images clés et les effets holographiques, prévus pour la 1.3.1 et la 1.3.2 dans le [plan 1.3](plan-1.3.md), passent après la 1.4.0. Ils apportent moins à un nouvel utilisateur.

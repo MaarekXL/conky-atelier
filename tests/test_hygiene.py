@@ -37,7 +37,7 @@ class HygieneTests(unittest.TestCase):
                 self.none(f"{path}:{node.lineno} {n}" for n in names if words[n] == 1 and not n.endswith("Tests"))
             for node in nodes(tree, ast.ClassDef):
                 self.none(f"{path}:{f.lineno} {f.name}" for f in node.body if isinstance(f, ast.FunctionDef)
-                          and words[f.name] == 1 and not f.name.startswith("test_") and not f.name.endswith(("Event", "__"))
+                          and words[f.name] == 1 and not f.name.startswith("test_") and not f.name.endswith(("Event", "eventFilter", "nextCheckState", "__"))
                           and not (path.name == "metrics.py" and methods.fullmatch(f.name)))
 
     def test_programs_and_requests_have_a_time_limit(self):
@@ -63,6 +63,18 @@ class HygieneTests(unittest.TestCase):
             for node in nodes(tree, ast.Dict):
                 keys = Counter(k.value for k in node.keys if isinstance(k, ast.Constant))
                 self.none(f"{path}:{node.lineno} {key}" for key, count in keys.items() if count > 1)
+
+    def test_every_translation_is_used(self):
+        """A text is written whole, or starts with a constant such as “Center ”."""
+        table = Path("atelier/language.py")
+        texts = {node.value for path, tree in TREES.items() if path.parts[0] == "atelier" and path != table
+                 for node in nodes(tree, ast.Constant) if isinstance(node.value, str)}
+        starts = tuple(text for text in texts if len(text) > 5 and text.endswith(" "))
+        drawn = "".join(path.read_text(encoding="utf-8") for path in (ROOT / "atelier").iterdir() if path.suffix in (".qml", ".js"))
+        french = next(node.value for node in TREES[table].body
+                      if isinstance(node, ast.Assign) and node.targets[0].id == "FRENCH")
+        self.none(key.value for key in french.keys
+                  if key.value not in texts and not key.value.startswith(starts) and f'"{key.value}"' not in drawn)
 
     def test_every_resource_is_packaged(self):
         script = (ROOT / "packaging/install-files.sh").read_text(encoding="utf-8")

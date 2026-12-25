@@ -54,6 +54,10 @@ class DesktopSceneTests(DesktopCase):
         x, y, _, height = lib.window_rect(uid, 0)
         area = QApplication.primaryScreen().availableGeometry()
         self.assertEqual((x, y + height), (10, area.height() - 20))
+        # The theme stopped by itself: the same scene starts again.
+        self.stop_all()
+        window.activate_scene(self.send(editor))
+        self.assertEqual(lib.active_units(), {lib.unit(uid, 0)})
         # Back to a classic theme, then restored as at the next sign-in.
         window.activate(classic)
         self.assertEqual(self.titles(), ["Tableau de bord Conky"])

@@ -1,6 +1,6 @@
 # Compatibilité des systèmes et de Wayland
 
-Étude du 24 décembre 2026, avec les paquets 1.4.0 et 1.5.0. Les essais ont eu lieu dans des conteneurs, avec un rendu logiciel et des bureaux virtuels. Aucun n’a eu lieu sur un vrai bureau Ubuntu ou Wayland.
+Étude du 24 décembre 2026, avec les paquets 1.4.0 et 1.5.0. Les essais ont eu lieu dans des conteneurs, avec un rendu logiciel et des bureaux virtuels. Aucun n’a eu lieu sur un vrai bureau Ubuntu ou Wayland. Les [sessions complètes](#sessions-complètes) ont été essayées ensuite, avec la 1.13.0.
 
 ## Distributions
 
@@ -23,6 +23,52 @@ Pour refaire le contrôle : `ATELIER_IMAGE=ubuntu:26.04 ./packaging/check-deb.sh
 ### Autres distributions
 
 Le format choisi est Flatpak. Il apporte sa propre version de Qt et de Conky, donc il fonctionne aussi sur Ubuntu 24.04 et Linux Mint 22. Il a été essayé dans des conteneurs, voir ci-dessous.
+
+## Bureaux X11
+
+Essai du 25 décembre 2026 avec la 1.12.0, dans des conteneurs Debian 13 : le gestionnaire de fenêtres de chaque bureau, ses icônes pour Xfce et MATE, et le rendu logiciel. Un thème transparent du Studio avec un bouton, puis un thème Conky classique.
+
+| Bureau | Thème du Studio | Thème Conky classique |
+|---|---|---|
+| Cinnamon | Utilisé chaque jour sur le PC de référence | Utilisé sur le même PC |
+| GNOME, Mutter 48 | Tout passe | Tout passe |
+| Xfce, avec et sans effets | Tout passe | Tout passe |
+| MATE, avec et sans effets | Tout passe depuis la 1.12.0 | Tout passe depuis la 1.12.0 |
+| KDE, KWin X11 | Tout passe depuis la 1.12.0 | Se cache avec « Afficher le bureau » |
+
+« Tout passe » : place demandée, fond d’écran visible, carte à moitié transparente, clic reçu par le bouton et laissé au bureau ailleurs, thème visible après un clic sur le bureau et avec « Afficher le bureau », thème derrière les fenêtres. Sans effets, la couleur de fond remplace le fond d’écran.
+
+La 1.12.0 choisit le type de fenêtre selon le bureau, dans `performance.desktop_kind` et `conky.conf` :
+
+- **MATE :** les icônes recouvraient une fenêtre de type « bureau » dès le premier clic. Le type est maintenant « dock », toujours en dessous.
+- **KDE :** une fenêtre de type « bureau » était noire là où elle est transparente, et disparaissait au premier clic. Le type est maintenant « normal ». Une fenêtre témoin d’un pixel garde le thème sur tous les bureaux virtuels et avec « Afficher le bureau ».
+
+Non essayés : une carte graphique, les thèmes Conky importés, qui gardent leur propre type de fenêtre.
+
+## Sessions complètes
+
+Essai du 25 décembre 2026 avec la 1.13.0, dans des machines virtuelles Debian 13 : le paquet installé, l’ouverture de session, les panneaux et les icônes de chaque bureau, une souris et un clavier simulés par la machine. Le rendu est logiciel, sur un seul écran de 1600 × 900.
+
+| Session | Résultat |
+|---|---|
+| GNOME 48, Wayland et X11 | Tout passe |
+| KDE Plasma 6.3, Wayland et X11 | Tout passe |
+| Xfce 4.20, X11 | Tout passe |
+| MATE 1.26, X11 | Tout passe |
+
+« Tout passe » : démarrage d’Atelier avec la session, thème placé hors des panneaux et derrière les fenêtres, boutons du son, des dossiers et des applications, menu du bureau entre les boutons, thème visible après un clic sur le bureau et avec « Afficher le bureau », verrouillage, vraie fermeture de session, thème rétabli à la connexion suivante, vrai arrêt de l’ordinateur. Atelier pose d’abord sa question, puis le bureau ouvre sa propre fenêtre.
+
+Ces essais ont corrigé sept défauts dans la 1.13.0 :
+
+- **KDE, Wayland :** un carré blanc et une icône de trop dans la barre des tâches, à cause de la fenêtre témoin prévue pour X11.
+- **KDE, Wayland :** le thème disparaissait avec « Afficher le bureau ». Sa surface porte maintenant le nom `desktop`, que KWin reconnaît.
+- **KDE :** le fond d’écran fourni par la distribution n’était pas reconnu tant que vous n’en aviez pas choisi un autre.
+- **GNOME :** ce bureau n’a pas de zone de notification. La fenêtre d’Atelier s’ouvrait à chaque connexion, et la fermer arrêtait le gestionnaire, donc le changement de profil sur batterie.
+- **GNOME, Wayland :** un thème Conky classique restait souvent invisible après la connexion. GNOME ne démarre son serveur X11 qu’à la première demande, et la fenêtre arrivait trop tôt. Atelier attend maintenant que ce serveur soit prêt : 16 ouvertures de session réussies sur 16, contre 3 sur 7 avant la correction.
+- **Polices :** les flèches du réseau manquaient sans Cantarell. Le paquet installe maintenant les polices des thèmes officiels.
+- **Partout :** activer une scène qui s’était arrêtée toute seule ne la relançait pas.
+
+Non essayés dans ces sessions : le verrouillage de GNOME et de KDE sous X11, deux écrans, un écran très dense (HiDPI), une carte graphique, l’extension de GNOME qui ajoute une zone de notification.
 
 ## Flatpak
 
@@ -72,17 +118,17 @@ Au démarrage d’un thème, `atelier/wayland.py` demande au bureau la liste de 
 
 | Bureau | Résultat |
 |---|---|
-| Sway 1.10 | Essayé : coins, centre, marges, scène sous les applications |
+| Sway 1.10 | Essayé : coins, centre, marges, scène sous les applications, choix entre deux écrans, écran retiré puis remis (1.13) |
 | labwc 0.8 | Essayé : scène affichée en haut à droite |
 | Weston 14 | Sans `layer-shell` et sans Xwayland, la scène s’ouvre comme une fenêtre ordinaire |
-| KDE Plasma | `layer-shell` attendu, non essayé. KWin ne démarre pas dans le conteneur de test |
-| GNOME | Pas de `layer-shell`. Passage par Xwayland, non essayé |
+| KDE Plasma 6.3 | Essayé dans une session complète, avec `layer-shell` (1.13) |
+| GNOME 48 | Pas de `layer-shell`. Essayé dans une session complète, par Xwayland (1.13) |
 
 `test_wayland.py` lance Sway et Weston sans écran, puis mesure la position de la scène sur une capture. Le contrôle du paquet l’exécute à chaque version.
 
 ### Limites
 
 - La pause en plein écran fonctionne seulement sous X11. Sous Wayland, la scène continue de se dessiner derrière une application en plein écran.
-- La scène s’affiche sur l’écran choisi par le bureau.
+- Une scène ou Reactor redémarre pour changer d’écran, donc disparaît une ou deux secondes.
 - Les thèmes Conky classiques utilisent leur propre configuration et passent par Xwayland.
-- Aucun essai n’a eu lieu sur un vrai écran.
+- Les essais ont eu lieu dans des machines virtuelles et des conteneurs, jamais sur un vrai écran.

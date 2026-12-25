@@ -6,8 +6,11 @@ from typing import NamedTuple
 import blocks
 import forms
 import metrics
+import templates_anime as anime
+import templates_pixel as pixel
 import templates_retro as retro
 import templates_styles as styles
+import templates_windows as windows
 from kit import Kit, graphics, rates, title
 from language import tr
 
@@ -43,13 +46,14 @@ def needles(assets, sampler=None):
 
     def meter(source, x, y, side):
         pixels = 512 if side > 150 else 256
-        kit.picture(faces[pixels][source == "battery.charge"], x, y, side, side, name=title(source))
-        needle = kit.picture(hands[pixels], x, y, side, side, name=tr("Needle"))
-        limits = (30, 110) if source == "cpu.temp" else (0, 100)
-        # A positive angle turns to the left.
-        kit.drive(needle, source, "turn z", 135, -135, limits, smooth=0.2, fallback=135)
-        kit.label(title(source), x, y - side * 0.2, side * 0.6, side * (0.065 if side > 150 else 0.085))
-        kit.reading(source, x, y - side * 0.34, side * 0.5, side * (0.125 if side > 150 else 0.14))
+        with kit.part(title(source)):
+            kit.picture(faces[pixels][source == "battery.charge"], x, y, side, side, name=title(source))
+            needle = kit.picture(hands[pixels], x, y, side, side, name=tr("Needle"))
+            limits = (30, 110) if source == "cpu.temp" else (0, 100)
+            # A positive angle turns to the left.
+            kit.drive(needle, source, "turn z", 135, -135, limits, smooth=0.2, fallback=135)
+            kit.label(title(source), x, y - side * 0.2, side * 0.6, side * (0.065 if side > 150 else 0.085))
+            kit.reading(source, x, y - side * 0.34, side * 0.5, side * (0.125 if side > 150 else 0.14))
 
     small = [s for s in ("cpu.temp", "battery.charge", graphics(kit), "disk.used", "memory.swap")
              if s and kit.has(s)][:2]
@@ -129,11 +133,10 @@ def sidebar(assets, sampler=None):
     y -= 24
     kit.graph("cpu.load", 0, y, line, 30, accents[0])
     y -= 22
-    if kit.has("cpu.temp"):
-        kit.reading("cpu.temp", left + line / 4, y, line / 2, 9.5, "left", muted)
-    if kit.has("cpu.freq"):
-        kit.reading("cpu.freq", right - line / 4, y, line / 2, 9.5, "right", muted)
-    y -= 7
+    for more in filter(kit.has, ("cpu.temp", "cpu.freq")):
+        kit.label(title(more), left + line / 4, y, line / 2, 9, "left")
+        kit.reading(more, right - line / 4, y, line / 2, 9, "right", muted)
+        y -= 11
     for name, source, more, color in (("Memory", "memory.used", "memory.free", accents[1]),
                                       ("Graphics", graphics(kit), "gpu.temp", accents[2]),
                                       ("Disk", "disk.used", "disk.free", accents[2]),
@@ -146,6 +149,7 @@ def sidebar(assets, sampler=None):
         kit.bar(source, 0, y, line, 5, color)
         if kit.has(more):
             y -= 12
+            kit.label(title(more), left + line / 4, y, line / 2, 9, "left")
             kit.reading(more, right - line / 4, y, line / 2, 9, "right", muted)
         y -= 4
     if kit.has("net.down"):
@@ -311,6 +315,7 @@ def city(assets, sampler=None):
     kit.label(tr("Processor"), -kit.wide / 4, top + 1, kit.wide / 2 - 32, 13, "left")
     kit.reading("cpu.load", kit.wide / 4, top, kit.wide / 2 - 32, 21, "right")
     if kit.has("cpu.temp"):
+        kit.label(title("cpu.temp"), -kit.wide / 4, top - 20, kit.wide / 2 - 32, 11, "left")
         kit.reading("cpu.temp", kit.wide / 4, top - 20, kit.wide / 2 - 32, 11, "right", muted)
     kit.add("Clock", -kit.wide / 4, -top, kit.wide / 2 - 32, 17, ink, align="left")
     for source in kit.programs(1):
@@ -409,7 +414,8 @@ def clockwork(assets, sampler=None):
     kit.solid("Sphere", "Chrome", y=middle, z=17, s=0.1, name=tr("Axis"))
     kit.solid("Light", color="#ffd9a8", x=-90, y=110, z=120, power=7)
     kit.add("Date", 0, -kit.high / 2 + 26, 180, 15, kit.palette.ink)
-    kit.reading("uptime", 0, -kit.high / 2 + 10, 180, 9.5, color=muted)
+    if kit.has("uptime"):
+        kit.pair("uptime", -kit.high / 2 + 10, 9.5, kit.palette.ink, muted)
     return kit.done()
 
 
@@ -426,9 +432,10 @@ TEMPLATES = {
     "Sidebar": Template("2D", "The whole computer in a column along the edge of the screen.", sidebar),
     "Streams": Template("2D", "Large live graphs of the network and the disks.", streams),
     "Glass": Template("2D", "Translucent cards on a colored light.", glass),
-    "XP style": Template("2D", "The blue and green windows of 2001, with their block progress bars.", retro.xp),
-    "Windows 7 style": Template("2D", "Glass panes, glossy bars and desktop gadgets, as in 2009.", retro.seven),
-    "95 style": Template("2D", "Gray windows with raised edges, as in 1995.", retro.ninety_five),
+    "XP style": Template("2D", "Windows: the green hill, the start menu and My Computer, as in 2001.", windows.xp),
+    "Windows 7 style": Template("2D", "Windows: the start menu, a glass window and desktop gadgets, as in 2009.", windows.seven),
+    "95 style": Template("2D", "Windows: the gray start menu with its list of programs, as in 1995.", windows.ninety_five),
+    "Windows 11 style": Template("2D", "Windows: the centered start menu, widgets and quick settings, as in 2021.", windows.eleven),
     "Gel": Template("2D", "Pinstripes and gel bars from the early 2000s.", retro.gel),
     "Pocket": Template("2D", "The liquid crystal screen of a pocket game.", retro.pocket),
     "Rings": Template("2D", "Five rings around the time.", styles.rings),
@@ -437,6 +444,16 @@ TEMPLATES = {
     "Liquid": Template("2D", "Round tanks that fill with the readings.", styles.liquid),
     "Cockpit": Template("2D", "Dials, graduations and warning lights.", styles.cockpit),
     "Morning": Template("2D", "A station clock, the weather of your city and the music playing.", styles.morning),
+    "Floating": Template("2D", "No background: only the readings on your wallpaper. What is quiet fades.", styles.floating),
+    "Pixel quest": Template("2D", "Pixel art: a hero, hearts for the battery and a monster fed by the processor.", pixel.quest),
+    "Pixel city": Template("2D", "Pixel art: neon signs, a cat and rain drawn by a shader.", pixel.night),
+    "System card": Template("2D", "Pixel art: the logo of your distribution and the facts about your computer.", pixel.card),
+    "Campfire": Template("2D", "Pixel art: the fire, drawn by a shader, grows with the processor.", pixel.camp),
+    "Summer sky": Template("2D", "Anime: someone watches the clouds go by, above the fields.", anime.summer),
+    "Cherry trees": Template("2D", "Anime: a torii at dusk and petals in the wind.", anime.sakura),
+    "Pilot": Template("2D", "Anime: a pilot who blinks, in front of the panels of a robot.", anime.cockpit),
+    "Aurora": Template("2D", "Shader: northern lights that brighten with the processor.", anime.aurora),
+    "Hyperspace": Template("2D", "Shader: the stars rush past when the processor works.", anime.warp),
     "Fusion": Template("3D", "A glowing core. Its rings spin faster with the processor.", fusion),
     "Planets": Template("3D", "The processor is the sun. Each planet grows with its reading.", planets),
     "City": Template("3D", "One building for each processor. It rises with the load.", city),

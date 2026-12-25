@@ -1,4 +1,5 @@
 """Reactor desktop renderer. Only the packaged scene is loaded."""
+import ctypes
 import json
 import math
 import os
@@ -9,15 +10,16 @@ import sys
 import time
 
 from PyQt6.QtCore import Qt, QTimer, QUrl
-from PyQt6.QtGui import QColor, QVector3D
+from PyQt6.QtGui import QColor, QGuiApplication, QVector3D
 from PyQt6.QtQuick import QSGRendererInterface
 from PyQt6.QtQuick3D import QQuick3DGeometry
 from PyQt6.QtQuickWidgets import QQuickWidget
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWidgets import QApplication, QWidget
 
+import screens
 import studio
 import wayland
-from performance import FullscreenWatch, frame_rate
+from performance import FullscreenWatch, Screen, desktop_kind, frame_rate
 
 HERE = Path(__file__).resolve().parent
 
@@ -75,21 +77,83 @@ def position(area, width, height, anchor, dx, dy):
     return area.x() + x[horizontal], area.y() + y[vertical]
 
 
-def desktop_window(view):
-    """A borderless layer below the applications that lets clicks through."""
-    view.setAttribute(Qt.WidgetAttribute.WA_X11NetWmWindowTypeDesktop)
-    flags = Qt.WindowType
-    view.setWindowFlags(flags.Tool | flags.FramelessWindowHint | flags.WindowStaysOnBottomHint |
-                        flags.WindowTransparentForInput | flags.WindowDoesNotAcceptFocus)
+def desktop_window(view, clickable=False):
+    """A borderless layer below the applications that lets clicks through. A clickable one is shaped by clicks.py."""
+    kind = desktop_kind()
+    view.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+    view.setAttribute(Qt.WidgetAttribute.WA_X11NetWmWindowTypeDesktop, kind == "Desktop")
+    view.setAttribute(Qt.WidgetAttribute.WA_X11NetWmWindowTypeDock, kind == "Dock")
+    kinds = Qt.WindowType
+    flags = kinds.Tool | kinds.FramelessWindowHint | kinds.WindowStaysOnBottomHint | kinds.WindowDoesNotAcceptFocus
+    view.setWindowFlags(flags if clickable else flags | kinds.WindowTransparentForInput)
+    view.companion = None
+    if kind == "Normal" and QGuiApplication.platformName() == "xcb":
+        # KDE keeps a program that also owns a Desktop window on every workspace and with "Show desktop"
+        view.companion = QWidget(None, flags | kinds.WindowTransparentForInput)
+        view.companion.setAttribute(Qt.WidgetAttribute.WA_X11NetWmWindowTypeDesktop)
+        view.companion.setGeometry(-10, -10, 1, 1)
+        view.companion.show()
 
 
-def place(view, app):
-    anchor, dx, dy = json.loads(os.getenv("CONKY_ATELIER_PLACEMENT", '["top_right", 32, 32]'))
-    area = app.primaryScreen().availableGeometry()
-    if app.platformName() == "wayland":
-        wayland.pin(view, area, anchor, dx, dy)
-        return
+def composited():
+    """Whether the desktop blends the windows. Without it, a transparent window shows black."""
+    if QGuiApplication.platformName() != "xcb":
+        return True
+    try:
+        x11 = ctypes.CDLL("libX11.so.6")
+    except OSError:
+        return False
+    x11.XOpenDisplay.restype = ctypes.c_void_p
+    x11.XInternAtom.restype = x11.XGetSelectionOwner.restype = ctypes.c_ulong
+    x11.XInternAtom.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int]
+    x11.XGetSelectionOwner.argtypes = [ctypes.c_void_p, ctypes.c_ulong]
+    x11.XDefaultScreen.argtypes = x11.XCloseDisplay.argtypes = [ctypes.c_void_p]
+    link = x11.XOpenDisplay(None)
+    if not link:
+        return False
+    try:
+        name = f"_NET_WM_CM_S{x11.XDefaultScreen(link)}".encode()
+        return bool(x11.XGetSelectionOwner(link, x11.XInternAtom(link, name, 0)))
+    finally:
+        x11.XCloseDisplay(link)
+
+
+def see_through(view, window=None):
+    """Let the desktop appear behind a scene. Called before the window is shown."""
+    for widget in {view, window or view}:
+        widget.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+    view.setClearColor(QColor(Qt.GlobalColor.transparent))
+
+    def look():
+        view.panel.setProperty("behind", "desktop" if composited() else "paper")
+
+    look()
+    view.clock.timeout.connect(look)  # the desktop can start blending after the theme
+
+
+def arrange(view, app, measure):
+    """Size and place of the window on its screen. measure gives the size from the free area."""
+    anchor, dx, dy = json.loads(os.getenv("CONKY_ATELIER_PLACEMENT", json.dumps(screens.CORNER)))
+    area = screens.target(app).availableGeometry()
+    view.resize(*measure(area))
     view.move(*position(area, view.width(), view.height(), anchor, dx, dy))
+    return area, anchor, dx, dy
+
+
+def place(view, app, measure):
+    """To call before the window is shown. It then follows its screen."""
+    view.setScreen(screens.target(app))
+    spot = arrange(view, app, measure)
+    if app.platformName() == "wayland":
+        wayland.pin(view, *spot)
+        # A window attached to the desktop cannot change screen.
+        screens.Follower(view, app)
+        return
+    screens.Follower(view, app, lambda: arrange(view, app, measure))
+    if view.companion:
+        screen = Screen()
+        screen.leave_taskbar(int(view.winId()))
+        screen.close()
 
 
 def rendered(view):
@@ -236,8 +300,8 @@ def main():
         app.exec()
         return 0 if view.first_frame().save(preview) else 1
     scale = int(os.getenv("CONKY_ATELIER_SCALE", 100))
-    view.resize(math.ceil(382*scale/100), math.ceil(566*scale/100))
-    place(view, app)
+    app.setQuitOnLastWindowClosed(False)  # an unplugged Wayland screen closes its windows
+    place(view, app, lambda area: (math.ceil(382*scale/100), math.ceil(566*scale/100)))
     view.show()
     view.first_frame()
     notify_ready(view, "Reactor")
@@ -246,4 +310,7 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    code = main()
+    if code == screens.AGAIN:
+        screens.restart()
+    sys.exit(code)
