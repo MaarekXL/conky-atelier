@@ -244,6 +244,46 @@ Mêmes conditions, avec 6 secondes par relevé. La sphère occupe les trois quar
 
 Une scène fixe avec du verre ou du cristal n’est pas redessinée. Hologramme, énergie et lave bougent en permanence et coûtent donc comme une animation, sauf en **Image fixe**.
 
+### Modèles et shaders de la 1.8.0
+
+Mesures du 25 décembre 2026 avec la 1.8.0 non installée, sur le même ordinateur, sur secteur, en qualité **Équilibré** et sans répétition. Chaque relevé dure 3 secondes. D’autres applications étaient ouvertes.
+
+| Modèle | Images/s | CPU (% d’un cœur) | GPU (%) | Mémoire (Mio) | ms par image |
+|---|---|---|---|---|---|
+| Style XP | 1,9 | 6,2 | 0,2 | 107 | 3,6 |
+| Style Windows 7 | 2,4 | 4,5 | 0,3 | 97 | 3,8 |
+| Style 95 | 2,5 | 5,9 | 0,3 | 94 | 3,8 |
+| Style Windows 11 | 2,4 | 5,4 | 0,3 | 99 | 4,4 |
+| Quête en pixels | 6,9 | 7,5 | 0,6 | 90 | 3,6 |
+| Ville en pixels | 13,4 | 10,3 | 1,7 | 138 | 3,3 |
+| Carte du système | 1,8 | 3,6 | 0,2 | 88 | 3,7 |
+| Feu de camp | 14,1 | 10,8 | 1,4 | 108 | 3,4 |
+| Ciel d’été | 24,9 | 12,8 | 5,9 | 95 | 3,8 |
+| Cerisiers | 25,0 | 8,7 | 5,2 | 101 | 4,1 |
+| Pilote | 9,0 | 9,6 | 1,0 | 97 | 3,1 |
+| Aurore | 25,1 | 8,4 | 4,0 | 99 | 2,8 |
+| Hyperespace | 25,6 | 11,1 | 4,5 | 101 | 5,5 |
+
+Un seul shader par scène, sur 960 × 540 unités :
+
+| Shader | Images/s | CPU (% d’un cœur) | GPU (%) | ms par image |
+|---|---|---|---|---|
+| Aurore | 23,8 | 6,3 | 3,5 | 3,3 |
+| Nuages | 23,8 | 6,9 | 3,7 | 3,1 |
+| Étoiles | 23,8 | 6,9 | 4,2 | 3,6 |
+| Pluie | 23,8 | 6,3 | 3,0 | 5,0 |
+| Neige | 23,8 | 6,6 | 3,7 | 5,5 |
+| Pétales | 23,8 | 5,4 | 4,3 | 6,6 |
+| Vagues | 23,8 | 6,3 | 3,0 | 4,5 |
+| Feu | 24,1 | 5,7 | 3,5 | 5,3 |
+| Plasma | 23,9 | 5,6 | 2,8 | 3,8 |
+| Aurore, pixels sur 120 lignes | 12,0 | 3,6 | 1,3 | 4,7 |
+| Nuages, pixels sur 120 lignes | 12,0 | 4,2 | 1,2 | 5,0 |
+| Pluie, pixels sur 120 lignes | 12,1 | 4,5 | 1,2 | 5,2 |
+| Feu, pixels sur 120 lignes | 12,0 | 4,8 | 1,4 | 2,7 |
+
+Un shader lisse coûte comme une animation, car il change à chaque image. En pixel art, il n’est redessiné que 12 fois par seconde. Avec la qualité **Image fixe**, il ne bouge pas.
+
 ## Limites
 
 La consommation dépend de l’ordinateur, de l’écran et des applications ouvertes. La charge GPU dépend des informations publiées par le pilote. Le tableau de la 1.2.10 compare Reactor à une scène différente. Ces relevés portent sur un seul ordinateur.

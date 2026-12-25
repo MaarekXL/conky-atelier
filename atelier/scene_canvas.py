@@ -30,7 +30,7 @@ LIVE_WIDGET = {**LIVE_COMMON, "value": ("reading", float("nan")), "text": ("colu
 def restless(obj):
     """Whether an object moves on its own."""
     flowing = obj["finish"] in store.FLOWING and obj["kind"] in motion.SHAPES and not obj["original"]
-    return obj["visible"] and (obj["kind"] == "Particles" or obj["frames"] > 1 or flowing)
+    return obj["visible"] and (obj["kind"] in ("Particles", "Shader") or obj["frames"] > 1 or flowing)
 
 
 class Measure(QThread):

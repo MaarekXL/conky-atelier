@@ -6,8 +6,11 @@ from typing import NamedTuple
 import blocks
 import forms
 import metrics
+import templates_anime as anime
+import templates_pixel as pixel
 import templates_retro as retro
 import templates_styles as styles
+import templates_windows as windows
 from kit import Kit, graphics, rates, title
 from language import tr
 
@@ -426,9 +429,10 @@ TEMPLATES = {
     "Sidebar": Template("2D", "The whole computer in a column along the edge of the screen.", sidebar),
     "Streams": Template("2D", "Large live graphs of the network and the disks.", streams),
     "Glass": Template("2D", "Translucent cards on a colored light.", glass),
-    "XP style": Template("2D", "The blue and green windows of 2001, with their block progress bars.", retro.xp),
-    "Windows 7 style": Template("2D", "Glass panes, glossy bars and desktop gadgets, as in 2009.", retro.seven),
-    "95 style": Template("2D", "Gray windows with raised edges, as in 1995.", retro.ninety_five),
+    "XP style": Template("2D", "Windows: the green hill, the start menu and My Computer, as in 2001.", windows.xp),
+    "Windows 7 style": Template("2D", "Windows: the start menu, a glass window and desktop gadgets, as in 2009.", windows.seven),
+    "95 style": Template("2D", "Windows: the gray start menu with its list of programs, as in 1995.", windows.ninety_five),
+    "Windows 11 style": Template("2D", "Windows: the centered start menu, widgets and quick settings, as in 2021.", windows.eleven),
     "Gel": Template("2D", "Pinstripes and gel bars from the early 2000s.", retro.gel),
     "Pocket": Template("2D", "The liquid crystal screen of a pocket game.", retro.pocket),
     "Rings": Template("2D", "Five rings around the time.", styles.rings),
@@ -437,6 +441,15 @@ TEMPLATES = {
     "Liquid": Template("2D", "Round tanks that fill with the readings.", styles.liquid),
     "Cockpit": Template("2D", "Dials, graduations and warning lights.", styles.cockpit),
     "Morning": Template("2D", "A station clock, the weather of your city and the music playing.", styles.morning),
+    "Pixel quest": Template("2D", "Pixel art: a hero, hearts for the battery and a monster fed by the processor.", pixel.quest),
+    "Pixel city": Template("2D", "Pixel art: neon signs, a cat and rain drawn by a shader.", pixel.night),
+    "System card": Template("2D", "Pixel art: the logo of your distribution and the facts about your computer.", pixel.card),
+    "Campfire": Template("2D", "Pixel art: the fire, drawn by a shader, grows with the processor.", pixel.camp),
+    "Summer sky": Template("2D", "Anime: someone watches the clouds go by, above the fields.", anime.summer),
+    "Cherry trees": Template("2D", "Anime: a torii at dusk and petals in the wind.", anime.sakura),
+    "Pilot": Template("2D", "Anime: a pilot who blinks, in front of the panels of a robot.", anime.cockpit),
+    "Aurora": Template("2D", "Shader: northern lights that brighten with the processor.", anime.aurora),
+    "Hyperspace": Template("2D", "Shader: the stars rush past when the processor works.", anime.warp),
     "Fusion": Template("3D", "A glowing core. Its rings spin faster with the processor.", fusion),
     "Planets": Template("3D", "The processor is the sun. Each planet grows with its reading.", planets),
     "City": Template("3D", "One building for each processor. It rises with the load.", city),

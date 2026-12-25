@@ -19,6 +19,7 @@ import scene_store as store
 import studio
 from desktop import ROOT, DesktopCase
 from PyQt6.QtGui import QImage
+from PyQt6.QtWidgets import QApplication
 
 sys.path.insert(0, str(ROOT / "tools"))
 from model_fixtures import fixtures
@@ -46,6 +47,10 @@ def run(code, tool, *args):
 
 
 class ProjectTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])  # some models draw texts
+
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
@@ -68,7 +73,7 @@ class ProjectTests(unittest.TestCase):
         self.assertEqual({key: store.pack(scene)[key] for key in saved}, saved)
         self.assertEqual((scene["animations"], scene["bindings"]), ([], []))
         self.assertEqual((project.meta["name"], project.license), ("Ancien projet", "CC0"))
-        self.assertEqual({obj["kind"] for obj in scene["objects"]}, set(store.KINDS) - {"Card", "Dial"})
+        self.assertEqual({obj["kind"] for obj in scene["objects"]}, set(store.KINDS) - {"Card", "Dial", "Shader"})
 
     def test_model_saved_by_1_2_7_opens_in_the_viewer_and_the_studio(self):
         saved = self.earlier("1.2.7", "model", self.sources[0])
@@ -131,7 +136,7 @@ class ProjectTests(unittest.TestCase):
         store.write(self.path, scene, self.assets, project, overwrite=True)
         result = run(code, "earlier_project.py", "open", self.path)
         self.assertEqual(result.returncode, 0, result.stderr)
-        known = [{key: value for key, value in obj.items() if key not in store.MOVING} for obj in scene["objects"]]
+        known = [{key: value for key, value in obj.items() if key not in ("pixels", *store.MOVING)} for obj in scene["objects"]]
         self.assertEqual(json.loads(result.stdout), {**scene, "objects": known,
                                                      "animations": list(map(motion.pack, scene["animations"]))})
         scene["objects"].append(store.item("Text", scroll=20))
@@ -139,6 +144,24 @@ class ProjectTests(unittest.TestCase):
         result = run(code, "earlier_project.py", "open", self.path)
         self.assertEqual(result.returncode, 1)
         self.assertIn("Unsupported .atelier version", result.stderr)
+
+    def test_1_7_0_opens_its_scenes_and_refuses_shaders(self):
+        code = unpack("1.7.0", self.work)
+        image = QImage(64, 48, QImage.Format.Format_RGB32)
+        image.fill(0)
+        meta = dict(name="Fond", author="Atelier", version="1.0.0", category="3D", description="")
+        project = portable.Project.create(meta, store.DEFAULT_CAMERA, "CC0", image)
+        scene = {**store.starter(), "objects": [store.item("Text", scroll=20), store.item("Bar", style="Gel")],
+                 "animations": [], "bindings": []}
+        store.write(self.path, scene, self.assets, project, overwrite=True)
+        result = run(code, "earlier_project.py", "open", self.path)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for obj in (store.item("Shader"), store.item("Bar", style="Hearts")):
+            with self.subTest(obj["kind"]):
+                store.write(self.path, {**scene, "objects": [obj]}, self.assets, project, overwrite=True)
+                result = run(code, "earlier_project.py", "open", self.path)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("Unsupported .atelier version", result.stderr)
 
     def test_1_3_2_opens_usual_models_and_refuses_the_new_styles(self):
         import templates
@@ -160,7 +183,7 @@ class ProjectTests(unittest.TestCase):
                     self.assertIn("Unsupported .atelier version", result.stderr)
                     continue
                 self.assertEqual(result.returncode, 0, result.stderr)
-                known = [{key: value for key, value in obj.items() if key not in ("style", "number", *store.MOVING)}
+                known = [{key: value for key, value in obj.items() if key not in ("style", "number", "pixels", *store.MOVING)}
                          for obj in scene["objects"]]
                 self.assertEqual(json.loads(result.stdout), {**scene, "objects": known,
                                                      "animations": list(map(motion.pack, scene["animations"]))})

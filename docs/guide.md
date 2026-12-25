@@ -1,6 +1,6 @@
 # Conky Atelier guide
 
-This guide covers version 1.7.0. Features marked **1.3** are missing from 1.2.8 and earlier. [Français](guide.fr.md)
+This guide covers version 1.8.0. Features marked **1.3** are missing from 1.2.8 and earlier. [Français](guide.fr.md)
 
 - [Choose and adjust a theme](#choose-and-adjust-a-theme)
 - [Start from a gallery model](#start-from-a-gallery-model)
@@ -31,9 +31,9 @@ For a first try, start with the [fan tutorial](fan-tutorial.md).
 
 ## Start from a gallery model
 
-**Gallery…**, in the main window or the **File** menu of Studio, offers 25 models: twelve since 1.4.0 and thirteen added in 1.6.0. The preview is animated and uses the readings of your computer.
+**Gallery…**, in the main window or the **File** menu of Studio, offers 35 models: twelve since 1.4.0, thirteen added in 1.6.0 and ten in 1.8.0. The preview is animated and uses the readings of your computer.
 
-1. Search for a model, or filter with **2D** and **3D**.
+1. Search for a model, or filter with **2D** and **3D**. Try `anime`, `pixel`, `shader` or `windows`.
 2. Click **Activate on desktop**, or **Edit in Studio** to adapt it.
 
 | Model | Type | Content |
@@ -44,9 +44,10 @@ For a first try, start with the [fan tutorial](fan-tutorial.md).
 | **Sidebar** | 2D | The whole computer in a column |
 | **Streams** | 2D | Graphs of the network and the disks |
 | **Glass** | 2D | Translucent cards |
-| **XP style** | 2D | Blue window, green button and block bars |
-| **Windows 7 style** | 2D | Glass, glossy bars and gadgets |
-| **95 style** | 2D | Gray windows with raised edges |
+| **XP style** | 2D | Green hill, start menu and My Computer |
+| **Windows 7 style** | 2D | Start menu, glass window and gadgets |
+| **95 style** | 2D | Gray start menu, submenu and system monitor |
+| **Windows 11 style** | 2D | Centered start menu, widgets and quick settings |
 | **Gel** | 2D | Pinstripes and gel bars |
 | **Pocket** | 2D | Liquid crystal screen |
 | **Rings** | 2D | Five rings around the time |
@@ -55,6 +56,15 @@ For a first try, start with the [fan tutorial](fan-tutorial.md).
 | **Liquid** | 2D | Tanks that fill up |
 | **Cockpit** | 2D | Dials and graduations |
 | **Morning** | 2D | Station clock, weather and music |
+| **Pixel quest** | 2D | Pixel art: hero, battery hearts, processor monster |
+| **Pixel city** | 2D | Pixel art: neon signs, cat and rain |
+| **System card** | 2D | Pixel art: logo of your distribution and facts about the computer |
+| **Campfire** | 2D | Pixel art: the fire grows with the processor |
+| **Summer sky** | 2D | Anime: clouds, fields and weather |
+| **Cherry trees** | 2D | Anime: torii, petals and music |
+| **Pilot** | 2D | Anime: a portrait that blinks and control screens |
+| **Aurora** | 2D | Northern lights, brighter with the processor |
+| **Hyperspace** | 2D | Stars, faster with the processor |
 | **Fusion** | 3D | Glowing core and rings for the processor |
 | **Planets** | 3D | One planet for each reading |
 | **City** | 3D | One building for each processor, up to 16 |
@@ -64,7 +74,9 @@ For a first try, start with the [fan tutorial](fan-tutorial.md).
 | **Helix** | 3D | Double helix and processor |
 | **Globe** | 3D | Globe and network traffic |
 
-The XP, Windows 7 and 95 styles are original drawings, without any Microsoft logo or picture.
+In the four Windows styles, the start menu is a drawing: it shows your busiest programs and your readings, but cannot be clicked. The backgrounds, icons and logos are redrawn for Atelier, without any Microsoft file. Windows and its logos are trademarks of Microsoft. Atelier is neither affiliated with nor endorsed by Microsoft.
+
+**System card** uses the logo that your distribution installs. When it finds none, it shows a penguin. The characters and landscapes of the anime and pixel art themes are original.
 
 Each model adapts: a reading missing from your computer is removed or replaced. The time per frame is measured on your computer, in the preview. You may use, modify and share these models freely.
 
@@ -142,7 +154,19 @@ Bars, gauges, charts and clocks with hands have several drawings (1.6.0): choose
 
 **Scroll a long text** moves a text that does not fit its frame, instead of shrinking it (1.7.0). Choose a speed: 20 is easy to read. A short text stays in place. The title in a **Music** block scrolls this way.
 
-These movements show during playback and on the desktop. With the **Still** quality, the animation shows its first frame and the text shows in full.
+### Backgrounds moved by a shader · 1.8
+
+A shader is a small program that the graphics card runs for each pixel. **+ Widget → Shader** adds a moving picture computed this way. Choose its drawing in the list of styles: **Aurora**, **Clouds**, **Stars**, **Rain**, **Snow**, **Petals**, **Waves**, **Fire** or **Plasma**.
+
+- **Value** sets the strength. It can follow a reading: the fire grows when the processor works.
+- **Pixel art, lines** draws the shader as pixel art, with this number of large pixels from top to bottom. It then moves 12 times a second. **Off** makes the drawing smooth.
+- **Clouds**, **Waves** and **Plasma** cover what is below them. The others are transparent and can lie on an image.
+
+A scene accepts four shaders. You cannot add your own code, so a project that you receive cannot run any.
+
+For a pixel art scene, also choose the **Pixel** font and the **Pixel** or **Hearts** styles of the bars, gauges, charts and dials.
+
+The movements of this section show during playback and on the desktop. With the **Still** quality, the animation shows its first frame and the text shows in full.
 
 For a shadow, check **Scene shadows** and **Cast shadows**, then add a surface to receive it. The background, lighting and camera settings are at the bottom of the panel.
 

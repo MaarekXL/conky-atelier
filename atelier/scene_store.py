@@ -55,27 +55,32 @@ RANGES = {
     "power": (0, 20),
     "scroll": (0, 200),  # scene units per second, for a text wider than its frame
     "rate": (0.1, 60),  # frames per second of an animated picture
+    "pixels": (0, 400),  # height of a shader drawn as pixel art, or 0
 }
 # Space taken on screen at scale 1, in scene units. Same values in Studio.qml.
-EXTENTS = {"Image": (50, 50), "Gauge": (50, 50), "Dial": (50, 50), "Chart": (86, 24), "Bar": (86, 6), "Card": (86, 48)}
-FONTS = ("Sans", "Thin", "Serif", "Monospace")
+EXTENTS = {"Image": (50, 50), "Gauge": (50, 50), "Dial": (50, 50), "Chart": (86, 24), "Bar": (86, 6), "Card": (86, 48), "Shader": (86, 48)}
+FONTS = ("Sans", "Thin", "Serif", "Monospace", "Pixel")
 ALIGNS = ("left", "center", "right")
 # Drawings of Widgets.js, after the usual one. Any of them needs Atelier 1.6.0.
 STYLES = {
     "Bar": ("", "Flat", "Segments", "Meter", "Blocks", "Gloss", "Gel", "Gradient", "Dots", "Stairs", "Slanted", "Outline",
-            "Marker", "Glow"),
+            "Marker", "Glow", "Pixel", "Hearts"),
     "Gauge": ("", "Ring", "Thin", "Thick", "Segments", "Dots", "Ticks", "Rays", "Pie", "Half", "Needle", "Spiral", "Liquid",
-              "Double", "Glow"),
-    "Chart": ("", "Line", "Area", "Grid", "Glow", "Steps", "Dots", "Mirror", "Meter"),
-    "Dial": ("", "Numbers", "Station", "Glass", "Minimal"),
+              "Double", "Glow", "Pixel"),
+    "Chart": ("", "Line", "Area", "Grid", "Glow", "Steps", "Dots", "Mirror", "Meter", "Pixel"),
+    "Dial": ("", "Numbers", "Station", "Glass", "Minimal", "Pixel"),
+    # Order of the pictures of shader.frag.
+    "Shader": ("", "Clouds", "Stars", "Rain", "Snow", "Petals", "Waves", "Fire", "Plasma"),
 }
-USUAL = {"Bar": "Rounded", "Gauge": "Arc", "Chart": "Columns", "Dial": "Ticks"}  # name of the first style
+LATEST = ("Pixel", "Hearts")  # since 1.8.0, like the shaders
+USUAL = {"Bar": "Rounded", "Gauge": "Arc", "Chart": "Columns", "Dial": "Ticks", "Shader": "Aurora"}  # name of the first style
 # Window on the desktop, in pixels. The first size is fixed, the others follow the height of the screen.
 SIZE = (460, 524)
 SIZES = {"Standard": SIZE, "Column": (320, 900), "Banner": (1400, 220), "Square": (520, 520), "Large": (900, 640)}
 SIDES = (120, 3840)
 PIXELS = SIZE[0] / 241  # pixels of a scene unit
 MAX_ITEMS = 64
+MAX_SHADERS = 4
 MAX_FRAMES = 240  # of an animated picture, see pictures.py
 MAX_ASSETS = 24
 MAX_SIZE = 128 << 20
@@ -88,7 +93,7 @@ EXAMPLES = Path(__file__).with_name("examples")
 # Written only when they differ, so that earlier versions still read the other scenes.
 EXTRAS = {"font": "Sans", "size": list(SIZE)}
 MOVING = {"scroll": 0, "frames": 1, "rate": 12}  # since 1.7.0
-OBJECT_EXTRAS = {"align": "center", "style": "", "number": True, **MOVING}
+OBJECT_EXTRAS = {"align": "center", "style": "", "number": True, "pixels": 0, **MOVING}
 DEFAULT_CAMERA = {"yaw": 0, "pitch": 0, "zoom": 1, "panX": 0, "panY": 0}
 
 
@@ -134,6 +139,8 @@ def item(kind, **values):
     finish(obj, "Plastic")
     if kind in WIDGETS:
         obj.update(color="#e4f9fa", z=65)
+    if kind == "Shader":
+        obj.update(color="#3ddc97", value=50)
     if kind == "Light":
         obj.update(x=-85, y=70, z=100, color="#fff4dd", power=5)
     if kind == "Model":
@@ -280,6 +287,7 @@ def validate(scene):
             within(obj[k], *limits)
         check(type(obj["frames"]) is int and 1 <= obj["frames"] <= (MAX_FRAMES if obj["kind"] == "Image" else 1))
         check(obj["kind"] == "Text" or not obj["scroll"])
+        check(type(obj["pixels"]) is int and (obj["kind"] == "Shader" or not obj["pixels"]))
         color(obj["color"])
         for key, suffix in (("model", ".glb"), ("texture", ".png")):
             path = obj[key]
@@ -290,6 +298,7 @@ def validate(scene):
         check(obj["kind"] != "Image" or obj["texture"])
     check(len(assets) <= MAX_ASSETS)
     check(sum(o["kind"] == "Light" for o in objects) <= 6)
+    check(sum(o["kind"] == "Shader" for o in objects) <= MAX_SHADERS)
     motion.validate(scene["animations"], scene["bindings"], objects)
     return assets
 
@@ -352,6 +361,8 @@ class Assets:
         names = {o[k] for o in items for k in ("texture", "model") if o[k]}
         if len(items) > MAX_ITEMS or len(names) > MAX_ASSETS or sum(o["kind"] == "Light" for o in items) > 6:
             raise ValueError(tr("A scene supports up to 64 objects, 24 assets and 6 point lights."))
+        if sum(o["kind"] == "Shader" for o in items) > MAX_SHADERS:
+            raise ValueError(tr("A scene supports up to 4 shaders."))
         if max(len(scene[key]) for key in MOTION) > motion.MAX_ENTRIES:
             raise ValueError(tr("A scene supports up to 64 animations and 64 system links."))
         names = validate(scene)
@@ -419,6 +430,8 @@ def minimum(scene):
         later.append("1.7.0")
     if any(entry[key] != value for entry in scene["animations"] for key, value in motion.EXTRAS.items()):
         later.append("1.7.0")
+    if scene["font"] == "Pixel" or any(obj["kind"] == "Shader" or obj["style"] in LATEST for obj in scene["objects"]):
+        later.append("1.8.0")
     if later:
         return max(later)
     if any(scene[key] != value for key, value in EXTRAS.items()) or any(

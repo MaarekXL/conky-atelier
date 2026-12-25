@@ -9,7 +9,7 @@ import metrics
 from portable import check, valid_id
 
 SHAPES = ("Cube", "Sphere", "Cylinder", "Ring", "Cone", "Plane", "Model")
-WIDGETS = ("Text", "Clock", "Date", "Counter", "Bar", "Gauge", "Chart", "Card", "Dial", "Image")
+WIDGETS = ("Text", "Clock", "Date", "Counter", "Bar", "Gauge", "Chart", "Card", "Dial", "Shader", "Image")
 MAX_ENTRIES = 64
 HISTORY = 24
 MIN_KEYS, MAX_KEYS = 2, 12
@@ -97,7 +97,7 @@ def properties_for(kind):
         return ["power", "color"] + names
     if kind in WIDGETS:
         names = ["spin z", "turn z", "scale", "opacity"] + names  # drawn facing the screen
-        if kind in ("Counter", "Bar", "Gauge", "Chart"):
+        if kind in ("Counter", "Bar", "Gauge", "Chart", "Shader"):
             names.insert(0, "value")
         if kind == "Text":
             return names + ["color", "text"]

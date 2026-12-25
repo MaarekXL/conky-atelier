@@ -1,6 +1,6 @@
 # Guide de Conky Atelier
 
-Ce guide décrit la version 1.7.0. Les fonctions marquées **1.3** manquent dans la 1.2.8 et les versions plus anciennes. [English](guide.md)
+Ce guide décrit la version 1.8.0. Les fonctions marquées **1.3** manquent dans la 1.2.8 et les versions plus anciennes. [English](guide.md)
 
 - [Choisir et régler un thème](#choisir-et-régler-un-thème)
 - [Partir d’un modèle de la galerie](#partir-dun-modèle-de-la-galerie)
@@ -31,9 +31,9 @@ Pour un premier essai, suivez plutôt le [tutoriel du ventilateur](tutoriel-vent
 
 ## Partir d’un modèle de la galerie
 
-**Galerie…**, dans la fenêtre principale ou le menu **Fichier** du Studio, propose 25 modèles : douze depuis la 1.4.0 et treize ajoutés dans la 1.6.0. L’aperçu est animé et utilise les mesures de votre ordinateur.
+**Galerie…**, dans la fenêtre principale ou le menu **Fichier** du Studio, propose 35 modèles : douze depuis la 1.4.0, treize ajoutés dans la 1.6.0 et dix dans la 1.8.0. L’aperçu est animé et utilise les mesures de votre ordinateur.
 
-1. Cherchez un modèle, ou filtrez avec **2D** et **3D**.
+1. Cherchez un modèle, ou filtrez avec **2D** et **3D**. Essayez `anime`, `pixel`, `shader` ou `windows`.
 2. Cliquez sur **Activer sur le bureau**, ou sur **Modifier dans le Studio** pour l’adapter.
 
 | Modèle | Type | Contenu |
@@ -44,9 +44,10 @@ Pour un premier essai, suivez plutôt le [tutoriel du ventilateur](tutoriel-vent
 | **Barre latérale** | 2D | Tout l’ordinateur dans une colonne |
 | **Flux** | 2D | Graphiques du réseau et des disques |
 | **Verre** | 2D | Cartes translucides |
-| **Style XP** | 2D | Fenêtre bleue, barre verte et barres en blocs |
-| **Style Windows 7** | 2D | Verre, barres brillantes et gadgets |
-| **Style 95** | 2D | Fenêtres grises en relief |
+| **Style XP** | 2D | Colline verte, menu Démarrer et Poste de travail |
+| **Style Windows 7** | 2D | Menu Démarrer, fenêtre de verre et gadgets |
+| **Style 95** | 2D | Menu Démarrer gris, sous-menu et moniteur système |
+| **Style Windows 11** | 2D | Menu Démarrer centré, widgets et réglages rapides |
 | **Gel** | 2D | Fines rayures et barres en gel |
 | **Console de poche** | 2D | Écran à cristaux liquides |
 | **Anneaux** | 2D | Cinq anneaux autour de l’heure |
@@ -55,6 +56,15 @@ Pour un premier essai, suivez plutôt le [tutoriel du ventilateur](tutoriel-vent
 | **Liquide** | 2D | Cuves qui se remplissent |
 | **Cockpit** | 2D | Cadrans et graduations |
 | **Matin** | 2D | Horloge de gare, météo et musique |
+| **Quête en pixels** | 2D | Pixel art : héros, cœurs de batterie, monstre du processeur |
+| **Ville en pixels** | 2D | Pixel art : néons, chat et pluie |
+| **Carte du système** | 2D | Pixel art : logo de votre distribution et fiche de l’ordinateur |
+| **Feu de camp** | 2D | Pixel art : le feu grandit avec le processeur |
+| **Ciel d’été** | 2D | Anime : nuages, champs et météo |
+| **Cerisiers** | 2D | Anime : torii, pétales et musique |
+| **Pilote** | 2D | Anime : portrait qui cligne des yeux et écrans de contrôle |
+| **Aurore** | 2D | Aurore boréale, plus vive avec le processeur |
+| **Hyperespace** | 2D | Étoiles, plus rapides avec le processeur |
 | **Fusion** | 3D | Cœur lumineux et anneaux du processeur |
 | **Planètes** | 3D | Une planète par mesure |
 | **Ville** | 3D | Un immeuble par processeur, 16 au plus |
@@ -64,7 +74,9 @@ Pour un premier essai, suivez plutôt le [tutoriel du ventilateur](tutoriel-vent
 | **Hélice** | 3D | Double hélice et processeur |
 | **Globe** | 3D | Globe et trafic du réseau |
 
-Les styles XP, Windows 7 et 95 sont des dessins originaux, sans logo ni image de Microsoft.
+Dans les quatre styles Windows, le menu Démarrer est un dessin : il affiche vos programmes les plus actifs et vos mesures, mais ne se clique pas. Les fonds, les icônes et les logos sont redessinés pour Atelier, sans fichier de Microsoft. Windows et ses logos sont des marques de Microsoft. Atelier n’est ni affilié à Microsoft ni approuvé par cette société.
+
+**Carte du système** reprend le logo installé par votre distribution. Sans logo trouvé, elle montre un manchot. Les personnages et les paysages des thèmes anime et pixel art sont originaux.
 
 Chaque modèle s’adapte : une mesure absente de votre ordinateur est retirée ou remplacée. La durée d’une image est mesurée sur votre ordinateur, dans l’aperçu. Vous pouvez utiliser, modifier et partager ces modèles librement.
 
@@ -142,7 +154,19 @@ Les barres, les jauges, les graphiques et les horloges à aiguilles ont plusieur
 
 **Défilement** fait avancer un texte trop long pour son cadre, au lieu de le rétrécir (1.7.0). Choisissez une vitesse : 20 se lit facilement. Un texte court reste fixe. Le titre d’un bloc **Musique** défile de cette façon.
 
-Ces mouvements se voient pendant la lecture et sur le bureau. Avec la qualité **Image fixe**, l’animation montre sa première image et le texte s’affiche en entier.
+### Fonds animés par un shader · 1.8
+
+Un shader est un petit programme que la carte graphique exécute pour chaque pixel. **+ Widget → Shader** ajoute une image animée calculée ainsi. Choisissez son dessin dans la liste des styles : **Aurore**, **Nuages**, **Étoiles**, **Pluie**, **Neige**, **Pétales**, **Vagues**, **Feu** ou **Plasma**.
+
+- **Valeur** règle l’intensité. Elle peut suivre une mesure : le feu grandit quand le processeur travaille.
+- **Pixels, lignes** dessine le shader en pixel art, avec ce nombre de gros pixels de haut en bas. Le mouvement passe alors à 12 images par seconde. **Non** rend le dessin lisse.
+- **Nuages**, **Vagues** et **Plasma** couvrent ce qui se trouve dessous. Les autres sont transparents et se posent sur une image.
+
+Une scène accepte quatre shaders. Vous ne pouvez pas ajouter votre propre code : un projet reçu ne peut donc pas en exécuter.
+
+Pour une scène en pixel art, choisissez aussi la police **Pixel** et les styles **Pixel** ou **Cœurs** des barres, jauges, graphiques et horloges.
+
+Les mouvements de cette section se voient pendant la lecture et sur le bureau. Avec la qualité **Image fixe**, l’animation montre sa première image et le texte s’affiche en entier.
 
 Pour une ombre, cochez **Ombres de la scène** et **Projeter une ombre**, puis ajoutez une surface qui la reçoit. En bas du panneau, réglez le fond, l’éclairage et la caméra.
 

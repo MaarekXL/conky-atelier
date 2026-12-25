@@ -416,11 +416,14 @@ class Studio(QMainWindow):
             ("value", "Value"),
             ("scroll", "Scroll a long text"),
             ("rate", "Images per second"),
+            ("pixels", "Pixel art, lines"),
         ):
             control = self.spin(key, *store.RANGES[key], step=0.25 if key == "power" else 1)
             settings.addRow(tr(text), control)
         self.spins["scroll"].setSpecialValueText(tr("Off"))
         self.spins["scroll"].setToolTip(tr("Moves a text wider than its frame. 20 is easy to read."))
+        self.spins["pixels"].setSpecialValueText(tr("Off"))
+        self.spins["pixels"].setToolTip(tr("Draws the shader with this number of large pixels from top to bottom."))
         form.addLayout(settings)
         self.texture = button("Texture…", lambda: self.texture_file())
         self.clear = button("×", lambda: self.change("texture", ""))
@@ -476,7 +479,7 @@ class Studio(QMainWindow):
         spin.setDecimals(2 if step < 1 else 1)
         spin.setSingleStep(step)
         spin.setKeyboardTracking(False)
-        spin.valueChanged.connect(lambda value: self.change(key, value, global_field))
+        spin.valueChanged.connect(lambda value: self.change(key, round(value) if key == "pixels" else value, global_field))
         self.spins[key] = spin
         return spin
 
@@ -756,7 +759,7 @@ class Studio(QMainWindow):
         self.swatch(self.bg, tr("Background"), doc.data["background"])
         if doc.current >= 0:
             obj = doc.items[doc.current]
-            for k in (*XYZ, "opacity", "metal", "rough", "reflection", "emission", "power", "value", "scroll", "rate"):
+            for k in (*XYZ, "opacity", "metal", "rough", "reflection", "emission", "power", "value", "scroll", "rate", "pixels"):
                 block(self.spins[k], "setValue", obj[k])
             self.name.setText(obj["name"])
             self.text.setText(obj["text"])
@@ -787,7 +790,8 @@ class Studio(QMainWindow):
             self.swatch(self.color, tr("Color"), obj["color"])
             self.color.setVisible(obj["kind"] != "Image")
             self.settings.setRowVisible(self.spins["opacity"], obj["kind"] != "Light")
-            self.settings.setRowVisible(self.spins["value"], obj["kind"] in ("Counter", "Gauge", "Bar"))
+            self.settings.setRowVisible(self.spins["value"], obj["kind"] in ("Counter", "Gauge", "Bar", "Shader"))
+            self.settings.setRowVisible(self.spins["pixels"], obj["kind"] == "Shader")
             self.settings.setRowVisible(self.spins["power"], obj["kind"] == "Light")
             self.settings.setRowVisible(self.spins["scroll"], obj["kind"] == "Text")
             self.settings.setRowVisible(self.spins["rate"], obj["frames"] > 1)

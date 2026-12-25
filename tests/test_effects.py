@@ -160,7 +160,7 @@ class FormatTests(unittest.TestCase):
     def test_the_package_ships_every_shader(self):
         root = Path(store.__file__).parent
         used = set(re.findall(r'"(\w+\.(?:vert|frag))"', (root / "Studio.qml").read_text()))
-        self.assertEqual(len(used), 5)
+        self.assertEqual(len(used), 7)
         for name in used:
             self.assertTrue((root / name).is_file(), name)
 

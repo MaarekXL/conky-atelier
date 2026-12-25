@@ -24,14 +24,14 @@ A single-volume ZIP archive without encryption, global comment or ZIP64. Stored 
 
 The first six members are required. A scene uses at most 24 assets. The name of an asset is the SHA-256 of its content, as 64 lowercase hexadecimal characters. The archive contains exactly the assets named in `scene.json`. Any other member is rejected.
 
-JSON files use UTF-8 and unique keys. Every field described here is required, except `font`, `size`, `align`, `style`, `number`, `scroll`, `frames` and `rate`, and unknown fields are rejected. Numbers are finite. A boolean is not accepted in place of a number.
+JSON files use UTF-8 and unique keys. Every field described here is required, except `font`, `size`, `align`, `style`, `number`, `scroll`, `frames`, `rate` and `pixels`, and unknown fields are rejected. Numbers are finite. A boolean is not accepted in place of a number.
 
 ## theme.json
 
 | Key | Rule |
 |---|---|
 | `formatVersion` | Integer `2` |
-| `minAtelier` | Minimum application version. Atelier writes `1.2.8` for a still scene and `1.2.9` once there is an animation or link, and `1.3.1` once a source added in that version is used. It writes `1.3.2` if the scene holds `font`, `size`, `align` or a `Card` object, `1.5.2` if it uses `system.updates`, and `1.6.0` if it holds `style`, `number`, a `Dial` object, the weather or the music player, and `1.7.0` if it holds `scroll`, `frames`, `rate`, an effect in `finish`, or an optional animation field. |
+| `minAtelier` | Minimum application version. Atelier writes `1.2.8` for a still scene and `1.2.9` once there is an animation or link, and `1.3.1` once a source added in that version is used. It writes `1.3.2` if the scene holds `font`, `size`, `align` or a `Card` object, `1.5.2` if it uses `system.updates`, and `1.6.0` if it holds `style`, `number`, a `Dial` object, the weather or the music player, and `1.7.0` if it holds `scroll`, `frames`, `rate`, an effect in `finish`, or an optional animation field. It writes `1.8.0` if it holds a `Shader` object, the `Pixel` font, or a `Pixel` or `Hearts` style. |
 | `id` | Project identifier, 32 lowercase hexadecimal characters |
 | `name` | 1 to 100 characters |
 | `author` | 1 to 100 characters |
@@ -56,7 +56,7 @@ Text values do not accept control characters, so they have no line breaks.
 | `azimuth` | −180 to 180 degrees | -38 |
 | `elevation` | −90 to 90 degrees | -35 |
 | `shadows` | Scene shadows, boolean | `false` |
-| `font` | Optional. Font of the widgets: `Sans`, `Thin`, `Serif` or `Monospace` | `Sans` |
+| `font` | Optional. Font of the widgets: `Sans`, `Thin`, `Serif`, `Monospace` or `Pixel` | `Sans` |
 | `size` | Optional. Width and height of the desktop window in pixels, two integers from 120 to 3840 | `[460, 524]` |
 
 | Key of `camera` | Range | Studio value |
@@ -97,6 +97,7 @@ The array order is the layer order. For widgets, the last one is drawn on top. E
 | `scroll` | Optional, zero by default. Speed of a `Text` wider than its frame, 0 to 200 units per second |
 | `frames` | Optional. Number of frames of an animated `Image`, 1 to 240. Integer |
 | `rate` | Optional. Frames per second, 0.1 to 60, and 12 by default |
+| `pixels` | Optional, zero by default. Height of a `Shader` in large pixels, 0 to 400. Integer. 0 draws it smooth |
 | `texture` | Empty string or path of a PNG asset |
 | `model` | Path of a GLB asset for `Model`, empty string for other kinds |
 
@@ -112,6 +113,7 @@ The array order is the layer order. For widgets, the last one is drawn on top. E
 | `Bar` | `value` from 0 to 100 |
 | `Dial` | Clock with hands, at the time of the computer |
 | `Chart` | `text` holds comma-separated heights from 0 to 100 |
+| `Shader` | Moving picture computed by the graphics card. `value` sets its strength. Up to four in a scene |
 | `Card` | Rectangle with rounded corners, to place under other widgets |
 | `Image` | The image in `texture`, required for this kind |
 
@@ -119,10 +121,13 @@ Styles accepted since 1.6.0, besides the usual drawing:
 
 | Object | `style` |
 |---|---|
-| `Bar` | `Flat`, `Segments`, `Meter`, `Blocks`, `Gloss`, `Gel`, `Gradient`, `Dots`, `Stairs`, `Slanted`, `Outline`, `Marker`, `Glow` |
-| `Gauge` | `Ring`, `Thin`, `Thick`, `Segments`, `Dots`, `Ticks`, `Rays`, `Pie`, `Half`, `Needle`, `Spiral`, `Liquid`, `Double`, `Glow` |
-| `Chart` | `Line`, `Area`, `Grid`, `Glow`, `Steps`, `Dots`, `Mirror`, `Meter` |
-| `Dial` | `Numbers`, `Station`, `Glass`, `Minimal` |
+| `Bar` | `Flat`, `Segments`, `Meter`, `Blocks`, `Gloss`, `Gel`, `Gradient`, `Dots`, `Stairs`, `Slanted`, `Outline`, `Marker`, `Glow`, `Pixel`, `Hearts` |
+| `Gauge` | `Ring`, `Thin`, `Thick`, `Segments`, `Dots`, `Ticks`, `Rays`, `Pie`, `Half`, `Needle`, `Spiral`, `Liquid`, `Double`, `Glow`, `Pixel` |
+| `Chart` | `Line`, `Area`, `Grid`, `Glow`, `Steps`, `Dots`, `Mirror`, `Meter`, `Pixel` |
+| `Dial` | `Numbers`, `Station`, `Glass`, `Minimal`, `Pixel` |
+| `Shader` | `Clouds`, `Stars`, `Rain`, `Snow`, `Petals`, `Waves`, `Fire`, `Plasma` |
+
+`Pixel`, `Hearts` and the styles of `Shader` date from 1.8.0. Without a style, a `Shader` draws an aurora. A project chooses one of these pictures but cannot contain code.
 
 An animated `Image` uses a PNG sheet of equal cells, filled from left to right then downward. The number of columns is the square root of `frames`, rounded up, and the number of rows is `frames` divided by the columns, rounded up. Each cell keeps a clear pixel on its edges.
 
@@ -217,7 +222,7 @@ The conversion is linear. A reading outside the input range stays at the nearest
 | `emission` | 0 to 100% | Shapes and `Model` |
 | `power` | 0 to 100% of the chosen intensity | `Light` |
 | `color` | 0 to 100%, from the object’s color to the second one | All except `Image` |
-| `value` | −1000000 to 1000000 | `Counter`, `Bar`, `Gauge`, `Chart` |
+| `value` | −1000000 to 1000000 | `Counter`, `Bar`, `Gauge`, `Chart`, `Shader` |
 | `text` | 0 to 100, unused | `Text` |
 
 The input ranges below are the ones Studio suggests.

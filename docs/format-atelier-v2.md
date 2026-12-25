@@ -23,14 +23,14 @@ Archive ZIP sur un seul volume, sans chiffrement, commentaire global ni ZIP64. L
 
 Les six premiers membres sont obligatoires. Une scène utilise 24 ressources au maximum. Le nom d’une ressource est le SHA-256 de son contenu, en 64 caractères hexadécimaux minuscules. L’archive contient exactement les ressources citées dans `scene.json`. Tout autre membre est refusé.
 
-Les fichiers JSON sont en UTF-8, sans clé répétée. Tous les champs décrits sont obligatoires, sauf `font`, `size`, `align`, `style`, `number`, `scroll`, `frames` et `rate`, et tout champ inconnu est refusé. Les nombres sont finis. Un booléen n’est pas accepté à la place d’un nombre.
+Les fichiers JSON sont en UTF-8, sans clé répétée. Tous les champs décrits sont obligatoires, sauf `font`, `size`, `align`, `style`, `number`, `scroll`, `frames`, `rate` et `pixels`, et tout champ inconnu est refusé. Les nombres sont finis. Un booléen n’est pas accepté à la place d’un nombre.
 
 ## theme.json
 
 | Clé | Règle |
 |---|---|
 | `formatVersion` | Entier `2` |
-| `minAtelier` | Version minimale de l’application. Atelier écrit `1.2.8` pour une scène fixe et `1.2.9` dès qu’il y a une animation ou une liaison, et `1.3.1` dès qu’une source ajoutée dans cette version est utilisée. Il écrit `1.3.2` si la scène contient `font`, `size`, `align` ou un objet `Card`, `1.5.2` si elle utilise `system.updates`, et `1.6.0` si elle contient `style`, `number`, un objet `Dial`, la météo ou le lecteur de musique, et `1.7.0` si elle contient `scroll`, `frames`, `rate`, un effet de `finish` ou un champ facultatif d’animation. |
+| `minAtelier` | Version minimale de l’application. Atelier écrit `1.2.8` pour une scène fixe et `1.2.9` dès qu’il y a une animation ou une liaison, et `1.3.1` dès qu’une source ajoutée dans cette version est utilisée. Il écrit `1.3.2` si la scène contient `font`, `size`, `align` ou un objet `Card`, `1.5.2` si elle utilise `system.updates`, et `1.6.0` si elle contient `style`, `number`, un objet `Dial`, la météo ou le lecteur de musique, et `1.7.0` si elle contient `scroll`, `frames`, `rate`, un effet de `finish` ou un champ facultatif d’animation. Il écrit `1.8.0` si elle contient un objet `Shader`, la police `Pixel` ou un style `Pixel` ou `Hearts`. |
 | `id` | Identifiant du projet, 32 caractères hexadécimaux minuscules |
 | `name` | 1 à 100 caractères |
 | `author` | 1 à 100 caractères |
@@ -55,7 +55,7 @@ Les textes n’acceptent pas de caractère de contrôle, donc pas de retour à l
 | `azimuth` | −180 à 180 degrés | -38 |
 | `elevation` | −90 à 90 degrés | -35 |
 | `shadows` | Ombres de la scène, booléen | `false` |
-| `font` | Facultatif. Police des widgets : `Sans`, `Thin`, `Serif` ou `Monospace` | `Sans` |
+| `font` | Facultatif. Police des widgets : `Sans`, `Thin`, `Serif`, `Monospace` ou `Pixel` | `Sans` |
 | `size` | Facultatif. Largeur et hauteur de la fenêtre du bureau en pixels, deux entiers de 120 à 3840 | `[460, 524]` |
 
 | Clé de `camera` | Plage | Valeur du Studio |
@@ -96,6 +96,7 @@ L’ordre du tableau est celui des calques. Pour les widgets, le dernier s’aff
 | `scroll` | Facultatif, nul par défaut. Vitesse d’un `Text` plus large que son cadre, 0 à 200 unités par seconde |
 | `frames` | Facultatif. Nombre d’images d’une `Image` animée, 1 à 240. Entier |
 | `rate` | Facultatif. Images par seconde, 0.1 à 60, et 12 par défaut |
+| `pixels` | Facultatif, nul par défaut. Hauteur d’un `Shader` en gros pixels, 0 à 400. Entier. 0 donne un dessin lisse |
 | `texture` | Chaîne vide ou chemin d’une ressource PNG |
 | `model` | Chemin d’une ressource GLB pour `Model`, chaîne vide pour les autres types |
 
@@ -111,6 +112,7 @@ L’ordre du tableau est celui des calques. Pour les widgets, le dernier s’aff
 | `Bar` | `value` de 0 à 100 |
 | `Dial` | Horloge à aiguilles, à l’heure de l’ordinateur |
 | `Chart` | `text` contient des hauteurs de 0 à 100 séparées par des virgules |
+| `Shader` | Image animée calculée par la carte graphique. `value` règle l’intensité. Quatre au plus par scène |
 | `Card` | Rectangle aux coins arrondis, à placer sous d’autres widgets |
 | `Image` | Image de `texture`, obligatoire pour ce type |
 
@@ -118,10 +120,13 @@ Styles acceptés depuis la 1.6.0, en plus du dessin habituel :
 
 | Objet | `style` |
 |---|---|
-| `Bar` | `Flat`, `Segments`, `Meter`, `Blocks`, `Gloss`, `Gel`, `Gradient`, `Dots`, `Stairs`, `Slanted`, `Outline`, `Marker`, `Glow` |
-| `Gauge` | `Ring`, `Thin`, `Thick`, `Segments`, `Dots`, `Ticks`, `Rays`, `Pie`, `Half`, `Needle`, `Spiral`, `Liquid`, `Double`, `Glow` |
-| `Chart` | `Line`, `Area`, `Grid`, `Glow`, `Steps`, `Dots`, `Mirror`, `Meter` |
-| `Dial` | `Numbers`, `Station`, `Glass`, `Minimal` |
+| `Bar` | `Flat`, `Segments`, `Meter`, `Blocks`, `Gloss`, `Gel`, `Gradient`, `Dots`, `Stairs`, `Slanted`, `Outline`, `Marker`, `Glow`, `Pixel`, `Hearts` |
+| `Gauge` | `Ring`, `Thin`, `Thick`, `Segments`, `Dots`, `Ticks`, `Rays`, `Pie`, `Half`, `Needle`, `Spiral`, `Liquid`, `Double`, `Glow`, `Pixel` |
+| `Chart` | `Line`, `Area`, `Grid`, `Glow`, `Steps`, `Dots`, `Mirror`, `Meter`, `Pixel` |
+| `Dial` | `Numbers`, `Station`, `Glass`, `Minimal`, `Pixel` |
+| `Shader` | `Clouds`, `Stars`, `Rain`, `Snow`, `Petals`, `Waves`, `Fire`, `Plasma` |
+
+`Pixel`, `Hearts` et les styles de `Shader` datent de la 1.8.0. Sans style, un `Shader` dessine une aurore. Un projet choisit un de ces dessins, mais ne peut pas contenir de code.
 
 Une `Image` animée utilise une planche PNG de cases égales, remplies de gauche à droite puis de haut en bas. Le nombre de colonnes est la racine carrée de `frames`, arrondie au-dessus, et le nombre de lignes est `frames` divisé par les colonnes, arrondi au-dessus. Chaque case garde un pixel transparent sur ses bords.
 
@@ -216,7 +221,7 @@ La conversion est linéaire. Une mesure hors de l’entrée reste à l’extrém
 | `emission` | 0 à 100 % | Formes et `Model` |
 | `power` | 0 à 100 % de l’intensité réglée | `Light` |
 | `color` | 0 à 100 %, de la couleur de l’objet à la seconde | Tous sauf `Image` |
-| `value` | −1000000 à 1000000 | `Counter`, `Bar`, `Gauge`, `Chart` |
+| `value` | −1000000 à 1000000 | `Counter`, `Bar`, `Gauge`, `Chart`, `Shader` |
 | `text` | 0 à 100, sans effet | `Text` |
 
 Les plages d’entrée ci-dessous sont celles proposées par le Studio.

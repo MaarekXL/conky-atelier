@@ -59,7 +59,7 @@ class Gallery(QDialog):
         body.addLayout(right, 1)
         bar = QHBoxLayout()
         self.search = QLineEdit()
-        self.search.setPlaceholderText(tr("Search: clock, network, 3D…"))
+        self.search.setPlaceholderText(tr("Search: clock, anime, pixel, 3D…"))
         self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self.filter)
         bar.addWidget(self.search, 1)

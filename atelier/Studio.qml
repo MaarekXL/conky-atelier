@@ -37,7 +37,8 @@ Rectangle {
     readonly property real base: framed ? Math.min(width/frame[0],height/frame[1])*fit*460/241 : Math.min(width,height)/241
     readonly property real unit: base * cam.zoom
     readonly property var typeface: ({Sans:["",Font.DemiBold], Thin:["",Font.Light], Serif:["serif",Font.DemiBold],
-                                      Monospace:["monospace",Font.DemiBold]})[doc && doc.font ? doc.font : "Sans"]
+                                      Monospace:["monospace",Font.DemiBold], Pixel:[pixelFont.name,Font.Normal]})[doc && doc.font ? doc.font : "Sans"]
+    FontLoader { id: pixelFont; source: root.doc && root.doc.font==="Pixel" ? "Pixel.ttf" : "" }
     FontMetrics { id: ruler; font.pixelSize: 100; font.weight: root.typeface[1]; font.family: root.typeface[0] || Qt.application.font.family }
     property bool flat: false    // front view without depth
     property bool locked: false  // a picture that cannot be edited
@@ -434,7 +435,7 @@ Rectangle {
             opacity: (obj.opacity||0)/100*fade
             width: Math.min(2048, Math.max(1, factor * (obj.sx||1) * (square ? 50 : 86)))
             height: Math.min(2048, Math.max(1, factor * (obj.sy||1) * (square ? 50 :
-                                            kind==="Chart" ? 24 : kind==="Bar" ? 6 : kind==="Card" ? 48 : 16)))
+                                            kind==="Chart" ? 24 : kind==="Bar" ? 6 : kind==="Card" || kind==="Shader" ? 48 : 16)))
             Rectangle {
                 anchors.fill: parent
                 visible: tag.kind==="Card"
@@ -464,6 +465,41 @@ Rectangle {
                         width: implicitWidth*parent.ratio; height: implicitHeight*parent.ratio
                         x: -(parent.cell % parent.columns)*parent.width
                         y: -Math.floor(parent.cell/parent.columns)*parent.height
+                    }
+                }
+            }
+            Loader {
+                // A picture computed for each pixel. Its own view keeps the order of the layers.
+                active: tag.kind==="Shader"
+                sourceComponent: View3D {
+                    id: glass
+                    readonly property int rows: tag.obj.pixels || 0
+                    readonly property int look: Math.max(0,["","Clouds","Stars","Rain","Snow","Petals","Waves","Fire","Plasma"].indexOf(tag.obj.style||""))
+                    // Large soft shapes need half of the pixels.
+                    readonly property real coarse: rows ? tag.height/rows : [0,1,6,7,8].includes(look) ? 2 : 1
+                    width: Math.max(1,Math.round(tag.width/coarse)); height: rows || Math.max(1,Math.round(tag.height/coarse))
+                    transform: Scale { xScale: tag.width/glass.width; yScale: tag.height/glass.height }
+                    smooth: !rows
+                    environment: SceneEnvironment { backgroundMode: SceneEnvironment.Transparent }
+                    camera: OrthographicCamera { z: 100 }
+                    Model {
+                        source: "#Rectangle"
+                        materials: CustomMaterial {
+                            property int scene: glass.look
+                            // Pixel art moves twelve times a second.
+                            property real flow: glass.rows ? Math.floor(root.flow*12)/12 : root.flow
+                            property real level: tag.level/100
+                            property real ratio: tag.width/tag.height
+                            property vector2d grid: glass.rows ? Qt.vector2d(glass.width,glass.rows) : Qt.vector2d(0,0)
+                            property vector3d ink: Qt.vector3d(tag.ink.r,tag.ink.g,tag.ink.b)
+                            property vector3d ground: Qt.vector3d(root.color.r,root.color.g,root.color.b)
+                            shadingMode: CustomMaterial.Unshaded
+                            sourceBlend: CustomMaterial.One
+                            destinationBlend: CustomMaterial.OneMinusSrcAlpha
+                            cullMode: Material.NoCulling
+                            vertexShader: "shader.vert"
+                            fragmentShader: "shader.frag"
+                        }
                     }
                 }
             }

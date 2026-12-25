@@ -113,7 +113,35 @@ const BARS = {
         c.lineCap = "round"
         stroke(c, track, thin, line(1))
         if (p > 0) glow(c, ink, thin, line(p))
+    },
+    Pixel(c, w, h, p, ink, track) {
+        // The bar of an old video game: eight squares high, with a light and a dark edge.
+        const s = h / 8, long = Math.round((w - 4 * s) * p / s) * s
+        c.fillStyle = "#10131c"; c.fillRect(s, 0, w - 2 * s, h); c.fillRect(0, s, w, h - 2 * s)
+        c.fillStyle = track; c.fillRect(2 * s, 2 * s, w - 4 * s, h - 4 * s)
+        c.fillStyle = ink; c.fillRect(2 * s, 2 * s, long, h - 4 * s)
+        c.fillStyle = Qt.lighter(ink, 1.5); c.fillRect(2 * s, 2 * s, long, s)
+        c.fillStyle = Qt.darker(ink, 1.6); c.fillRect(2 * s, h - 3 * s, long, s)
+    },
+    Hearts(c, w, h, p, ink, track) {
+        // Each heart takes nine squares and shows two halves.
+        const count = Math.max(1, Math.round(w / (h * 1.12))), step = w / count, s = Math.min(step / 9, h / 8)
+        const rows = ["0110110", "1111111", "1111111", "1111111", "0111110", "0011100", "0001000"]
+        for (let i = 0; i < count; ++i) {
+            const left = i * step + (step - 7 * s) / 2, top = (h - 7 * s) / 2, halves = Math.round(p * count * 2) - 2 * i
+            rows.forEach((row, y) => { for (let x = 0; x < 7; ++x) if (row[x] === "1") {
+                const full = halves > 1 || (halves === 1 && x < 4)
+                c.fillStyle = !full ? track : (y === 1 && x === 1) || (y === 2 && x === 1) || (y === 1 && x === 2) ? Qt.lighter(ink, 1.7) : ink
+                square(c, left, top, x, y, s)
+            } })
+        }
     }
+}
+
+// One or more squares of a drawing on a grid. Rounded edges leave no line between them.
+function square(c, x, y, i, j, s, many) {
+    const left = Math.round(x + i * s), top = Math.round(y + j * s), more = many || 1
+    c.fillRect(left, top, Math.round(x + (i + more) * s) - left, Math.round(y + (j + more) * s) - top)
 }
 
 function cells(c, w, h, p, count, space, color, track) {
@@ -209,6 +237,16 @@ const GAUGES = {
     Glow(c, x, y, r, p, ink, track) {
         arc(c, x, y, r * .8, 0, TURN, r * .06, track)
         if (p > 0) glow(c, ink, r * .08, () => c.arc(x, y, r * .8, TOP, TOP + TURN * p))
+    },
+    Pixel(c, x, y, r, p, ink, track) {
+        const half = 11, s = r / half
+        for (let i = -half; i < half; ++i) for (let j = -half; j < half; ++j) {
+            const u = i + .5, v = j + .5, far = Math.hypot(u, v)
+            if (far > half || far < half - 3.2) continue
+            const turn = (Math.atan2(u, -v) / TURN + 1) % 1
+            c.fillStyle = turn >= p ? track : far > half - 1.1 ? Qt.lighter(ink, 1.35) : ink
+            square(c, x, y, i, j, s)
+        }
     }
 }
 
@@ -227,7 +265,7 @@ function trail(c, w, h, v, line) {
 const CHARTS = {
     Line(c, w, h, v, ink) {
         c.lineJoin = c.lineCap = "round"
-        const line = Math.max(1.5, h * .05)
+        const line = Math.max(1.5, Math.min(h * .05, w * .025))
         stroke(c, ink, line, () => trail(c, w, h, v, line))
     },
     Area(c, w, h, v, ink) {
@@ -268,6 +306,15 @@ const CHARTS = {
                 c.fillRect(i * step, h - (k + 1) * h / rows, step * .78, h / rows * .7)
             }
         })
+    },
+    Pixel(c, w, h, v, ink) {
+        const step = w / v.length, rows = Math.max(4, Math.round(h / step * 2)), s = h / rows
+        v.forEach((p, i) => {
+            const high = Math.max(1, Math.round(p * rows)) * s
+            const left = Math.round(i * step), long = Math.round((i + 1) * step) - left, top = Math.round(h - high)
+            c.fillStyle = clear(ink, .38); c.fillRect(left, top, long, h - top)
+            c.fillStyle = ink; c.fillRect(left, top, long, Math.round(s))
+        })
     }
 }
 
@@ -297,12 +344,33 @@ const DIALS = {
     Minimal(c, x, y, r, ink, track) {
         for (let i = 0; i < 4; ++i) ray(c, x, y, r, TURN * i / 4, .86, .97, .035, ink)
         return [ink, .5, .82, .035]
+    },
+    Pixel(c, x, y, r, ink, track) {
+        const s = r / 12
+        for (let i = -12; i < 12; ++i) for (let j = -12; j < 12; ++j) {
+            const far = Math.hypot(i + .5, j + .5)
+            if (far > 12) continue
+            c.fillStyle = far > 10.6 ? ink : track
+            square(c, x, y, i, j, s)
+        }
+        c.fillStyle = ink
+        for (const [i, j] of [[-1, -10], [-1, 8], [-10, -1], [8, -1]]) square(c, x, y, i, j, s, 2)
+        return [ink, .42, .66, .1, s]
     }
 }
 
 function clock(c, x, y, r, style, stamp, ink, track) {
     const [hour, minute] = stamp.split(":").map(Number), hands = (DIALS[style] || ticks)(c, x, y, r, ink, track)
-    const [color, short, long, width] = hands
+    const [color, short, long, width, size] = hands
+    if (size) {
+        // Hands made of squares.
+        for (const [turn, far] of [[(hour % 12 + minute / 60) / 12, short], [minute / 60, long]])
+            for (let k = 0; k <= far * 12; k += .5) {
+                const i = Math.round(k * Math.sin(TURN * turn)), j = Math.round(-k * Math.cos(TURN * turn))
+                c.fillStyle = color; square(c, x - size / 2, y - size / 2, i, j, size)
+            }
+        return
+    }
     ray(c, x, y, r, TURN * (hour % 12 + minute / 60) / 12, -.1, short, width * 1.35, color)
     ray(c, x, y, r, TURN * minute / 60, -.1, long, width, color)
     fill(c, color, () => c.arc(x, y, r * width * 1.3, 0, TURN))

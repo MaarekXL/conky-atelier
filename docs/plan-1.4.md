@@ -125,6 +125,14 @@ Comparaison du 25 décembre 2026 avec la [version 3.0.0 de ConkyForge](https://g
 - [x] Ajouter les images clés, la lecture inversée, les courbes d’accélération et la synchronisation de plusieurs objets.
 - [x] Ajouter les effets verre, cristal, hologramme, énergie et lave, avec leur [coût mesuré](performances-1.2.10.md#effets-3d-de-la-170).
 
+## Étape 7 · Pixel art, anime et shaders
+
+- [x] Refaire les styles XP, Windows 7 et 95 avec leur bureau, leur menu Démarrer et les logos redessinés. Ajouter Windows 11.
+- [x] Ajouter quatre modèles en pixel art, avec une police et des styles de widgets.
+- [x] Ajouter trois modèles anime, avec des personnages et des paysages originaux.
+- [x] Ajouter neuf fonds calculés par un shader, lisses ou en pixel art, avec leur [coût mesuré](performances-1.2.10.md#modèles-et-shaders-de-la-180).
+- [ ] Avant toute publication, décider si les logos Windows redessinés restent dans le paquet. Ce sont des marques de Microsoft.
+
 ## Versions proposées
 
 | Version | Contenu |
@@ -138,5 +146,6 @@ Comparaison du 25 décembre 2026 avec la [version 3.0.0 de ConkyForge](https://g
 | **1.5.3** | Étape 2, parcours mesuré et corrigé. Publié avec la 1.6.0 |
 | **1.6.0** | Étape 5, styles, 25 modèles, météo et musique |
 | **1.7.0** | Étape 6, mouvement et effets. Non publié |
+| **1.8.0** | Étape 7, pixel art, anime, shaders et 35 modèles. Non publié |
 
 Les images clés et les effets holographiques, prévus pour la 1.3.1 et la 1.3.2 dans le [plan 1.3](plan-1.3.md), passent après la 1.4.0. Ils apportent moins à un nouvel utilisateur.

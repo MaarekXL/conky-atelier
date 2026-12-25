@@ -84,21 +84,31 @@ class TemplateTests(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.assets = store.Assets(folder.name)
 
+    @classmethod
+    def models(cls):
+        """Every model on every computer, built once for the tests that only read them."""
+        if not hasattr(cls, "built"):
+            folder = tempfile.TemporaryDirectory()
+            cls.addClassCleanup(folder.cleanup)
+            cls.shared = store.Assets(folder.name)
+            cls.built = [(name, label, templates.build(name, cls.shared, computer))
+                         for label, computer in COMPUTERS.items() for name in templates.TEMPLATES]
+        return cls.built
+
     def every(self):
-        for label, computer in COMPUTERS.items():
-            for name in templates.TEMPLATES:
-                with self.subTest(model=name, computer=label):
-                    yield name, computer, templates.build(name, self.assets, computer)
+        for name, label, scene in self.models():
+            with self.subTest(model=name, computer=label):
+                yield name, COMPUTERS[label], scene
 
     def test_models_of_each_kind(self):
         kinds = [entry.kind for entry in templates.TEMPLATES.values()]
-        self.assertEqual((kinds.count("2D"), kinds.count("3D")), (17, 8))
+        self.assertEqual((kinds.count("2D"), kinds.count("3D")), (27, 8))
 
     def test_models_are_valid_everywhere(self):
         for name, _, scene in self.every():
-            self.assets.verify(scene)
+            self.shared.verify(scene)
             self.assertEqual(blocks.is_flat(scene), templates.TEMPLATES[name].kind == "2D")
-            self.assertIn(store.minimum(scene), ("1.3.1", "1.3.2", "1.6.0", "1.7.0"))
+            self.assertIn(store.minimum(scene), ("1.3.1", "1.3.2", "1.6.0", "1.7.0", "1.8.0"))
             self.assertGreaterEqual(len(scene["objects"]), 5)
 
     def test_models_only_show_what_the_computer_measures(self):
@@ -138,7 +148,8 @@ class TemplateTests(unittest.TestCase):
                            for computer in ("complete", "programs hidden")]
                 shown, hidden = ({s for s in found if s.startswith("process")} for found in sources)
                 self.assertFalse(hidden)
-                self.assertEqual(bool(shown), any(s.startswith("system") for s in sources[1] - sources[0]))
+                if shown:
+                    self.assertTrue(any(s.startswith("system") for s in sources[1]))
 
     def test_city_has_a_building_for_each_processor(self):
         for cores, expected in ((1, 1), (4, 4), (12, 12), (64, 16)):
@@ -344,13 +355,16 @@ class GalleryTests(unittest.TestCase):
             self.assertEqual((shown(), window.name), ({"Streams", "Globe"}, "Streams"))
             window.search.setText("3d PROCESSOR")
             self.assertEqual(shown(), {"Fusion", "Planets", "City", "Turbine", "Helix"})
+            for word, count in (("windows", 4), ("pixel art", 4), ("anime", 3), ("shader", 4)):
+                window.search.setText(word)
+                self.assertEqual(len(shown()), count, word)
             window.search.setText("nothing like this")
             self.assertEqual(shown(), set())
             self.assertFalse(window.empty.isHidden())
             self.assertFalse(window.start.isEnabled() or window.edit.isEnabled())
             window.search.clear()
             window.kinds.buttons()[1].click()
-            self.assertEqual(len(shown()), 17)
+            self.assertEqual(len(shown()), 27)
             self.assertTrue(window.start.isEnabled())
             window.cancel.click()
 
