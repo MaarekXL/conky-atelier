@@ -13,6 +13,7 @@ from unittest.mock import patch
 import language
 import library as lib
 import blocks
+import google_fonts
 import motion
 import portable
 import scene_store as store
@@ -130,7 +131,7 @@ class ProjectTests(unittest.TestCase):
         """The scene without the fields that an earlier version does not know."""
         known = [{key: value for key, value in obj.items() if key not in ("locked", "pixels", "action", *absent, *store.MOVING, *store.FADING)}
                  for obj in scene["objects"]]
-        later = ("groups", "backdrop", "planes", "veils", "rules")
+        later = ("groups", "backdrop", "planes", "veils", "rules", "typeface")
         return {**{key: value for key, value in scene.items() if key not in later}, "objects": known,
                 "animations": list(map(motion.pack, scene["animations"]))}
 
@@ -231,6 +232,24 @@ class ProjectTests(unittest.TestCase):
                 result = run(code, "earlier_project.py", "open", self.path)
                 self.assertEqual(result.returncode, wanted, result.stderr)
                 self.assertIn("Unsupported .atelier version" if wanted else "", result.stderr)
+
+    def test_1_12_0_opens_a_rule_and_refuses_a_font_or_a_new_measurement(self):
+        code = unpack("1.12.0", self.work)
+        image = QImage(64, 48, QImage.Format.Format_RGB32)
+        image.fill(0)
+        meta = dict(name="Police", author="Atelier", version="1.0.0", category="2D", description="")
+        project = portable.Project.create(meta, store.DEFAULT_CAMERA, "CC0", image)
+        scene = {**store.empty(), "objects": [store.item("Gauge", plane="Foreground")]}
+        letters = Path(store.__file__).with_name("Pixel.ttf").read_bytes()
+        font = self.assets.add_font(google_fonts.Font("Example", "ofl", "", (letters,)))
+        link = motion.binding("cpu.power", scene["objects"][0]["id"], "value")
+        for change, accepted in (({}, True), ({"typeface": font}, False), ({"bindings": [link]}, False)):
+            with self.subTest(list(change)):
+                store.write(self.path, {**scene, **change}, self.assets, project, overwrite=True)
+                result = run(code, "earlier_project.py", "open", self.path)
+                self.assertEqual(result.returncode, 0 if accepted else 1, result.stderr)
+                if not accepted:
+                    self.assertRegex(result.stderr, "Unsupported .atelier version|Invalid or incomplete")
 
     def test_1_10_0_opens_a_button_and_refuses_a_plane(self):
         code = unpack("1.10.0", self.work)
