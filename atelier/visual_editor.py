@@ -12,6 +12,7 @@ import click_dialog
 import community
 import elements
 import fading
+import fold
 import language
 import library
 import metrics
@@ -85,6 +86,10 @@ QPushButton#part:hover {background:#3a5e5b;}
 QFrame#start {background:#e6162328; border:1px solid #3a555a; border-radius:10px;}
 QLabel#big {font-size:17px; font-weight:600; color:#e4efea;}
 QLabel#head {color:#92cec1; letter-spacing:1px; font-size:12px; font-weight:700;}
+QPushButton#fold {background:transparent; border:0; padding:4px 0; text-align:left; color:#92cec1; letter-spacing:1px;
+ font-size:12px; font-weight:700;}
+QPushButton#fold:hover {color:#d5f5ec;}
+QPushButton#fold:disabled {color:#92cec1; background:transparent;}
 QLabel#muted {color:#a1b6ba; font-size:12px;}
 QLabel#doc {color:#d8e6e5; font-weight:600; font-size:15px;}
 QPushButton, QComboBox, QLineEdit, QDoubleSpinBox, QSpinBox {background:#23363b; border:1px solid #354c50;
@@ -512,8 +517,9 @@ class Studio(QMainWindow):
         self.inside = label("", "muted")
         self.inside.setWordWrap(True)
         form.addWidget(self.inside)
+        self.place = fold.Fold("Position and size")
         self.space_place = QWidget()
-        form.addWidget(self.space_place)
+        self.place.inside.addWidget(self.space_place)
         place = QVBoxLayout(self.space_place)
         place.setContentsMargins(0, 0, 0, 0)
         place.setSpacing(6)
@@ -531,7 +537,7 @@ class Studio(QMainWindow):
                 cells.append(spin)
             place.addLayout(row(*cells))
         self.sheet_place = QWidget()
-        form.addWidget(self.sheet_place)
+        self.place.inside.addWidget(self.sheet_place)
         cells = QGridLayout(self.sheet_place)
         cells.setContentsMargins(0, 0, 0, 0)
         cells.setSpacing(5)
@@ -547,7 +553,6 @@ class Studio(QMainWindow):
             self.frame[key] = spin
             cells.addWidget(label(text, "muted"), i // 2 * 2, i % 2)
             cells.addWidget(spin, i // 2 * 2 + 1, i % 2)
-        section(form, "Appearance")
         self.text = QLineEdit()
         self.text.setMaxLength(120)
         self.text.editingFinished.connect(lambda: self.change("text", self.text.text()))
@@ -610,13 +615,14 @@ class Studio(QMainWindow):
         self.shadow.toggled.connect(lambda value: self.change("shadow", value))
         form.addWidget(self.shadow)
         form.addWidget(self.clicks)
-        self.fading = fading.Fading(self.edit_motion, sampler)
+        self.fading = fading.Fading(self.edit_motion, sampler, fixed=False)
         self.fading.changed.connect(lambda key, value, done: self.fade(self.target(), key, value, done))
         self.animations = Animations(self.edit_motion, self.show_moment)
         self.bindings = Bindings(self.edit_motion)
         self.canvas.sampled.connect(self.bindings.show_reading)
-        form.addWidget(self.fading)
         form.addWidget(self.bindings)
+        form.addWidget(self.place)
+        form.addWidget(self.fading)
         form.addWidget(self.animations)
         self.scene_panel = QWidget()
         layout.addWidget(self.scene_panel)
@@ -1377,6 +1383,10 @@ class Studio(QMainWindow):
         for key, value in (("left", a + wide / 2), ("top", high / 2 - d), ("width", c - a), ("height", d - b)):
             block(self.frame[key], "setValue", value * store.PIXELS)
         block(self.frame["turn"], "setValue", doc.items[doc.current]["rz"])
+        obj = doc.items[doc.current]
+        spot = (f"{(a + wide / 2) * store.PIXELS:.0f}, {(high / 2 - d) * store.PIXELS:.0f} · {(c - a) * store.PIXELS:.0f} × {(d - b) * store.PIXELS:.0f}"
+                if self.flat.isChecked() else " · ".join(f"{obj[axis]:.0f}" for axis in "xyz"))
+        self.place.show_state(False, spot)
         fixed = any(store.held(doc.data, doc.items[i]) for i in doc.selected)
         self.sheet_place.setEnabled(not fixed)
         self.space_place.setEnabled(not fixed)

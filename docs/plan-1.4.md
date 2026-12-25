@@ -155,8 +155,17 @@ Comparaison du 25 décembre 2026 avec la [version 3.0.0 de ConkyForge](https://g
 - [x] Régler l’opacité, le flou et les bords fondus d’un objet, d’un groupe, d’un plan ou du thème.
 - [x] Laisser voir le bureau derrière un thème, avec un réglage **Opacité du thème** par thème.
 - [x] Estomper selon une mesure ou l’heure, avec des conditions toutes prêtes. Ajouter le modèle **Flottant**.
-- [ ] Mesurer le coût du flou et des bords fondus sur la carte graphique du PC.
-- [ ] Essayer la transparence sur GNOME, KDE, Xfce et MATE.
+- [x] Mesurer le coût du flou et des bords fondus sur la carte graphique du PC.
+- [x] Essayer la transparence sur GNOME, KDE, Xfce et MATE, avec leurs gestionnaires de fenêtres dans des conteneurs.
+
+## Étape 11 · Consolidation
+
+- [x] Adapter la fenêtre des thèmes à MATE et à KDE, où elle disparaissait après un clic sur le bureau.
+- [x] Essayer le Studio sur le vrai écran : glisser un objet, changer de plan, estomper, annuler.
+- [x] Essayer les boutons de **Flottant** avec un vrai lecteur de musique, et respecter l’attente des règles quand rien ne bouge.
+- [x] Replier les réglages peu utilisés du panneau de droite.
+- [ ] Essayer Atelier dans une session complète de GNOME, KDE, Xfce et MATE.
+- [ ] Faire essayer le Studio 2D dix minutes à quelqu’un d’autre.
 
 ## Versions proposées
 
@@ -175,5 +184,6 @@ Comparaison du 25 décembre 2026 avec la [version 3.0.0 de ConkyForge](https://g
 | **1.9.0** | Étape 8, Studio 2D, éléments et fenêtre principale. Non publié |
 | **1.10.0** | Étape 9, boutons sur le bureau. Non publié |
 | **1.11.0** | Étape 10, plans, estompe et 36 modèles. Non publié |
+| **1.12.0** | Étape 11, consolidation : MATE, KDE, règles et panneau du Studio. Non publié |
 
 Les images clés et les effets holographiques, prévus pour la 1.3.1 et la 1.3.2 dans le [plan 1.3](plan-1.3.md), passent après la 1.4.0. Ils apportent moins à un nouvel utilisateur.

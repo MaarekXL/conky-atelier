@@ -3,6 +3,7 @@
 import metrics
 import rules
 import scene_store as store
+from fold import Fold
 from language import decimal, tr
 from metric_picker import choose, shown
 from motion_panel import Caption, Section
@@ -108,15 +109,16 @@ class Rules(Section):
 class Fading(QWidget):
     changed = pyqtSignal(str, object, bool)  # setting, value, and whether the gesture is over
 
-    def __init__(self, edit, sampler, names=SHOWN):
+    def __init__(self, edit, sampler, names=SHOWN, fixed=True):
+        """fixed keeps the settings open, where nothing else is shown."""
         super().__init__()
         self.names = names
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 5, 0, 0)
-        layout.setSpacing(6)
-        self.head = QLabel(tr("Fading").upper())
-        self.head.setObjectName("head")
-        layout.addWidget(self.head)
+        whole = QVBoxLayout(self)
+        whole.setContentsMargins(0, 0, 0, 0)
+        whole.setSpacing(6)
+        self.fold = Fold("Fading", fixed=fixed)
+        whole.addWidget(self.fold)
+        layout = self.fold.inside
         self.about = QLabel()
         self.about.setObjectName("muted")
         self.about.setWordWrap(True)
@@ -142,12 +144,15 @@ class Fading(QWidget):
         self.sides.activated.connect(lambda _: self.changed.emit("sides", self.sides.currentData(), True))
         self.form.addRow(tr("Edges"), self.sides)
         self.rules = Rules(edit, sampler)
-        layout.addWidget(self.rules)
+        whole.addWidget(self.rules)
 
     def load(self, target, about, values, data, names=None):
         """Show what fades this target. names are the settings that it accepts."""
         names = self.names if names is None else names
-        self.head.setVisible(bool(names))
+        self.fold.setVisible(bool(names))
+        marks = [tr(text) + f" {round(values[key])} %" for key, text in (("opacity", "Opacity"), ("blur", "Blur"), ("feather", "Soft edges"))
+                 if key in names and values[key] != store.VEIL[key]]
+        self.fold.show_state(bool(marks), marks[0] + (" …" if marks[1:] else "") if marks else "")
         self.about.setText(about)
         self.about.setVisible(bool(about))
         for key, dose in self.doses.items():

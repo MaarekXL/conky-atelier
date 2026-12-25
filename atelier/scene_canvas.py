@@ -98,7 +98,7 @@ class Canvas(QQuickWidget):
         self.frames = []
         self.items = []
         self.shown = []
-        self.last = time.monotonic()
+        self.last = self.counted = time.monotonic()
         self.unplugged = False
         self.suspended = False
         self.quality = performance.QUALITIES[performance.DEFAULT]
@@ -119,7 +119,7 @@ class Canvas(QQuickWidget):
             self.panel.setProperty("drift", 0)
             self.panel.setProperty("elapsed", 0)
         self.mode = mode
-        self.last = time.monotonic()
+        self.last = self.counted = time.monotonic()
         self.schedule()
         self.advance(0)
         self.state.emit(mode)
@@ -140,7 +140,7 @@ class Canvas(QQuickWidget):
     def suspend(self, hidden):
         """Stop drawing and measuring while a fullscreen application hides the scene."""
         self.suspended = hidden
-        self.last = time.monotonic()
+        self.last = self.counted = time.monotonic()
         self.schedule()
 
     def hold_clips(self):
@@ -252,8 +252,11 @@ class Canvas(QQuickWidget):
         step = self.motion.step if self.quality.fps else self.motion.still
         frames = [] if self.mode == "stopped" else step(self.scene, elapsed, self.inputs())
         dims = {}
+        # Nothing is drawn while everything is still: the wait of a rule goes on.
+        now = time.monotonic()
+        waited, self.counted = max(elapsed, now - self.counted), now
         if frames and self.scene["rules"]:
-            dims = self.dimmer.step(self.scene["rules"], elapsed, self.inputs(), not self.quality.fps)
+            dims = self.dimmer.step(self.scene["rules"], elapsed, self.inputs(), not self.quality.fps, waited)
             for obj, frame in zip(self.scene["objects"], frames):
                 if obj["id"] in dims:
                     frame["fade"] = frame.get("fade", 1) * dims[obj["id"]]

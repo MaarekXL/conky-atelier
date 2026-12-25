@@ -763,13 +763,13 @@ class StudioMotionTests(unittest.TestCase):
         with patch("visual_editor.QFileDialog.getOpenFileName", return_value=(model, "")):
             click("Importer GLB / glTF…")
         fill(sx=0.8, sy=0.8, sz=0.8)
-        click("+ Liaison système", choice="Charge du processeur")
+        click("+ Liaison", choice="Charge du processeur")
         self.assertEqual(v.bindings.fields["property"].currentText(), "Vitesse de rotation Z")
         menu("+ Widget", "Jauge")
         fill(sx=0.6, sy=0.6)
         with patch("visual_editor.QColorDialog.getColor", return_value=QColor("#ffc666")):
             v.color.click()
-        click("+ Liaison système", choice="Charge du processeur")
+        click("+ Liaison", choice="Charge du processeur")
         self.assertEqual(v.bindings.fields["property"].currentText(), "Valeur")
         click("Anneau")
         fill(sx=1.45, sy=1.45, sz=0.3)

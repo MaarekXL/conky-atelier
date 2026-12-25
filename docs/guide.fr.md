@@ -1,6 +1,6 @@
 # Guide de Conky Atelier
 
-Ce guide décrit la version 1.11.0. Les fonctions marquées **1.3** manquent dans la 1.2.8 et les versions plus anciennes. [English](guide.md)
+Ce guide décrit la version 1.12.0. Les fonctions marquées **1.3** manquent dans la 1.2.8 et les versions plus anciennes. [English](guide.md)
 
 - [Choisir et régler un thème](#choisir-et-régler-un-thème)
 - [Partir d’un modèle de la galerie](#partir-dun-modèle-de-la-galerie)
@@ -252,7 +252,9 @@ Sélectionnez un objet, puis **+ Animation**.
 
 ## Relier la scène à l’ordinateur · 1.3
 
-Sélectionnez un objet, choisissez **+ Liaison système**, puis une mesure. La liste affiche les valeurs de votre ordinateur en direct. Tapez un mot, comme « disque », pour la réduire.
+Le panneau de droite n’ouvre que les réglages utilisés (1.12). Un titre comme **Position et taille** ou **Estompe** s’ouvre et se referme d’un clic, et montre un résumé quand il est fermé. Votre choix vaut pour les objets suivants. **Plage et lissage** contient les réglages fins d’une liaison.
+
+Sélectionnez un objet, choisissez **+ Liaison**, puis une mesure. La liste affiche les valeurs de votre ordinateur en direct. Tapez un mot, comme « disque », pour la réduire.
 
 | Domaine | Mesures |
 |---|---|
@@ -311,7 +313,7 @@ Le panneau **Estompe** agit sur ce qui est choisi : un objet, un groupe, un plan
 
 Un objet 3D ne prend que l’opacité.
 
-### Estomper selon la situation
+### Règles d’estompe
 
 Cliquez sur **+ Règle**, puis choisissez une condition toute prête : **Aucune lecture en cours**, **Le processeur est calme**, **La nuit, de 22 h à 7 h**… ou **Une autre mesure…**. Réglez le seuil, l’opacité et l’attente. L’objet revient aussitôt que la condition cesse. Dans le Studio, l’effet se voit pendant la lecture.
 
@@ -320,6 +322,7 @@ Un objet presque invisible ne reçoit plus les clics. Le modèle **Flottant**, d
 ### Sur le bureau
 
 - La transparence demande un bureau avec effets, comme Cinnamon, GNOME ou KDE. Sans eux, la couleur de fond remplace le bureau.
+- Les thèmes s’adaptent à Cinnamon, GNOME, KDE, Xfce et MATE (1.12). Sur KDE, un thème Conky classique se cache avec « Afficher le bureau », contrairement aux thèmes du Studio.
 - Le flou porte sur le contenu du thème, pas sur votre fond d’écran ni vos icônes.
 - **Personnaliser… → Opacité du thème** estompe un thème du Studio sans modifier son projet.
 - Une scène qui utilise ces réglages demande la 1.11.0.

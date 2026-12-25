@@ -1,6 +1,6 @@
 # Conky Atelier guide
 
-This guide covers version 1.11.0. Features marked **1.3** are missing from 1.2.8 and earlier. [Français](guide.fr.md)
+This guide covers version 1.12.0. Features marked **1.3** are missing from 1.2.8 and earlier. [Français](guide.fr.md)
 
 - [Choose and adjust a theme](#choose-and-adjust-a-theme)
 - [Start from a gallery model](#start-from-a-gallery-model)
@@ -252,7 +252,9 @@ Select an object, then **+ Animation**.
 
 ## Link the scene to your computer · 1.3
 
-Select an object, choose **+ System link**, then a reading. The list shows the live values of your computer. Type a word, such as “disk”, to shorten it.
+The panel on the right only opens the settings in use (1.12). A title such as **Position and size** or **Fading** opens and closes with a click, and shows a summary when closed. Your choice applies to the next objects. **Range and smoothing** holds the fine settings of a link.
+
+Select an object, choose **+ Link**, then a reading. The list shows the live values of your computer. Type a word, such as “disk”, to shorten it.
 
 | Area | Readings |
 |---|---|
@@ -320,6 +322,7 @@ An object that has almost disappeared no longer takes clicks. The **Floating** m
 ### On the desktop
 
 - Transparency needs a desktop with effects, such as Cinnamon, GNOME or KDE. Without them, the background color replaces the desktop.
+- Themes adapt to Cinnamon, GNOME, KDE, Xfce and MATE (1.12). On KDE, a classic Conky theme hides with “Show desktop”, unlike Studio themes.
 - The blur applies to the content of the theme, not to your wallpaper or your icons.
 - **Customize… → Theme opacity** fades a Studio theme without changing its project.
 - A scene that uses these settings needs 1.11.0.

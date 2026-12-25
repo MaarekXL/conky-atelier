@@ -81,6 +81,13 @@ class RuleTests(unittest.TestCase):
         entry = self.entry(level=60, opacity=20, wait=30)
         self.assertEqual(rules.Dimmer().step([entry], 0, {entry["id"]: 10}), {"x": 0.2})
 
+    def test_the_wait_goes_on_while_nothing_is_drawn(self):
+        dimmer, entry = rules.Dimmer(), self.entry(wait=5, opacity=0)
+        dimmer.step([entry], 0, {entry["id"]: 90})
+        dimmer.step([entry], 0.03, {entry["id"]: 10}, waited=4)
+        self.assertEqual(dimmer.step([entry], 0.03, {entry["id"]: 10})["x"], 1)
+        self.assertLess(dimmer.step([entry], 0.03, {entry["id"]: 10}, waited=1)["x"], 1)
+
     def test_the_strongest_rule_wins(self):
         entries = [self.entry(opacity=50), self.entry(opacity=20), self.entry(when="above", opacity=0)]
         self.assertEqual(rules.Dimmer().step(entries, 0, {entry["id"]: 5 for entry in entries}), {"x": 0.2})
@@ -390,6 +397,20 @@ class DrawingTests(DesktopCase):
         self.canvas.setClearColor(QColor(0, 0, 0, 0))
         self.assertEqual(self.grab().pixelColor(60, 60).alpha(), 0)
 
+    def test_a_still_theme_fades_after_the_seconds_asked(self):
+        """Nothing moves in this theme: it is only drawn when a reading arrives."""
+        playing, target = {"media.playing": 1.0}, card()
+        with patch("metrics.Sampler.sample", lambda _, names: {name: playing.get(name) for name in names}):
+            self.draw(target, rules=[{**rules.rule("media.playing", target["id"]), "level": 1, "opacity": 0, "wait": 1}])
+            self.canvas.play("playing")
+            QTest.qWait(1300)
+            self.assertEqual(self.canvas.dims, {target["id"]: 1})
+            playing["media.playing"] = 0.0
+            start = time.monotonic()
+            while self.canvas.dims != {target["id"]: 0} and time.monotonic() - start < 8:
+                QTest.qWait(50)
+            self.assertLess(time.monotonic() - start, 5)
+
     def test_a_theme_without_fading_makes_no_layer(self):
         self.draw(card())
         found = [item for item in self.canvas.panel.childItems() if item.property("drawn") is not None]
@@ -473,7 +494,7 @@ class StudioTests(DesktopCase):
         self.assertEqual(v.target(), v.doc.items[0]["id"])
         self.assertFalse(v.fading.doses["opacity"].isVisible())
         self.assertTrue(v.spins["opacity"].isVisibleTo(v.object_panel))
-        self.assertTrue(v.fading.head.isVisibleTo(v.object_panel))
+        self.assertTrue(v.fading.fold.isVisibleTo(v.object_panel))
         v.fading.doses["blur"].number.setValue(30)
         self.assertEqual(v.doc.items[0]["blur"], 30)
         v.doc.selected = [0, 1]
@@ -481,7 +502,7 @@ class StudioTests(DesktopCase):
         self.assertEqual(v.target(), v.doc.items[0]["group"])
         self.assertFalse(v.spins["opacity"].isVisibleTo(v.object_panel))
         v.add("Cube")  # it has its own opacity, and takes neither blur nor soft edges
-        self.assertFalse(v.fading.head.isVisibleTo(v.object_panel))
+        self.assertFalse(v.fading.fold.isVisibleTo(v.object_panel))
 
     def test_a_rule_is_added_and_changed(self):
         v = self.editor

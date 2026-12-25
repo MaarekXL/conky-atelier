@@ -9,12 +9,15 @@ from unittest.mock import patch
 import blocks
 import desk
 import elements
+import fold
+import language
 import metrics
+import motion
 import portable
 import scene_store as store
 import templates
 from PyQt6.QtCore import QEvent, QMimeData, QPoint, QPointF, Qt
-from PyQt6.QtGui import QDropEvent, QMouseEvent
+from PyQt6.QtGui import QDropEvent, QFont, QMouseEvent
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication
 from scene_actions import Document
@@ -312,6 +315,50 @@ class StudioTests(unittest.TestCase):
         self.assertEqual(sorted(v.doc.selected), [0, 1])
         self.drag(QPoint(6, 6), QPoint(6, 6))
         self.assertEqual(v.doc.selected, [])
+
+    def test_the_panel_opens_only_what_is_used(self):
+        v = self.editor
+        self.addCleanup(fold.Fold.chosen.clear)
+        fold.Fold.chosen.clear()
+        v.add("Gauge")
+        self.assertTrue(v.place.body.isHidden() and v.fading.fold.body.isHidden())
+        self.assertRegex(v.place.about.whole, r"^\d+, \d+ · \d+ × \d+$")
+        for part in (v.bindings, v.animations, v.fading.rules):  # empty: a title and a button
+            self.assertTrue(part.body.isHidden() and part.add.isVisibleTo(v.object_panel) and not part.fold.head.isEnabled())
+        v.bindings.create(v.bindings.fresh("cpu.load", "value"), False)
+        self.assertTrue(v.bindings.fields["source"].isVisibleTo(v.object_panel))
+        self.assertFalse(v.bindings.fields["in_low"].isVisibleTo(v.object_panel))
+        v.fading.doses["blur"].number.setValue(30)
+        self.assertFalse(v.fading.fold.body.isHidden())  # it opens by itself once used
+        v.fading.fold.head.click()
+        v.place.head.click()
+        v.add("Bar")
+        v.fading.doses["blur"].number.setValue(20)
+        self.assertTrue(v.fading.fold.body.isHidden())  # the choice made by hand is kept for the next object
+        self.assertIn("20 %", v.fading.fold.about.whole)
+        self.assertFalse(v.place.body.isHidden())
+
+    def test_the_panel_is_never_wider_than_its_place(self):
+        """A panel that is too wide slides sideways and hides the first letters."""
+        self.addCleanup(QApplication.setFont, QApplication.font())
+        self.addCleanup(setattr, language, "current", language.current)
+        QApplication.setFont(QFont("DejaVu Sans", 10))  # wider than most
+        for language.current in ("fr", "en"):
+            v = Studio(demo=False, flat=True)
+            v.show()
+            for kind in ("Gauge", "Text", "Clock", "Cube", "Light", "Particles"):
+                v.add(kind)
+                v.bindings.create(v.bindings.fresh("memory.used", motion.choices(kind, "memory.used")[0]), False)
+                for part in v.object_panel.findChildren(fold.Fold):
+                    if part.head.isEnabled() and part.body.isHidden():
+                        part.show_state(True)
+                QTest.qWait(20)
+                with self.subTest(language=language.current, kind=kind):
+                    room = v.scroll.width() - v.scroll.verticalScrollBar().sizeHint().width()
+                    self.assertLessEqual(v.scroll.widget().minimumSizeHint().width(), room)
+            v.saved = deepcopy(v.doc.data)
+            v.close()
+            v.deleteLater()
 
     def test_a_locked_object_lets_the_click_through(self):
         v = self.editor

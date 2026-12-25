@@ -1,6 +1,7 @@
 """Rendering quality of desktop scenes, cost of a frame and fullscreen detection."""
 
 import ctypes
+import os
 import statistics
 import time
 from dataclasses import dataclass
@@ -153,7 +154,7 @@ class Roots(ctypes.Structure):
 
 
 class Screen:
-    """Read window properties over a private X connection. Nothing is changed."""
+    """Read window properties over a private X connection."""
 
     def __init__(self):
         self.xcb = xcb = ctypes.CDLL("libxcb.so.1")
@@ -171,6 +172,7 @@ class Screen:
             ("get_property_value", pointer, pointer),
             ("get_property_value_length", ctypes.c_int, pointer),
             ("get_geometry", Cookie, pointer, word),
+            ("change_property", Cookie, pointer, byte, word, word, word, byte, word, pointer),
             ("translate_coordinates", Cookie, pointer, word, word, short, short),
             *((request + "_reply", pointer, pointer, Cookie, pointer)
               for request in ("intern_atom", "get_property", "get_geometry", "translate_coordinates")),
@@ -214,6 +216,24 @@ class Screen:
 
         return self.ask("get_property", read, 0, window, self.atom(name), 0, 0, 4096) or []
 
+    def text(self, window, name):
+        def read(reply):
+            size = self.xcb.xcb_get_property_value_length(reply)
+            return ctypes.string_at(self.xcb.xcb_get_property_value(reply), size).decode(errors="replace")
+
+        return self.ask("get_property", read, 0, window, self.atom(name), 0, 0, 64) or ""
+
+    def manager(self):
+        """The name of the window manager."""
+        found = self.values(self.root, "_NET_SUPPORTING_WM_CHECK")
+        return self.text(found[0], "_NET_WM_NAME") if found else ""
+
+    def leave_taskbar(self, window):
+        """To call before the window is shown."""
+        states = [self.atom("_NET_WM_STATE_SKIP_" + name) for name in ("TASKBAR", "PAGER")]
+        self.xcb.xcb_change_property(self.link, 2, window, self.atom("_NET_WM_STATE"), 4, 32, 2, (ctypes.c_uint32 * 2)(*states))
+        self.rect(window)  # the reply tells that the server has done it
+
     def rect(self, window):
         size = self.ask("get_geometry", lambda r: tuple((ctypes.c_uint16 * 2).from_address(r + 16)), window)
         origin = self.ask(
@@ -242,6 +262,23 @@ class Screen:
             ):
                 return True
         return False
+
+
+def desktop_kind():
+    """The type of window that stays visible on this desktop: Desktop, Dock or Normal, always kept below."""
+    names = os.getenv("XDG_CURRENT_DESKTOP", "").upper().split(":")
+    if QGuiApplication.platformName() == "xcb":
+        try:
+            screen = Screen()
+            names.append(screen.manager())
+            screen.close()
+        except (OSError, AttributeError):
+            pass
+    if {"KDE", "KWin"} & {*names}:
+        return "Normal"  # the Desktop type is black where it is transparent, and goes under the wallpaper after a click
+    if {"MATE", "Metacity (Marco)"} & {*names}:
+        return "Dock"  # the icons cover the Desktop type after a click
+    return "Desktop"
 
 
 class FullscreenWatch(QObject):

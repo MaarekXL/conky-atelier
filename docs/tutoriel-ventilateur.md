@@ -14,7 +14,7 @@ Pour voir le résultat tout de suite, ouvrez **Studio 3D** et choisissez **Fichi
 
 ## 2. Le relier au processeur
 
-1. Le ventilateur étant sélectionné, choisissez **+ Liaison système → Charge du processeur**. Les pales tournent.
+1. Le ventilateur étant sélectionné, choisissez **+ Liaison → Charge du processeur**. Les pales tournent.
 2. Vérifiez la propriété **Vitesse de rotation Z**. La vitesse va de 10 tr/min à 0 % de charge jusqu’à 120 tr/min à 100 %.
 3. Sous la vue, cochez **Simuler** et déplacez le curseur. À 50 %, le ventilateur se stabilise à 65 tr/min. Décochez pour revenir aux mesures de votre ordinateur.
 
@@ -22,7 +22,7 @@ Pour voir le résultat tout de suite, ouvrez **Studio 3D** et choisissez **Fichi
 
 1. Choisissez **+ Widget → Jauge**. Réglez l’échelle sur `0,6` pour X et Y.
 2. Cliquez sur **Couleur** et choisissez `#ffc666`.
-3. Choisissez **+ Liaison système → Charge du processeur**. La propriété proposée est **Valeur**.
+3. Choisissez **+ Liaison → Charge du processeur**. La propriété proposée est **Valeur**.
 
 ## 4. Ajouter un halo animé
 

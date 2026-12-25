@@ -14,11 +14,11 @@ from PyQt6.QtGui import QColor, QGuiApplication, QVector3D
 from PyQt6.QtQuick import QSGRendererInterface
 from PyQt6.QtQuick3D import QQuick3DGeometry
 from PyQt6.QtQuickWidgets import QQuickWidget
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWidgets import QApplication, QWidget
 
 import studio
 import wayland
-from performance import FullscreenWatch, frame_rate
+from performance import FullscreenWatch, Screen, desktop_kind, frame_rate
 
 HERE = Path(__file__).resolve().parent
 
@@ -78,10 +78,20 @@ def position(area, width, height, anchor, dx, dy):
 
 def desktop_window(view, clickable=False):
     """A borderless layer below the applications that lets clicks through. A clickable one is shaped by clicks.py."""
-    view.setAttribute(Qt.WidgetAttribute.WA_X11NetWmWindowTypeDesktop)
+    kind = desktop_kind()
+    view.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+    view.setAttribute(Qt.WidgetAttribute.WA_X11NetWmWindowTypeDesktop, kind == "Desktop")
+    view.setAttribute(Qt.WidgetAttribute.WA_X11NetWmWindowTypeDock, kind == "Dock")
     kinds = Qt.WindowType
     flags = kinds.Tool | kinds.FramelessWindowHint | kinds.WindowStaysOnBottomHint | kinds.WindowDoesNotAcceptFocus
     view.setWindowFlags(flags if clickable else flags | kinds.WindowTransparentForInput)
+    view.companion = None
+    if kind == "Normal":
+        # KDE keeps a program that also owns a Desktop window on every workspace and with "Show desktop"
+        view.companion = QWidget(None, flags | kinds.WindowTransparentForInput)
+        view.companion.setAttribute(Qt.WidgetAttribute.WA_X11NetWmWindowTypeDesktop)
+        view.companion.setGeometry(-10, -10, 1, 1)
+        view.companion.show()
 
 
 def composited():
@@ -127,6 +137,10 @@ def place(view, app):
         wayland.pin(view, area, anchor, dx, dy)
         return
     view.move(*position(area, view.width(), view.height(), anchor, dx, dy))
+    if view.companion:
+        screen = Screen()
+        screen.leave_taskbar(int(view.winId()))
+        screen.close()
 
 
 def rendered(view):

@@ -71,8 +71,10 @@ class Dimmer:
         self.held, self.levels = {}, {}
         self.moving = False
 
-    def step(self, rules, dt, readings, still=False):
-        """readings maps the identifier of a rule to a number or None. A rule without an entry waits for its first one."""
+    def step(self, rules, dt, readings, still=False, waited=None):
+        """readings maps the identifier of a rule to a number or None. A rule without an entry waits for its first one.
+        waited is the time since the last step when nothing was drawn meanwhile."""
+        waited = dt if waited is None else waited
         goals = {}
         for entry in rules:
             uid = entry["id"]
@@ -83,7 +85,7 @@ class Dimmer:
                 self.held[uid] = 0
                 continue
             # A scene that starts shows at once what has been true for a while.
-            self.held[uid] = self.held[uid] + dt if uid in self.held else entry["wait"]
+            self.held[uid] = self.held[uid] + waited if uid in self.held else entry["wait"]
             if self.held[uid] >= entry["wait"]:
                 goals[entry["target"]] = min(goals[entry["target"]], entry["opacity"] / 100)
         known = {entry["id"] for entry in rules if entry["id"] in readings}

@@ -6,6 +6,7 @@ from copy import deepcopy
 import metrics
 import motion
 from blocks import link
+from fold import Fold
 from language import tr
 from metric_picker import choose, shown
 from PyQt6.QtCore import QSignalBlocker, QSize, Qt
@@ -82,20 +83,13 @@ class Section(QWidget):
         self.obj, self.entries = None, []
         self.wanted = None
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 5, 0, 0)
-        layout.setSpacing(6)
-        head = QLabel(tr(title).upper())
-        head.setObjectName("head")
-        layout.addWidget(head)
+        layout.setContentsMargins(0, 0, 0, 0)
         self.add = QPushButton(tr(add))
         self.menu = QMenu(self.add)
         self.add.setMenu(self.menu)
-        layout.addWidget(self.add)
-        self.body = QWidget()
-        layout.addWidget(self.body)
-        form = QVBoxLayout(self.body)
-        form.setContentsMargins(0, 0, 0, 0)
-        form.setSpacing(6)
+        self.fold = Fold(title, self.add)
+        layout.addWidget(self.fold)
+        self.body, form = self.fold.body, self.fold.inside
         line = QHBoxLayout()
         self.choice = QComboBox()
         self.choice.setMinimumWidth(0)
@@ -108,11 +102,9 @@ class Section(QWidget):
         line.addWidget(self.choice, 1)
         line.addWidget(self.remove)
         form.addLayout(line)
-        self.form = QFormLayout()
-        self.form.setVerticalSpacing(4)
-        self.form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+        self.form = self.rows()
         form.addLayout(self.form)
-        self.fields = {}
+        self.fields, self.homes = {}, {}
 
     def spin(self, key, text, low, high, decimals=1, suffix=""):
         spin = QDoubleSpinBox()
@@ -141,13 +133,30 @@ class Section(QWidget):
         self.row(key, text, self.paint)
 
     def row(self, key, text, widget):
-        self.fields[key] = widget
+        self.fields[key], self.homes[key] = widget, self.form
         self.form.addRow(tr(text), widget)
 
     def show_row(self, key, visible, text=None):
-        self.form.setRowVisible(self.fields[key], visible)
+        form = self.homes[key]
+        form.setRowVisible(self.fields[key], visible)
         if text is not None:
-            self.form.labelForField(self.fields[key]).setText(tr(text))
+            form.labelForField(self.fields[key]).setText(tr(text))
+
+    def finer(self, title):
+        """The next rows go to a part that stays closed until it is asked for."""
+        part = Fold(title)
+        part.show_state(False)
+        self.body.layout().addWidget(part)
+        self.form = self.rows()
+        part.inside.addLayout(self.form)
+        return part
+
+    @staticmethod
+    def rows():
+        form = QFormLayout()
+        form.setVerticalSpacing(4)
+        form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+        return form
 
     def pick(self):
         color = QColorDialog.getColor(QColor(self.entry["color"]), self)
@@ -176,7 +185,7 @@ class Section(QWidget):
         self.fill()
 
     def fill(self):
-        self.body.setVisible(self.entry is not None)
+        self.fold.show_state(True, str(len(self.entries) or ""), self.entry is None)
         if self.entry is None:
             return
         for key, widget in self.fields.items():
@@ -203,6 +212,7 @@ class Section(QWidget):
 
         self.wanted = entry["id"]
         self.edit(change, True)
+        self.fold.open()
 
     def relabel(self, data, source, prop):
         """Only system links change the text of their object."""
@@ -501,7 +511,7 @@ class Animations(Section):
 
 class Bindings(Section):
     def __init__(self, edit):
-        super().__init__("bindings", "System data", "+ System link", edit)
+        super().__init__("bindings", "System data", "+ Link", edit)
         self.add.setMenu(None)
         self.add.clicked.connect(self.insert)
         self.sampler = metrics.Sampler()
@@ -514,10 +524,11 @@ class Bindings(Section):
         self.reading.setObjectName("muted")
         self.form.addRow(tr("Now"), self.reading)
         self.combo("property", "Property")
+        self.swatch("color", "Second color")
+        self.fine = self.finer("Range and smoothing")
         for key, text in (("in_low", "Input min."), ("in_high", "Input max."),
                           ("out_low", "Output min."), ("out_high", "Output max.")):
             self.spin(key, text, -1_000_000, 1_000_000)
-        self.swatch("color", "Second color")
         self.spin("smooth", "Smoothing", 0, 10, suffix=" s")
         self.use_fallback = QCheckBox(tr("Fallback if unavailable"))
         self.use_fallback.toggled.connect(
@@ -596,7 +607,7 @@ class Bindings(Section):
             self.suffix(key, tr(metrics.unit(source)))
         for key in ("in_low", "in_high", "out_low", "out_high", "smooth"):
             self.show_row(key, prop != "text")
-        self.use_fallback.setVisible(prop != "text")
+        self.fine.setVisible(prop != "text")
         for key in ("out_low", "out_high", "fallback"):
             with QSignalBlocker(self.fields[key]):
                 self.fields[key].setRange(*motion.PROPERTIES[prop][0])

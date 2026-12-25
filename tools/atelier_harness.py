@@ -73,7 +73,8 @@ def select(files):
                       "atelier/metric_picker.py", "atelier/nvidia.py", "atelier/blocks.py", "atelier/assistant.py",
                       "atelier/templates.py", "atelier/templates_retro.py", "atelier/templates_styles.py",
                       "atelier/templates_windows.py", "atelier/templates_pixel.py", "atelier/templates_anime.py",
-                      "atelier/kit.py", "atelier/desk.py", "atelier/layers.py", "atelier/fading.py", "atelier/rules.py", "atelier/elements.py",
+                      "atelier/kit.py", "atelier/desk.py", "atelier/layers.py", "atelier/fading.py", "atelier/fold.py",
+                      "atelier/rules.py", "atelier/elements.py",
                       "atelier/weather.py", "atelier/weather_dialog.py", "atelier/media.py",
                       "atelier/gallery.py", "atelier/forms.py", "atelier/community.py", "atelier/pictures.py"}:
             patterns.update(("test_clicks.py", "test_community.py", "test_dashboard.py", "test_desktop_scene.py", "test_effects.py", "test_fading.py",

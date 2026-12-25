@@ -24,6 +24,27 @@ Pour refaire le contrôle : `ATELIER_IMAGE=ubuntu:26.04 ./packaging/check-deb.sh
 
 Le format choisi est Flatpak. Il apporte sa propre version de Qt et de Conky, donc il fonctionne aussi sur Ubuntu 24.04 et Linux Mint 22. Il a été essayé dans des conteneurs, voir ci-dessous.
 
+## Bureaux X11
+
+Essai du 25 décembre 2026 avec la 1.12.0, dans des conteneurs Debian 13 : le gestionnaire de fenêtres de chaque bureau, ses icônes pour Xfce et MATE, et le rendu logiciel. Un thème transparent du Studio avec un bouton, puis un thème Conky classique.
+
+| Bureau | Thème du Studio | Thème Conky classique |
+|---|---|---|
+| Cinnamon | Utilisé chaque jour sur le PC de référence | Utilisé sur le même PC |
+| GNOME, Mutter 48 | Tout passe | Tout passe |
+| Xfce, avec et sans effets | Tout passe | Tout passe |
+| MATE, avec et sans effets | Tout passe depuis la 1.12.0 | Tout passe depuis la 1.12.0 |
+| KDE, KWin X11 | Tout passe depuis la 1.12.0 | Se cache avec « Afficher le bureau » |
+
+« Tout passe » : place demandée, fond d’écran visible, carte à moitié transparente, clic reçu par le bouton et laissé au bureau ailleurs, thème visible après un clic sur le bureau et avec « Afficher le bureau », thème derrière les fenêtres. Sans effets, la couleur de fond remplace le fond d’écran.
+
+La 1.12.0 choisit le type de fenêtre selon le bureau, dans `performance.desktop_kind` et `conky.conf` :
+
+- **MATE :** les icônes recouvraient une fenêtre de type « bureau » dès le premier clic. Le type est maintenant « dock », toujours en dessous.
+- **KDE :** une fenêtre de type « bureau » était noire là où elle est transparente, et disparaissait au premier clic. Le type est maintenant « normal ». Une fenêtre témoin d’un pixel garde le thème sur tous les bureaux virtuels et avec « Afficher le bureau ».
+
+Les commandes de fermeture de session de GNOME, MATE et Xfce acceptent les options utilisées par Atelier. Leurs fenêtres de confirmation n’ont pas été ouvertes. Non essayés : une session complète de ces bureaux, le panneau de KDE Plasma, une carte graphique, les thèmes Conky importés, qui gardent leur propre type de fenêtre.
+
 ## Flatpak
 
 Essai du 24 décembre 2026 sur Debian 13, avec Qt 6.11 et Conky 1.22.1. Rien n’est publié. Le paquet pèse 8,8 Mo, sans l’environnement KDE partagé entre les applications.

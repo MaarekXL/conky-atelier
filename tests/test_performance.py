@@ -1,5 +1,6 @@
 """Rendering quality, frame cost and fullscreen pause on the virtual desktop."""
 
+import os
 import subprocess
 import sys
 import tempfile
@@ -16,7 +17,7 @@ from PyQt6.QtCore import QBuffer, Qt
 from PyQt6.QtGui import QImage
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QWidget
-from reactor import Reactor
+from reactor import Reactor, desktop_window, place
 from scene_canvas import Canvas
 from visual_editor import Studio
 
@@ -154,6 +155,30 @@ class PerformanceTests(unittest.TestCase):
         view.measured({"memory.used": 75, "cpu.load": 100}, False)
         self.assertEqual(view.frames[0]["value"], 75)  # no transition
         self.assertEqual(view.frames[1], {})
+
+    def test_the_window_suits_the_desktop(self):
+        """Without this, the theme goes under the icons of MATE, or is black and disappears on KDE."""
+        kinds = Qt.WidgetAttribute
+        for desktop, kind in (("X-Cinnamon", "Desktop"), ("ubuntu:GNOME", "Desktop"), ("XFCE", "Desktop"),
+                              ("MATE", "Dock"), ("KDE", "Normal"), ("", "Desktop")):
+            with self.subTest(desktop), patch.dict(os.environ, XDG_CURRENT_DESKTOP=desktop):
+                self.assertEqual(performance.desktop_kind(), kind)
+                view = QWidget()
+                self.addCleanup(view.close)
+                desktop_window(view)
+                self.assertEqual(view.testAttribute(kinds.WA_X11NetWmWindowTypeDesktop), kind == "Desktop")
+                self.assertEqual(view.testAttribute(kinds.WA_X11NetWmWindowTypeDock), kind == "Dock")
+                self.assertEqual(bool(view.companion), kind == "Normal")
+                if view.companion:
+                    self.addCleanup(view.companion.close)
+                    place(view, self.qt)
+                    view.show()
+                    self.qt.processEvents()
+                    screen = performance.Screen()
+                    self.addCleanup(screen.close)
+                    states = screen.values(int(view.winId()), "_NET_WM_STATE")
+                    for name in ("SKIP_TASKBAR", "SKIP_PAGER", "BELOW"):
+                        self.assertIn(screen.atom("_NET_WM_STATE_" + name), states)
 
     def test_fullscreen_window_is_detected(self):
         screen = performance.Screen()

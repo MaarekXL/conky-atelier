@@ -296,7 +296,22 @@ Mesures du 25 décembre 2026 avec la 1.11.0 non installée, sur le bureau virtue
 | Bords du thème fondus | 15,3 | 12,1 | 8,5 |
 | Premier plan à 60 % | 13,9 | 21,5 | 13,0 |
 
-Aucun réglage ne ralentit nettement le dessin : un plan estompé qui ne change pas est gardé comme une image. Chaque plan ou groupe estompé demande en échange une image de sa taille en mémoire. Ces chiffres ne permettent pas de prévoir le coût sur une carte graphique, qui reste à mesurer.
+Aucun réglage ne ralentit nettement le dessin : un plan estompé qui ne change pas est gardé comme une image. Chaque plan ou groupe estompé demande en échange une image de sa taille en mémoire. Ces chiffres ne permettent pas de prévoir le coût sur une carte graphique.
+
+### Plans et estompe sur une carte graphique
+
+Mesures du 25 décembre 2026 sur l’Intel Iris Xe du PC, branché sur secteur, dans une fenêtre hors de l’écran. Les réglages sont alternés pour que la fréquence du processeur pèse autant sur chacun. Médiane d’environ 250 images par réglage, en ms par image. Les lignes suivantes donnent l’écart avec la première.
+
+| Réglage | Style XP | Style Windows 11 |
+|---|---|---|
+| Sans effet | 6,76 | 7,54 |
+| Arrière-plan flou | −0,51 | −0,28 |
+| Arrière-plan à 60 % | −0,64 | −0,77 |
+| Bords du thème fondus | +1,39 | +1,39 |
+| Premier plan à 60 % | −1,63 | −2,28 |
+| Plan moyen flou, avec des mesures qui changent | +5,31 | +4,05 |
+
+Un décor flou ou estompé ne coûte rien de mesurable. Les bords fondus du thème ajoutent environ 1,4 ms, car le thème entier change à chaque image. Flouter un plan dont le contenu bouge ajoute 4 à 5 ms : préférez le flou pour un décor immobile.
 
 ## Limites
 
