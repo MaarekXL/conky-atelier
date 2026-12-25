@@ -10,6 +10,7 @@ from PyQt6.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QDialog, QDialo
 
 import performance
 import sandbox
+import screens
 import studio
 from language import decimal, tr
 
@@ -234,7 +235,7 @@ class Editor(QDialog):
                 self.checks[block] = check
         column.addStretch()
         reset = QPushButton(tr("Restore original design"))
-        reset.clicked.connect(lambda: self.populate(studio.defaults(theme["design"])))
+        reset.clicked.connect(self.restore)
         column.addWidget(reset)
         right = QVBoxLayout()
         body.addLayout(right, 1)
@@ -251,6 +252,12 @@ class Editor(QDialog):
         outer.addWidget(self.buttons)
         self.finished.connect(lambda: self.preview.stop())
         self.populate(self.theme["style"])
+
+    def restore(self):
+        """The original design, on the same screen."""
+        choice = screens.chosen(self.theme)
+        self.populate(studio.defaults(self.theme["design"]))
+        screens.keep(self.theme, choice)
 
     def pick(self, key):
         color = QColorDialog.getColor(QColor("#" + self.theme["style"][key]), self)

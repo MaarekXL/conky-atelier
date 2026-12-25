@@ -19,7 +19,7 @@ docker run --rm -v "$PWD:/src:ro" "$@" -w /src "${ATELIER_IMAGE:-debian:13-slim}
     (umask 077; TZ=Asia/Tokyo "/tmp/other folder/packaging/build-deb.sh" "/tmp/other folder/out")
     cmp /tmp/packages/*.deb "/tmp/other folder/out/"*.deb
     apt-get install -y --no-install-recommends /tmp/packages/*.deb fonts-dejavu-core xvfb xauth \
-        qml6-module-org-kde-layershell qt6-wayland sway weston grim xdotool picom
+        qml6-module-org-kde-layershell qt6-wayland sway weston grim xdotool picom x11-xserver-utils
     export ATELIER_WAYLAND=1
     ./harness installed --timeout 900 --out /reports
     cd /tmp/packages

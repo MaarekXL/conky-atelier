@@ -16,6 +16,7 @@ from PyQt6.QtQuick3D import QQuick3DGeometry
 from PyQt6.QtQuickWidgets import QQuickWidget
 from PyQt6.QtWidgets import QApplication, QWidget
 
+import screens
 import studio
 import wayland
 from performance import FullscreenWatch, Screen, desktop_kind, frame_rate
@@ -130,13 +131,25 @@ def see_through(view, window=None):
     view.clock.timeout.connect(look)  # the desktop can start blending after the theme
 
 
-def place(view, app):
-    anchor, dx, dy = json.loads(os.getenv("CONKY_ATELIER_PLACEMENT", '["top_right", 32, 32]'))
-    area = app.primaryScreen().availableGeometry()
-    if app.platformName() == "wayland":
-        wayland.pin(view, area, anchor, dx, dy)
-        return
+def arrange(view, app, measure):
+    """Size and place of the window on its screen. measure gives the size from the free area."""
+    anchor, dx, dy = json.loads(os.getenv("CONKY_ATELIER_PLACEMENT", json.dumps(screens.CORNER)))
+    area = screens.target(app).availableGeometry()
+    view.resize(*measure(area))
     view.move(*position(area, view.width(), view.height(), anchor, dx, dy))
+    return area, anchor, dx, dy
+
+
+def place(view, app, measure):
+    """To call before the window is shown. It then follows its screen."""
+    view.setScreen(screens.target(app))
+    spot = arrange(view, app, measure)
+    if app.platformName() == "wayland":
+        wayland.pin(view, *spot)
+        # A window attached to the desktop cannot change screen.
+        screens.Follower(view, app)
+        return
+    screens.Follower(view, app, lambda: arrange(view, app, measure))
     if view.companion:
         screen = Screen()
         screen.leave_taskbar(int(view.winId()))
@@ -287,8 +300,8 @@ def main():
         app.exec()
         return 0 if view.first_frame().save(preview) else 1
     scale = int(os.getenv("CONKY_ATELIER_SCALE", 100))
-    view.resize(math.ceil(382*scale/100), math.ceil(566*scale/100))
-    place(view, app)
+    app.setQuitOnLastWindowClosed(False)  # an unplugged Wayland screen closes its windows
+    place(view, app, lambda area: (math.ceil(382*scale/100), math.ceil(566*scale/100)))
     view.show()
     view.first_frame()
     notify_ready(view, "Reactor")
@@ -297,4 +310,7 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    code = main()
+    if code == screens.AGAIN:
+        screens.restart()
+    sys.exit(code)

@@ -171,7 +171,7 @@ class PerformanceTests(unittest.TestCase):
                 self.assertEqual(bool(view.companion), kind == "Normal")
                 if view.companion:
                     self.addCleanup(view.companion.close)
-                    place(view, self.qt)
+                    place(view, self.qt, lambda area: (40, 30))
                     view.show()
                     self.qt.processEvents()
                     screen = performance.Screen()

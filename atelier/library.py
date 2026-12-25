@@ -3,6 +3,7 @@ import hashlib
 import language
 import performance
 import sandbox
+import screens
 import studio
 from language import tr
 import json
@@ -287,6 +288,8 @@ def start_part(uid, theme, index):
         notify = True  # wait for the first frame before the desktop is saved
         if place:
             env["CONKY_ATELIER_PLACEMENT"] = json.dumps(place)
+        if screens.chosen(theme):
+            env[screens.VARIABLE] = json.dumps(screens.chosen(theme))
     elif place:
         args += ["-a", place[0], "-x", str(place[1]), "-y", str(place[2])]
     session = ("DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE")

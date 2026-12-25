@@ -222,6 +222,47 @@ class DesktopTests(unittest.TestCase):
                 process.terminate()
                 self.assertEqual(process.wait(10), 0)
 
+    def test_a_scene_follows_its_screen(self):
+        config = self.folder / "two.conf"
+        config.write_text("xwayland disable\n" + "".join(
+            f"output HEADLESS-{i} resolution {WIDE}x{HIGH} position {(i - 1) * WIDE} 0 bg #{BACK:06x} solid_color\n" for i in (1, 2, 3)))
+        display = self.desktop(["sway", "--unsupported-gpu", "-c", str(config)], WLR_BACKENDS="headless", WLR_HEADLESS_OUTPUTS="2",
+                               WLR_LIBINPUT_NO_DEVICES="1", WLR_RENDERER="pixman")
+        env = dict(os.environ, XDG_RUNTIME_DIR=str(self.run_dir), WAYLAND_DISPLAY=display)
+        shot = self.folder / "output.png"
+
+        def drawn(output):
+            subprocess.run(["grim", "-o", output, str(shot)], check=True, timeout=10, env=env)
+            image = QImage(str(shot))
+            return any(image.pixel(x, y) & 0xFFFFFF != BACK for x in range(0, WIDE, 6) for y in range(0, HIGH, 6))
+
+        def wait(output):
+            end = time.monotonic() + 20
+            while not drawn(output):
+                self.assertLess(time.monotonic(), end, output)
+                time.sleep(0.3)
+
+        def sway(*command):
+            address = next(self.run_dir.glob("sway-ipc.*.sock"))
+            subprocess.run(["swaymsg", *command], check=True, timeout=10, capture_output=True, env=dict(env, SWAYSOCK=str(address)))
+
+        for script, arguments, variables in (("scene_player.py", [str(self.scene)], {}),
+                                             ("reactor.py", [], studio.environment(dict(design=studio.REACTOR)))):
+            with self.subTest(script):
+                process = self.renderer(display, script, ("top_right", 32, 40), *arguments,
+                                        CONKY_ATELIER_SCREEN='["HEADLESS-2", ""]', **variables)
+                wait("HEADLESS-2")
+                self.assertFalse(drawn("HEADLESS-1"))
+                sway("output", "HEADLESS-2", "disable")  # its screen goes away for the applications
+                wait("HEADLESS-1")
+                self.assertIsNone(process.poll())
+                sway("output", "HEADLESS-2", "enable")
+                wait("HEADLESS-2")
+                self.assertFalse(drawn("HEADLESS-1"))
+                process.terminate()
+                process.wait(10)
+                time.sleep(0.5)
+
     def test_applications_stay_above_the_scene(self):
         display = self.sway()
         self.renderer(display, "scene_player.py", ("top_right", 32, 40), str(self.scene))

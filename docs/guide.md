@@ -21,7 +21,7 @@ For a first try, start with the [fan tutorial](fan-tutorial.md).
 2. On the left, **Create** offers the four ways to start, and **My themes** holds your library. A green dot marks the theme on display. The search field filters the list (1.9.0).
 3. Select a theme, then **Activate**, or double-click it. A right click gives the other actions. The new theme replaces the one on display. If it fails to start, Atelier tries to restore the previous desktop.
 4. **Customize** changes the colors, font, size and sections of the five classic themes and Reactor 3D. For a Studio scene, it changes the quality, and **Edit in Studio** opens the scene again (1.5.3). Then click **Activate** in Studio to replace the one on the desktop.
-5. **Options → Position on desktop…** sets a corner and margins, or lets you drag the theme with the mouse.
+5. **Options → Position on desktop…** sets a corner and margins, or lets you drag the theme with the mouse. With several screens, it also sets [the one of the theme](#choose-the-screen-of-a-theme--113).
 
 **Remove from desktop** stops a theme and keeps it in the library.
 
@@ -367,6 +367,17 @@ Set the **Desktop quality** in Studio, or later with **Customize**.
 | **Ultra** | 60 | Yes | 150,000 triangles |
 
 This choice stays on your computer and does not change the project. On battery, animation is limited to 10 FPS. It pauses when a fullscreen application covers the scene. If the computer is too slow for the chosen quality, Atelier suggests a lighter one. See the [performance measurements](performances-1.2.10.md) (in French).
+
+### Choose the screen of a theme · 1.13
+
+Select a Studio scene or Reactor 3D in **My themes**, then **Options → Position on desktop…**. The **Screen** list names each connected screen, with its size.
+
+- **Main screen** follows the setting of your desktop, even when you choose another main screen.
+- If the chosen screen is unplugged, the theme goes to the main screen. It comes back when you plug the screen in again, even in another socket if the screen gives its name.
+- The corner and the margins are counted from the chosen screen. The size of the theme also follows that screen, except **Standard**.
+- Dragging the theme to another screen with **Drag into position on the desktop…** chooses that screen.
+- This choice stays on your computer and in your profiles. It is not part of a shared project.
+- A classic Conky theme uses its own configuration: the list does not appear.
 
 ## Act with a click · 1.10
 

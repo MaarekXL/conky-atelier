@@ -56,7 +56,7 @@ def select(files):
     for path in files or []:
         if path in {"atelier/Reactor.qml", "atelier/plasma.vert", "atelier/plasma.frag",
                     "atelier/reactor.py"}:
-            patterns.update(("test_performance.py", "test_reactor.py", "test_wayland.py"))
+            patterns.update(("test_performance.py", "test_reactor.py", "test_screens.py", "test_wayland.py"))
         elif path in {"atelier/wayland.py", "atelier/Layer.qml"}:
             patterns.add("test_wayland.py")
         elif path in {"atelier/Studio.qml", "atelier/Veil.qml", "atelier/veil.frag", "atelier/Widgets.js", "atelier/effect.vert", "atelier/glass.frag",
@@ -65,7 +65,9 @@ def select(files):
             patterns.update(("test_dashboard.py", "test_effects.py", "test_fading.py", "test_moving.py", "test_performance.py", "test_shaders.py",
                              "test_studio_2d.py", "test_styles.py", "test_visual_editor.py"))
         elif path in {"atelier/scene_player.py", "atelier/clicks.py", "atelier/actions.py", "atelier/click_dialog.py"}:
-            patterns.update(("test_clicks.py", "test_desktop_scene.py", "test_wayland.py"))
+            patterns.update(("test_clicks.py", "test_desktop_scene.py", "test_screens.py", "test_wayland.py"))
+        elif path in {"atelier/screens.py", "atelier/placement.py"}:
+            patterns.update(("test_desktop_scene.py", "test_reactor.py", "test_screens.py", "test_wayland.py"))
         elif path == "atelier/performance.py":
             patterns.update(("test_desktop_scene.py", "test_performance.py", "test_reactor.py"))
         elif path in {"atelier/scene_actions.py", "atelier/visual_editor.py", "atelier/scene_canvas.py", "atelier/scene_store.py",

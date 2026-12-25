@@ -93,7 +93,7 @@ Au démarrage d’un thème, `atelier/wayland.py` demande au bureau la liste de 
 
 | Bureau | Résultat |
 |---|---|
-| Sway 1.10 | Essayé : coins, centre, marges, scène sous les applications |
+| Sway 1.10 | Essayé : coins, centre, marges, scène sous les applications, choix entre deux écrans, écran retiré puis remis (1.13) |
 | labwc 0.8 | Essayé : scène affichée en haut à droite |
 | Weston 14 | Sans `layer-shell` et sans Xwayland, la scène s’ouvre comme une fenêtre ordinaire |
 | KDE Plasma | `layer-shell` attendu, non essayé. KWin ne démarre pas dans le conteneur de test |
@@ -104,6 +104,6 @@ Au démarrage d’un thème, `atelier/wayland.py` demande au bureau la liste de 
 ### Limites
 
 - La pause en plein écran fonctionne seulement sous X11. Sous Wayland, la scène continue de se dessiner derrière une application en plein écran.
-- La scène s’affiche sur l’écran choisi par le bureau.
+- Une scène ou Reactor redémarre pour changer d’écran, donc disparaît une ou deux secondes.
 - Les thèmes Conky classiques utilisent leur propre configuration et passent par Xwayland.
 - Aucun essai n’a eu lieu sur un vrai écran.

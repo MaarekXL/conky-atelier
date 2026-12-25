@@ -178,7 +178,8 @@ Comparaison du 25 décembre 2026 avec la [version 3.0.0 de ConkyForge](https://g
 ## Étape 13 · Accord avec le bureau
 
 - [x] Accorder les couleurs d’une scène au fond d’écran, ou à une image choisie, avec des textes lisibles. Recherche essayée sur les vrais réglages de Cinnamon, Xfce et MATE. GNOME et KDE sont simulés.
-- [ ] Choisir l’écran d’un thème du Studio.
+- [x] Choisir l’écran d’un thème du Studio ou de Reactor, et le suivre quand l’écran est débranché puis rebranché. Essayé sur deux écrans virtuels avec Muffin, Mutter, KWin, Xfwm4, Marco et Sway.
+- [ ] Essayer le choix de l’écran avec deux vrais moniteurs.
 - [ ] Accueillir au premier lancement.
 
 ## Versions proposées

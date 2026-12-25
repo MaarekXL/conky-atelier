@@ -23,6 +23,7 @@ Commencer par `./harness` pour identifier la version, les changements, les véri
 | Capteurs par fabricant | `atelier/metrics.py`, `atelier/nvidia.py`, `atelier/drm.py`, `atelier/drivers.py`, `atelier/metric_picker.py`, `docs/capteurs.md`, `docs/sensors.md` | `test_motion.py`, `test_language.py` |
 | Animations et données système | `atelier/motion.py`, `atelier/motion_panel.py`, `atelier/metrics.py`, `docs/animations-1.2.9.md` | `test_motion.py`, `test_keyframes.py`, `test_visual_editor.py`, `./harness render` |
 | Scène du Studio sur le bureau | `atelier/scene_player.py`, `atelier/library.py`, `atelier/app.py` | `test_desktop_scene.py`, `test_regressions.py` |
+| Choix de l’écran | `atelier/screens.py`, `atelier/placement.py`, `atelier/reactor.py`, `atelier/scene_player.py` | `test_screens.py` avec xrandr, `test_wayland.py` |
 | Plans, estompe et règles | `atelier/fading.py`, `atelier/rules.py`, `atelier/Veil.qml`, `atelier/veil.frag`, `atelier/layers.py`, `atelier/scene_store.py` | `test_fading.py` avec picom, `test_studio_2d.py`, `./harness render` |
 | Clics sur le bureau | `atelier/actions.py`, `atelier/clicks.py`, `atelier/click_dialog.py` | `test_clicks.py` avec xdotool, `test_wayland.py` |
 | Bureau Wayland | `atelier/wayland.py`, `atelier/Layer.qml`, `docs/compatibilite.md` | `test_wayland.py`, avec Sway, Weston et grim installés |

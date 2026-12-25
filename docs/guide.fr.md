@@ -21,7 +21,7 @@ Pour un premier essai, suivez plutôt le [tutoriel du ventilateur](tutoriel-vent
 2. À gauche, **Créer** propose les quatre façons de commencer, et **Mes thèmes** contient votre bibliothèque. Un point vert signale le thème affiché. Le champ de recherche filtre la liste (1.9.0).
 3. Sélectionnez un thème, puis **Activer**, ou double-cliquez dessus. Un clic droit donne les autres actions. Le nouveau thème remplace celui qui est affiché. En cas d’échec, Atelier tente de rétablir le bureau précédent.
 4. **Personnaliser** règle les couleurs, la police, la taille et les sections des cinq thèmes classiques et de Reactor 3D. Pour une scène du Studio, ce bouton règle la qualité, et **Modifier dans le Studio** rouvre la scène (1.5.3). Cliquez ensuite sur **Activer** dans le Studio pour remplacer celle du bureau.
-5. **Options → Placer sur le bureau…** choisit un coin et des marges, ou permet de déplacer le thème à la souris.
+5. **Options → Placer sur le bureau…** choisit un coin et des marges, ou permet de déplacer le thème à la souris. Avec plusieurs écrans, il choisit aussi [celui du thème](#choisir-lécran-dun-thème--113).
 
 **Retirer du bureau** arrête un thème et le garde dans la bibliothèque.
 
@@ -367,6 +367,17 @@ Un objet presque invisible ne reçoit plus les clics. Le modèle **Flottant**, d
 | **Ultra** | 60 | Oui | 150 000 triangles |
 
 Ce choix reste sur votre ordinateur et ne modifie pas le projet. Sur batterie, l’animation est limitée à 10 images/s. Elle s’arrête quand une application en plein écran couvre la scène. Si l’ordinateur est trop lent pour la qualité choisie, Atelier propose une qualité plus légère. Voir les [mesures de performance](performances-1.2.10.md).
+
+### Choisir l’écran d’un thème · 1.13
+
+Sélectionnez une scène du Studio ou Reactor 3D dans **Mes thèmes**, puis **Options → Placer sur le bureau…**. La liste **Écran** nomme chaque écran branché, avec sa taille.
+
+- **Écran principal** suit le réglage de votre bureau, même si vous changez d’écran principal.
+- Si l’écran choisi est débranché, le thème passe sur l’écran principal. Il revient quand vous rebranchez l’écran, même sur une autre prise si l’écran donne son nom.
+- Le coin et les marges se comptent depuis l’écran choisi. La taille du thème suit aussi cet écran, sauf la taille **Standard**.
+- Faire glisser le thème sur un autre écran avec **Déplacer à la souris sur le bureau…** choisit cet écran.
+- Ce choix reste sur votre ordinateur et dans vos profils. Il ne part pas dans un projet partagé.
+- Un thème Conky classique utilise sa propre configuration : la liste n’apparaît pas.
 
 ## Agir d’un clic · 1.10
 

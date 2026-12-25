@@ -20,6 +20,7 @@ import library as lib
 import online
 import performance
 import sandbox
+import screens
 import studio
 import weather
 from editor import Editor, Preview, SceneEditor
@@ -685,7 +686,7 @@ class Window(QMainWindow):
         if not dlg.exec():
             return
 
-        previous = theme["placements"].copy()
+        previous = deepcopy({key: theme[key] for key in ("placements", "style") if key in theme})
 
         def apply(place):
             for part in parts:
@@ -700,6 +701,8 @@ class Window(QMainWindow):
             lib.ensure_theme(uid, theme)
 
         apply(dlg.result_place)
+        if dlg.screens:
+            screens.keep(theme, dlg.result_screen)
         if uid in self.displayed:
             try:
                 restart()
@@ -711,7 +714,7 @@ class Window(QMainWindow):
                         apply([anchor, gap_x + dx, gap_y + dy])
                         restart()
             except Exception:
-                theme["placements"] = previous
+                theme.update(previous)
                 restart()
                 raise
         lib.save(self.state)
