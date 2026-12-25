@@ -1,6 +1,7 @@
 """Ready-made parts of a dashboard: palettes, linked blocks and complete layouts."""
 
 import uuid
+from collections import Counter
 from contextlib import contextmanager
 from typing import NamedTuple
 
@@ -35,6 +36,7 @@ PALETTES = {
     "Crystal display": Palette("#a3b48e", "#b3c39e", "#182012", "#36432b", ("#26331c", "#34431a", "#1d3d37", "#4c2419")),
 }
 DEFAULT = "Night"
+MADE = {}  # palettes of pictures used since the start, by background
 LETTERS = ("Text", "Clock", "Date", "Counter")
 # Sources of each block. The first one tells whether this computer can feed it.
 BLOCKS = {
@@ -64,14 +66,58 @@ def current(scene):
     return next((name for name, palette in PALETTES.items() if palette.background == scene["background"]), None)
 
 
+def named(palette):
+    """A palette, or the usual one with this name."""
+    if isinstance(palette, str):
+        return PALETTES[palette]
+    MADE[palette.background] = palette
+    return palette
+
+
+def linear(value):
+    """Light of a color part between 0 and 1."""
+    return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+
+
+def luminance(color):
+    red, green, blue = (linear(int(color[i:i + 2], 16) / 255) for i in (1, 3, 5))
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+
+def contrast(a, b):
+    """From 1, invisible, to 21, black on white. A small text needs 4.5."""
+    low, high = sorted((luminance(a), luminance(b)))
+    return (high + 0.05) / (low + 0.05)
+
+
+def seen(scene):
+    """The palette of a scene, or one made of its own colors when it is no usual one."""
+    name, background = current(scene), scene["background"]
+    usual = PALETTES[name or (DEFAULT if luminance(background) < 0.18 else "Paper")]
+    if name or background in MADE:
+        return MADE.get(background, usual)
+    cards, letters, others = Counter(), Counter(), Counter()
+    for obj in scene["objects"]:
+        if not obj["original"] and not obj["texture"]:
+            found = cards if obj["kind"] == "Card" else letters if obj["kind"] in LETTERS else others
+            found[obj["color"]] += 1
+    surface = next((color for color, _ in cards.most_common(1)), usual.surface)
+    letters = sorted((color for color, _ in letters.most_common() if color not in others), key=lambda color: -contrast(color, surface))
+    ink = letters[0] if letters else usual.ink
+    muted = next((color for color in letters if contrast(color, surface) < 0.8 * contrast(ink, surface)), usual.muted)
+    free = [color for color, _ in others.most_common() if color not in (background, surface, ink, muted)]
+    accents = [*free[:4], *(color for color in usual.accents if color not in free)][:4]
+    return Palette(background, surface, ink, muted, tuple(accents))
+
+
 def roles(palette):
     return [palette.background, palette.surface, palette.ink, palette.muted, *palette.accents]
 
 
-def paint(scene, name):
+def paint(scene, palette):
     """Give every object a color of the palette. Textures and original models keep theirs."""
-    new, old = PALETTES[name], current(scene)
-    known = dict(zip(roles(PALETTES[old]), roles(new))) if old else {}
+    new, old = named(palette), seen(scene)
+    known = dict(zip(roles(old), roles(new)))
     others = {}
 
     def accent(color):
@@ -271,14 +317,14 @@ STYLES = {"Tiles": tile, "Banner": strip, "Column": line, "Minimal": plain}
 
 def block(name, style="Tiles", palette=DEFAULT, sampler=None, missing=(), looks=None):
     """Objects, links and size of one linked block."""
-    make = Maker(PALETTES[palette], sampler, missing, looks)
+    make = Maker(named(palette), sampler, missing, looks)
     size = STYLES[style](name, make)
     return *make.parts, size
 
 
 def widget(source, palette=DEFAULT, sampler=None):
     """The widget that suits a measurement, with its name."""
-    make = Maker(PALETTES[palette], sampler)
+    make = Maker(named(palette), sampler)
     name, unit = metrics.split(source)[0], metrics.unit(source)
     title = metrics.label(source)
     accents = make.palette.accents
@@ -326,7 +372,7 @@ def sized(*sides):
 def dashboard(layout, palette, font, names, sampler=None, missing=(), looks=None):
     """A complete flat scene, with a window that fits its content."""
     scene = store.empty()
-    scene.update(background=PALETTES[palette].background, font=font)
+    scene.update(background=named(palette).background, font=font)
     names = [name for name in BLOCKS if name in names]
     lines = []
     for row in arrange(layout, names):

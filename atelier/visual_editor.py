@@ -989,8 +989,9 @@ class Studio(QMainWindow):
     def repaint_all(self, name):
         self.edit_motion(lambda data: blocks.paint(data, name))
 
-    def palette_name(self):
-        return blocks.current(self.doc.data) or blocks.DEFAULT
+    def palette(self):
+        """New blocks take the colors of the scene, even those of a wallpaper. An empty scene has the usual ones."""
+        return blocks.seen(self.doc.data) if self.doc.items or blocks.current(self.doc.data) else blocks.DEFAULT
 
     def insert(self, objects, bindings, size, spot=None):
         """Add linked objects at a place of the scene, or at the first free one."""
@@ -1225,11 +1226,11 @@ class Studio(QMainWindow):
         self.later.start()
 
     def insert_block(self, name, style="Tiles"):
-        self.insert(*blocks.block(name, style, self.palette_name(), self.bindings.sampler))
+        self.insert(*blocks.block(name, style, self.palette(), self.bindings.sampler))
 
     def insert_measure(self, source, spot=None):
         if agree(self, source):
-            self.insert(*blocks.widget(source, self.palette_name(), self.bindings.sampler), spot)
+            self.insert(*blocks.widget(source, self.palette(), self.bindings.sampler), spot)
 
     def resize_scene(self, _):
         size = self.size.currentData()
@@ -1524,7 +1525,7 @@ class Studio(QMainWindow):
         if self.flat.isChecked() and kind in store.WIDGETS:
             values.setdefault("z", 0)
         if kind == "Card":
-            values.setdefault("color", blocks.PALETTES[self.palette_name()].surface)
+            values.setdefault("color", blocks.named(self.palette()).surface)
         try:
             self.doc.add(store.item(kind, **values))
         except ValueError as exc:

@@ -1,6 +1,6 @@
 # Conky Atelier guide
 
-This guide covers version 1.12.1. Features marked **1.3** are missing from 1.2.8 and earlier. [Français](guide.fr.md)
+This guide covers version 1.13.0. Features marked **1.3** are missing from 1.2.8 and earlier. [Français](guide.fr.md)
 
 - [Choose and adjust a theme](#choose-and-adjust-a-theme)
 - [Start from a gallery model](#start-from-a-gallery-model)
@@ -103,6 +103,7 @@ The dashboard opens in the **Studio 2D** tab.
 - **+ Block** adds a card that is already linked: clock, processor, memory, disk, network, battery, programs, weather or music. **Compact** offers smaller ones.
 - **Measurements…** opens the list of readings. Drag a line onto the scene: the widget that suits it is created and linked.
 - **Colors** and **Font** change the whole scene in one click. Your images and the original materials of models stay the same.
+- **My wallpaper** (1.13.0), in the **Colors** menu and in the assistant, matches the whole scene to your wallpaper.
 - **Font → Google Fonts…** (1.12.1) opens about 1,800 free fonts. Click a font to see it, then **Use this font**.
 - **Size on the desktop** sets the window, whose edge is visible in Studio. **Fit to the content** sets it for you. Every size follows the screen, except **Standard**.
 
@@ -209,6 +210,16 @@ Choose **Font → Google Fonts…**, then **Show the fonts**. Google sends the l
 - The project keeps its own copy, with the name of the authors and the license. The person who receives it downloads nothing.
 - The font applies to the whole scene. The five usual fonts stay in the same menu.
 - A font file is limited to 4 MiB, which leaves out some Asian fonts.
+
+### Colors of your wallpaper · 1.13
+
+Choose **Colors → My wallpaper**. Atelier reads the picture of your desktop and makes a background, a card color, two text colors and four accents from it. A light wallpaper gives a light palette. The colors are adjusted so that texts stay readable.
+
+- **From a picture…** does the same with the picture of your choice.
+- Cinnamon, GNOME, KDE, MATE and Xfce tell their wallpaper. Elsewhere, and with the trial Flatpak, Atelier asks you to choose the picture.
+- The picture is not changed, sent or copied into the project. Only the colors are written there.
+- The colors do not follow a new wallpaper: click again. With a slideshow, Atelier uses the first picture.
+- **Undo** brings back the previous colors in one step.
 
 ### Backgrounds moved by a shader · 1.8
 

@@ -66,7 +66,9 @@ class SceneTests(unittest.TestCase):
         self.assertEqual((picture["color"], model["color"]), ("#ffffff", "#010203"))
         core, ring, halo = (o["color"] for o in scene["objects"][:3])
         self.assertEqual(len({core, ring, halo}), 3)  # different colors stay different
-        self.assertEqual({o["color"] for o in scene["objects"] if o["kind"] in ("Clock", "Text")}, {palette.ink})
+        # The main letters stay ahead of the others.
+        self.assertEqual({o["kind"]: o["color"] for o in scene["objects"] if o["kind"] in ("Clock", "Text")},
+                         {"Clock": palette.ink, "Text": palette.muted})
 
     def test_blocks_stay_in_their_card(self):
         for style in blocks.STYLES:

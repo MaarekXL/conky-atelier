@@ -1,6 +1,6 @@
 # Guide de Conky Atelier
 
-Ce guide décrit la version 1.12.1. Les fonctions marquées **1.3** manquent dans la 1.2.8 et les versions plus anciennes. [English](guide.md)
+Ce guide décrit la version 1.13.0. Les fonctions marquées **1.3** manquent dans la 1.2.8 et les versions plus anciennes. [English](guide.md)
 
 - [Choisir et régler un thème](#choisir-et-régler-un-thème)
 - [Partir d’un modèle de la galerie](#partir-dun-modèle-de-la-galerie)
@@ -103,6 +103,7 @@ Le tableau de bord s’ouvre dans l’onglet **Studio 2D**.
 - **+ Bloc** ajoute une carte déjà reliée : horloge, processeur, mémoire, disque, réseau, batterie, programmes, météo ou musique. **Compact** propose les mêmes en plus petit.
 - **Mesures…** ouvre la liste des mesures. Glissez une ligne sur la scène : le widget qui convient est créé et relié.
 - **Couleurs** et **Police** changent toute la scène en un clic. Vos images et les matériaux d’origine des modèles ne changent pas.
+- **Mon fond d’écran** (1.13.0), dans le menu **Couleurs** et dans l’assistant, accorde toute la scène à votre fond d’écran.
 - **Police → Google Fonts…** (1.12.1) ouvre environ 1 800 polices libres. Cliquez sur une police pour la voir, puis sur **Utiliser cette police**.
 - **Taille sur le bureau** règle la fenêtre, dont le cadre est visible dans le Studio. **Ajuster au contenu** la règle pour vous. Toutes les tailles suivent celle de l’écran, sauf la taille **Standard**.
 
@@ -209,6 +210,16 @@ Choisissez **Police → Google Fonts…**, puis **Afficher les polices**. Google
 - Le projet garde sa propre copie, avec le nom des auteurs et la licence. La personne qui le reçoit ne télécharge rien.
 - La police s’applique à toute la scène. Les cinq polices habituelles restent dans le même menu.
 - Un fichier de police est limité à 4 Mio, ce qui écarte certaines polices asiatiques.
+
+### Couleurs de votre fond d’écran · 1.13
+
+Choisissez **Couleurs → Mon fond d’écran**. Atelier lit l’image de votre bureau et en tire un fond, une couleur de carte, deux couleurs de texte et quatre accents. Un fond d’écran clair donne une palette claire. Les couleurs sont ajustées pour que les textes restent lisibles.
+
+- **D’après une image…** fait de même avec l’image de votre choix.
+- Cinnamon, GNOME, KDE, MATE et Xfce indiquent leur fond d’écran. Ailleurs, et avec le Flatpak d’essai, Atelier vous demande de choisir l’image.
+- L’image n’est ni modifiée, ni envoyée, ni copiée dans le projet. Seules les couleurs y sont écrites.
+- Les couleurs ne suivent pas un changement de fond d’écran : cliquez de nouveau. Avec un diaporama, Atelier utilise la première image.
+- **Annuler** rend les couleurs précédentes en une fois.
 
 ### Fonds animés par un shader · 1.8
 

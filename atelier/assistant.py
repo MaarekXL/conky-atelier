@@ -1,8 +1,11 @@
 """One window from an empty desktop to a personal dashboard."""
 
+from pathlib import Path
+
 import blocks
 import metrics
 import scene_store as store
+import wallpaper
 import weather
 from language import tr
 from PyQt6.QtCore import QSize, Qt, QTimer
@@ -12,9 +15,11 @@ from PyQt6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QDialog,
+    QFileDialog,
     QGridLayout,
     QHBoxLayout,
     QLabel,
+    QMessageBox,
     QPushButton,
     QVBoxLayout,
     QWidget,
@@ -23,9 +28,29 @@ from scene_actions import Document
 from weather_dialog import CityDialog
 
 
-def swatch(name, size=QSize(64, 34)):
+def matched(parent, pick=False):
+    """The palette of the wallpaper, or of a picture that the user chooses. None when they give up."""
+    found = None if pick else wallpaper.find()
+    try:
+        if found:
+            return wallpaper.palette(wallpaper.load(found))
+    except (OSError, ValueError):
+        pass  # a format that Qt cannot read
+    title = tr("Choose a picture") if pick else tr("Wallpaper not found or unreadable: choose its picture")
+    name, _ = QFileDialog.getOpenFileName(
+        parent, title, "", tr("Pictures") + f" ({wallpaper.patterns()})")
+    if not name:
+        return None
+    try:
+        return wallpaper.palette(wallpaper.load(Path(name)))
+    except (OSError, ValueError):
+        QMessageBox.warning(parent, "Conky Atelier", tr("This picture cannot be read."))
+        return None
+
+
+def swatch(palette, size=QSize(64, 34)):
     """A card and the four accents of a palette."""
-    palette = blocks.PALETTES[name]
+    palette = blocks.named(palette)
     icon = QPixmap(size * 2)
     icon.setDevicePixelRatio(2)
     icon.fill(QColor(palette.background))
@@ -45,7 +70,13 @@ def swatch(name, size=QSize(64, 34)):
 
 
 def swatches(panel, chosen):
-    """A small panel with every palette. chosen receives the name."""
+    """A small panel with every palette. chosen receives its name, or the palette of a picture."""
+    def match(pick):
+        panel.window().close()
+        palette = matched(panel.parentWidget() and panel.window().parentWidget(), pick)
+        if palette:
+            chosen(palette)
+
     grid = QGridLayout(panel)
     grid.setContentsMargins(8, 8, 8, 8)
     buttons = {}
@@ -57,7 +88,14 @@ def swatches(panel, chosen):
         b.setAccessibleName(tr(name))
         b.clicked.connect(lambda _=False, n=name: (panel.window().close(), chosen(n)))
         grid.addWidget(b, i // 4, i % 4)
+    for i, name in enumerate(MATCHES):
+        b = buttons[name] = QPushButton(tr(name))
+        b.clicked.connect(lambda _=False, pick=bool(i): match(pick))
+        grid.addWidget(b, len(blocks.PALETTES) // 4 + 1, 2 * i, 1, 2)
     return buttons
+
+
+MATCHES = ("My wallpaper", "From a picture…")
 
 
 class Assistant(QDialog):
@@ -88,6 +126,17 @@ class Assistant(QDialog):
         self.layouts = self.choices(options, blocks.LAYOUTS, 2)
         self.heading(options, "Colors")
         self.palettes = self.choices(options, blocks.PALETTES, 4, swatch)
+        self.match = None  # palette of a picture
+        line = QHBoxLayout()
+        self.wall, picture = (QPushButton(tr(name)) for name in MATCHES)
+        self.wall.setCheckable(True)
+        self.wall.setIconSize(QSize(36, 20))
+        for b, pick in ((self.wall, False), (picture, True)):
+            b.setAutoDefault(False)
+            b.clicked.connect(lambda _=False, pick=pick: self.use_picture(pick))
+            line.addWidget(b)
+        self.palettes.buttonClicked.connect(self.use_usual)
+        options.addLayout(line)
         self.heading(options, "Font")
         self.font_box = QComboBox()
         for name in store.FONTS:
@@ -181,6 +230,24 @@ class Assistant(QDialog):
         layout.addLayout(grid)
         return group
 
+    def use_picture(self, pick):
+        """The colors of the wallpaper, or those of another picture."""
+        self.match = matched(self, pick) or self.match
+        self.wall.setChecked(bool(self.match))
+        if self.match:
+            self.wall.setIcon(swatch(self.match))
+            self.palettes.setExclusive(False)  # no usual palette is chosen any more
+            for b in self.palettes.buttons():
+                b.setChecked(False)
+            self.palettes.setExclusive(True)
+        self.rebuild()
+
+    def use_usual(self, _):
+        self.match = None
+        self.wall.setChecked(False)
+        self.wall.setIcon(QIcon())
+        self.rebuild()
+
     def list_looks(self):
         """The styles of the gauges or of the bars, depending on the layout."""
         kind = blocks.MAIN.get(self.layouts.checkedButton().property("choice"))
@@ -207,7 +274,7 @@ class Assistant(QDialog):
         if not hasattr(self, "scene"):
             return  # still being built
         names, layout = self.names(), self.layouts.checkedButton().property("choice")
-        self.scene = blocks.dashboard(layout, self.palettes.checkedButton().property("choice"),
+        self.scene = blocks.dashboard(layout, self.match or self.palettes.checkedButton().property("choice"),
                                       self.font_box.currentData(), names, self.sampler, self.missing,
                                       {blocks.MAIN.get(layout): self.look_box.currentData()})
         document = Document(self.scene, store.Assets("."))

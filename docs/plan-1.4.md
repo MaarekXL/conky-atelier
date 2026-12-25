@@ -175,6 +175,12 @@ Comparaison du 25 décembre 2026 avec la [version 3.0.0 de ConkyForge](https://g
 - [x] Donner l’adresse IP privée, et l’adresse publique après accord.
 - [ ] Essayer les mesures sur une vraie carte AMD, NVIDIA et Intel séparée.
 
+## Étape 13 · Accord avec le bureau
+
+- [x] Accorder les couleurs d’une scène au fond d’écran, ou à une image choisie, avec des textes lisibles. Recherche essayée sur les vrais réglages de Cinnamon, Xfce et MATE. GNOME et KDE sont simulés.
+- [ ] Choisir l’écran d’un thème du Studio.
+- [ ] Accueillir au premier lancement.
+
 ## Versions proposées
 
 | Version | Contenu |
@@ -194,5 +200,6 @@ Comparaison du 25 décembre 2026 avec la [version 3.0.0 de ConkyForge](https://g
 | **1.11.0** | Étape 10, plans, estompe et 36 modèles. Non publié |
 | **1.12.0** | Étape 11, consolidation : MATE, KDE, règles et panneau du Studio. Non publié |
 | **1.12.1** | Étape 12, polices de Google Fonts, capteurs AMD, Intel et NVIDIA, adresses IP. Non publié |
+| **1.13.0** | Étape 13, accord avec le bureau. En cours |
 
 Les images clés et les effets holographiques, prévus pour la 1.3.1 et la 1.3.2 dans le [plan 1.3](plan-1.3.md), passent après la 1.4.0. Ils apportent moins à un nouvel utilisateur.

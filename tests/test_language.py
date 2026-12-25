@@ -9,6 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import app
+import assistant
 import blocks
 import drivers
 import font_dialog
@@ -59,6 +60,7 @@ def sources():
                     and isinstance(node.args[0], ast.Constant):
                 found.add(node.args[0].value)
     found.update(store.KINDS, store.FINISHES, performance.QUALITIES, motion.ANIMATIONS)
+    found.update(assistant.MATCHES)
     found.update(blocks.PALETTES, blocks.BLOCKS, blocks.LAYOUTS, store.SIZES, store.FONTS)
     found.update(templates.TEMPLATES, (entry.about for entry in templates.TEMPLATES.values()), [templates.LICENSE])
     found.update(name for names in store.STYLES.values() for name in names if name)
