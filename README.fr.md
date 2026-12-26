@@ -37,10 +37,10 @@ sudo apt install ./conky-atelier_1.13.1-1_all.deb
 
 ### Flatpak
 
-Téléchargez `conky-atelier_1.13.0_x86_64.flatpak` depuis la [page de la version](https://github.com/MaarekXL/conky-atelier/releases/tag/v1.13.0), puis exécutez cette commande depuis le dossier de téléchargement. La première installation télécharge aussi l’environnement KDE depuis Flathub, soit plus d’un Go.
+Téléchargez `conky-atelier_1.13.1_x86_64.flatpak` depuis la [page de la version](https://github.com/MaarekXL/conky-atelier/releases/tag/v1.13.1), puis exécutez cette commande depuis le dossier de téléchargement. La première installation télécharge aussi l’environnement KDE depuis Flathub, soit plus d’un Go.
 
 ```sh
-flatpak install --user ./conky-atelier_1.13.0_x86_64.flatpak
+flatpak install --user ./conky-atelier_1.13.1_x86_64.flatpak
 ```
 
 Le Flatpak ne peut pas lire les programmes les plus actifs, les services en échec ni les mises à jour disponibles. Ses boutons sur le bureau ne pilotent que la musique, et il ne se met pas à jour tout seul. Il a été essayé sur Ubuntu 24.04 et Linux Mint 22 dans des conteneurs, pas encore sur de vrais bureaux.

@@ -33,6 +33,9 @@
   <url type="vcs-browser">https://github.com/MaarekXL/conky-atelier</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.13.1" date="2026-12-26">
+      <url type="details">https://github.com/MaarekXL/conky-atelier/releases/tag/v1.13.1</url>
+    </release>
     <release version="1.13.0" date="2026-12-25">
       <url type="details">https://github.com/MaarekXL/conky-atelier/releases/tag/v1.13.0</url>
     </release>
