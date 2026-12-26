@@ -67,6 +67,8 @@ def main():
         place(view, app, lambda area: store.window(document.data["size"], area.width(), area.height()))
         view.render_scene(document)
         mouse = clicks.Clicks(view, document.data) if clickable else None
+        view.prepare()
+        view.play("playing")
         view.show()
         deadline = time.monotonic() + LOAD_SECONDS
         while not view.panel.modelsReady() and time.monotonic() < deadline and not stopping:
@@ -80,7 +82,6 @@ def main():
         if mouse:
             mouse.start()
         cost = performance.frame_cost(view)
-        view.play("playing")
         notify_ready(view, "Scene", f"{cost:.1f} ms per frame")
         performance.FullscreenWatch(view).changed.connect(view.suspend)
         code = 0 if stopping else app.exec()

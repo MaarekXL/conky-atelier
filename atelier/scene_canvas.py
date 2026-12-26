@@ -92,6 +92,7 @@ class Canvas(QQuickWidget):
         self.measure = Measure(self)
         self.measure.done.connect(self.measured)
         self.values = {}
+        self.awaited = {}
         self.readings = {}
         self.simulated = None
         self.mode = "stopped"
@@ -191,7 +192,7 @@ class Canvas(QQuickWidget):
             self.last = time.monotonic()
             self.animation.start(round(1000 / rate))
         links = self.links()
-        self.readings = {link["id"]: self.values[link["source"]] for link in links if link["source"] in self.values}
+        self.readings = self.awaited | {link["id"]: self.values[link["source"]] for link in links if link["source"] in self.values}
         if self.suspended or (not links and not moving):
             self.sampling.stop()
             return
@@ -202,11 +203,18 @@ class Canvas(QQuickWidget):
         elif len(self.readings) < len(links):
             self.request()
 
-    def request(self):
+    def request(self, hidden=False):
         """The power source sets the frame rate even without a system link."""
-        if self.isVisible() and not self.measure.isRunning():
+        if (self.isVisible() or hidden) and not self.measure.isRunning():
             self.measure.names = {link["source"] for link in self.links()}
             self.measure.start()
+
+    def prepare(self):
+        """Before the window appears: a dash for each reading until the sensors answer, never the values of the Studio.
+
+        A rule waits for its first reading by itself."""
+        self.awaited = dict.fromkeys(link["id"] for link in self.scene["bindings"])
+        self.request(hidden=True)
 
     def measured(self, values, unplugged):
         self.values, self.unplugged = values, unplugged
