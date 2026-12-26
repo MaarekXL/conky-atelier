@@ -1,6 +1,6 @@
 # Conky Atelier
 
-Commencer par `./harness` pour identifier la version, les changements, les vérifications précédentes et les tâches ouvertes. La demande en cours fixe le périmètre. [Le plan du Studio 3D](docs/plan-1.3.md) décrit des fonctionnalités prévues. Cocher uniquement les tâches dont le résultat a été vérifié.
+Commencer par `./harness` pour identifier la version, les changements, les vérifications précédentes et les tâches ouvertes. La demande en cours fixe le périmètre. [Le plan 1.4](docs/plan-1.4.md) décrit ce qui est fait et ce qui reste à faire. Cocher uniquement les tâches dont le résultat a été vérifié.
 
 ## Où intervenir
 

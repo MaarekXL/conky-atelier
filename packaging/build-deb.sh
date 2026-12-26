@@ -10,6 +10,7 @@ install -d "$stage/DEBIAN" "$stage/etc/xdg/autostart" "$output"
 install -m 644 packaging/control "$stage/DEBIAN/control"
 install -m 755 packaging/prerm "$stage/DEBIAN/prerm"
 packaging/install-files.sh "$stage" /usr
+install -Dm 644 packaging/copyright "$stage/usr/share/doc/conky-atelier/copyright"
 sed '/^MimeType=/d; s/^Exec=.*/Exec=conky-atelier --session/' packaging/conky-atelier.desktop > "$stage/etc/xdg/autostart/conky-atelier.desktop"
 version=$(sed -n 's/^Version: //p' packaging/control)
 # One date per version. With the same date and size, Python would keep the compiled code of the previous one.

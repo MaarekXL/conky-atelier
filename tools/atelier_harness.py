@@ -16,7 +16,7 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 PYTHON = "/usr/bin/python3"
 INSTALLED = Path("/usr/share/conky-atelier")
-PLAN = ROOT / "docs/plan-1.3.md"
+PLAN = ROOT / "docs/plan-1.4.md"
 # What a package must prove before a release. A missing suite is a failed check.
 DOMAINS = {"Import": ("test_models", "test_regressions", "test_community"),
            "Rendu": ("test_reactor", "test_performance", "test_desktop_scene", "test_wayland"),
@@ -154,7 +154,7 @@ def context(args):
     print("Sélection pour test --changed ·", ", ".join(select(files)))
     tasks = re.findall(r"^- \[([ xX])\] (.+)$", PLAN.read_text(), re.M)
     todo = [task for flag, task in tasks if flag == " "]
-    print(f"Plan 1.3 · {len(tasks)-len(todo)}/{len(tasks)} cases cochées · docs/plan-1.3.md")
+    print(f"Plan 1.4 · {len(tasks)-len(todo)}/{len(tasks)} cases cochées · docs/{PLAN.name}")
     for item in todo[:3]:
         print("  ☐", item)
     current = fingerprint()

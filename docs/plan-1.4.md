@@ -1,6 +1,6 @@
 # Conky Atelier 1.4 · Galerie, studio rapide et mesures complètes
 
-**Statut** — Étape 1 publiée dans la 1.3.1. Étape 2 publiée dans la 1.3.2. Étape 3 publiée dans la 1.4.0. Étape 4 commencée dans la 1.5.0, publication à faire. Étape 5 publiée dans la 1.6.0, un point reste ouvert. Étapes 6 à 13 publiées dans la 1.13.0, avec des essais encore ouverts sur du vrai matériel. Cocher uniquement les tâches dont le résultat a été vérifié.
+**Statut** — Étape 1 publiée dans la 1.3.1. Étape 2 publiée dans la 1.3.2. Étape 3 publiée dans la 1.4.0. Étape 4 commencée dans la 1.5.0 : le dépôt est public, Flathub et le catalogue en ligne restent à faire. Étape 5 publiée dans la 1.6.0, complétée par la 1.12.1. Étapes 6 à 13 publiées dans la 1.13.0. Les autres cases ouvertes demandent du vrai matériel ou une autre personne. Cocher uniquement les tâches dont le résultat a été vérifié.
 
 ## Objectif
 
@@ -83,7 +83,8 @@ Chaque modèle est une scène modifiable, créée pour Atelier, avec sa miniatur
 
 ## Étape 4 · Atteindre le public
 
-- [ ] Rendre le dépôt public, avec des captures et une courte vidéo. Décision du propriétaire.
+- [x] Rendre le dépôt public, avec des captures.
+- [x] Ajouter une courte vidéo de démonstration au README, en français et en anglais.
 - [x] Étudier Wayland avec un prototype : KDE et les bureaux compatibles `layer-shell`, puis GNOME, qui demande une autre solution. Résultats dans [Compatibilité](compatibilite.md).
 - [x] Prendre en charge Wayland dans l’application pour les bureaux `layer-shell`, à titre expérimental.
 - [ ] Vérifier Wayland sur un vrai bureau KDE et sur GNOME.
@@ -96,7 +97,7 @@ Chaque modèle est une scène modifiable, créée pour Atelier, avec sa miniatur
 - [x] Proposer le Flatpak en téléchargement, à côté du paquet Debian, dans le dépôt public.
 - [ ] Déposer la demande sur Flathub, avec une recette écrite sans IA.
 - [x] Accepter les modèles de la communauté, avec contrôle du fichier et licence obligatoire.
-- [ ] Ouvrir un catalogue en ligne de ces modèles. Demande un dépôt public.
+- [ ] Ouvrir un catalogue en ligne de ces modèles.
 
 ## Étape 5 · Plus de styles que ConkyForge
 
@@ -118,7 +119,8 @@ Comparaison du 25 décembre 2026 avec la [version 3.0.0 de ConkyForge](https://g
 - [x] Ajouter la météo et la musique. Rien n’est envoyé avant le choix d’une ville.
 - [x] Auditer le code et garder les règles dans `test_hygiene.py`.
 - [x] Mesurer la consommation des treize nouveaux modèles sur un vrai bureau. Résultats dans [Performances](performances-1.2.10.md#modèles-ajoutés-dans-la-160).
-- [ ] Décider de l’adresse IP publique et des courriels, qui demandent un service extérieur ou un mot de passe.
+- [x] Ajouter l’adresse IP publique, après accord de l’utilisateur. Fait dans la 1.12.1.
+- [ ] Décider des courriels non lus, qui demandent un mot de passe.
 
 ## Étape 6 · Mouvement et effets
 
@@ -204,5 +206,6 @@ Comparaison du 25 décembre 2026 avec la [version 3.0.0 de ConkyForge](https://g
 | **1.12.0** | Étape 11, consolidation : MATE, KDE, règles et panneau du Studio. Publié avec la 1.13.0 |
 | **1.12.1** | Étape 12, polices de Google Fonts, capteurs AMD, Intel et NVIDIA, adresses IP. Publié avec la 1.13.0 |
 | **1.13.0** | Étape 13, accord avec le bureau |
+| **1.13.1** | Vraies mesures dès l’affichage d’un thème, adresse du dépôt et licence dans le paquet Debian |
 
-Les images clés et les effets holographiques, prévus pour la 1.3.1 et la 1.3.2 dans le [plan 1.3](plan-1.3.md), passent après la 1.4.0. Ils apportent moins à un nouvel utilisateur.
+Les images clés et les effets holographiques, prévus pour la 1.3.1 et la 1.3.2 dans le [plan 1.3](plan-1.3.md), sont arrivés dans la 1.7.0. Ils apportaient moins à un nouvel utilisateur.

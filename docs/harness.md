@@ -1,6 +1,6 @@
 # Développer Conky Atelier avec le harness
 
-Depuis la racine du dépôt sous Debian 13, lancer `./harness`. Cette commande en lecture seule affiche la version du paquet, la branche, les changements, les trois prochaines cases ouvertes du [plan 1.3](plan-1.3.md) et les derniers contrôles locaux. Le compteur reflète les cases cochées dans le document.
+Depuis la racine du dépôt sous Debian 13, lancer `./harness`. Cette commande en lecture seule affiche la version du paquet, la branche, les changements, les trois prochaines cases ouvertes du [plan 1.4](plan-1.4.md) et les derniers contrôles locaux. Le compteur reflète les cases cochées dans le document.
 
 ## Choisir une commande
 
