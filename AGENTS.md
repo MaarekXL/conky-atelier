@@ -28,7 +28,7 @@ Commencer par `./harness` pour identifier la version, les changements, les véri
 | Plans, estompe et règles | `atelier/fading.py`, `atelier/rules.py`, `atelier/Veil.qml`, `atelier/veil.frag`, `atelier/layers.py`, `atelier/scene_store.py` | `test_fading.py` avec picom, `test_studio_2d.py`, `./harness render` |
 | Clics sur le bureau | `atelier/actions.py`, `atelier/clicks.py`, `atelier/click_dialog.py` | `test_clicks.py` avec xdotool, `test_wayland.py` |
 | Bureau Wayland | `atelier/wayland.py`, `atelier/Layer.qml`, `docs/compatibilite.md` | `test_wayland.py`, avec Sway, Weston et grim installés |
-| Flatpak d’essai | `atelier/sandbox.py`, `atelier/autostart.py`, `packaging/flatpak/`, `packaging/build-flatpak.sh`, `docs/compatibilite.md` | `test_sandbox.py`, `test_autostart.py`, puis construction locale |
+| Flatpak d’essai | `atelier/sandbox.py`, `atelier/autostart.py`, `packaging/flatpak/`, `packaging/build-flatpak.sh`, `packaging/flatpak-repo.sh`, `docs/compatibilite.md`, `docs/depot-flatpak.md` | `test_sandbox.py`, `test_autostart.py`, puis construction locale |
 | Qualité, pause en plein écran, mesures | `atelier/performance.py`, `tools/benchmark.py`, `docs/performances-1.2.10.md` | `test_performance.py`, `./harness bench` |
 | Reactor 3D | `atelier/reactor.py`, `atelier/Reactor.qml`, `atelier/plasma.*` | `test_reactor.py` |
 | Outillage et paquet Debian | `tools/`, `harness`, `packaging/`, `.github/workflows/debian.yml` | `test_harness.py`, `test_hygiene.py`, `./packaging/check-deb.sh` |
