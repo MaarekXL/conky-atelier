@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conky Atelier · Flatpak</title>
+<meta name="description" content="Install Conky Atelier and receive its updates with Flatpak.">
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #10191b; color: #e6efeb; font: 17px/1.6 system-ui, sans-serif; }
+main { max-width: 46rem; margin: 0 auto; padding: 3rem 1.25rem 4rem; }
+h1 { margin: 0; font-size: 2.2rem; line-height: 1.2; }
+h2 { margin: 2.5rem 0 .5rem; font-size: 1.3rem; }
+p { margin: .6rem 0; }
+a { color: #b9ee8c; }
+img { display: block; width: 100%; height: auto; margin: 2rem 0; border-radius: 10px; }
+pre { margin: .8rem 0; padding: 1rem; white-space: pre-wrap; overflow-wrap: anywhere; background: #1b282a; border-radius: 8px; font-size: .92rem; }
+section + section { margin-top: 3rem; padding-top: .5rem; border-top: 1px solid #2c3c3e; }
+.quiet { color: #a9bab5; font-size: .92rem; }
+.key { overflow-wrap: anywhere; font-family: monospace; }
+</style>
+</head>
+<body>
+<main>
+<h1>Conky Atelier</h1>
+<p>Animated dashboards for the Linux desktop. Version @VERSION@.</p>
+<img src="demo.webp" alt="Conky Atelier showing several dashboards on a desktop">
+<section>
+<h2>Install</h2>
+<pre><code>flatpak install --user @URL@/conky-atelier.flatpakref</code></pre>
+<p>The first installation also downloads the KDE runtime from Flathub, more than 1 GB. For computers with an x86_64 processor.</p>
+<h2>Update</h2>
+<pre><code>flatpak update</code></pre>
+<p>Your software manager can also install the updates. If you installed Atelier from a downloaded file, remove it once with this command, then run the installation command. Your themes are kept.</p>
+<pre><code>flatpak uninstall --user io.github.MaarekXL.ConkyAtelier</code></pre>
+<p>On Debian 13, prefer the <a href="https://github.com/MaarekXL/conky-atelier/releases/latest">Debian package</a>: it gives access to every reading. <a href="https://github.com/MaarekXL/conky-atelier/blob/main/README.md#flatpak">Limits of the Flatpak</a></p>
+</section>
+<section lang="fr">
+<h2>Installer</h2>
+<pre><code>flatpak install --user @URL@/conky-atelier.flatpakref</code></pre>
+<p>La première installation télécharge aussi l’environnement KDE depuis Flathub, soit plus d’un Go. Pour les ordinateurs à processeur x86_64.</p>
+<h2>Mettre à jour</h2>
+<pre><code>flatpak update</code></pre>
+<p>Votre logithèque peut aussi installer les mises à jour. Si vous avez installé Atelier depuis un fichier téléchargé, retirez-le une fois avec cette commande, puis lancez la commande d’installation. Vos thèmes sont conservés.</p>
+<pre><code>flatpak uninstall --user io.github.MaarekXL.ConkyAtelier</code></pre>
+<p>Sous Debian 13, préférez le <a href="https://github.com/MaarekXL/conky-atelier/releases/latest">paquet Debian</a> : il donne accès à toutes les mesures. <a href="https://github.com/MaarekXL/conky-atelier/blob/main/README.fr.md#flatpak">Limites du Flatpak</a></p>
+</section>
+<section class="quiet">
+<p><a href="https://github.com/MaarekXL/conky-atelier">Source code</a>, GPL-3.0-or-later. Signing key: <span class="key">@FINGERPRINT@</span></p>
+</section>
+</main>
+</body>
+</html>
