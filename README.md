@@ -2,7 +2,11 @@
 
 Animated dashboards for your Linux desktop: clock, weather, music and system readings, in 2D or 3D. Pick a model, or compose your own without programming. [Français](README.fr.md)
 
-**[Download version 1.13.0](https://github.com/MaarekXL/conky-atelier/releases/latest)** · [Guide](docs/guide.md) · [Report a problem](https://github.com/MaarekXL/conky-atelier/issues)
+**[Download version 1.13.1](https://github.com/MaarekXL/conky-atelier/releases/latest)** · [Guide](docs/guide.md) · [Report a problem](https://github.com/MaarekXL/conky-atelier/issues)
+
+![Choosing a model, matching the wallpaper, then changing the colors and the font in the Studio](docs/images/demo-en.webp)
+
+Filmed without cuts on a virtual desktop.
 
 | ![Cherry trees](atelier/examples/gallery/en-Cherry%20trees.jpg) | ![Rings](atelier/examples/gallery/en-Rings.jpg) | ![Campfire](atelier/examples/gallery/en-Campfire.jpg) |
 |:---:|:---:|:---:|
@@ -25,10 +29,10 @@ Cinnamon on X11 is the reference desktop. GNOME, KDE Plasma, Xfce and MATE were 
 
 ### Debian package
 
-Download the [Debian package](packages/conky-atelier_1.13.0-1_all.deb) and run this command from the download directory.
+Download the [Debian package](packages/conky-atelier_1.13.1-1_all.deb) and run this command from the download directory.
 
 ```sh
-sudo apt install ./conky-atelier_1.13.0-1_all.deb
+sudo apt install ./conky-atelier_1.13.1-1_all.deb
 ```
 
 ### Flatpak

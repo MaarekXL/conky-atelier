@@ -95,6 +95,17 @@ class HarnessTests(unittest.TestCase):
         code = re.search('^VERSION = "(.+)"$', (ROOT / "atelier/portable.py").read_text(), re.M)[1]
         self.assertEqual(harness.version(), code + "-1")
 
+    def test_package_names_its_page_and_its_license(self):
+        control = (ROOT / "packaging/control").read_text()
+        page = re.search(r"^Homepage: (\S+)$", control, re.M)[1]
+        rights = (ROOT / "packaging/copyright").read_text()
+        self.assertIn(f"Source: {page}\n", rights)
+        self.assertIn("License: GPL-3.0-or-later\n", rights)
+        for readme in ROOT.glob("README*.md"):
+            self.assertIn(page + "/releases", readme.read_text())
+        import templates
+        self.assertIn(f"{len(templates.TEMPLATES)} models", control)
+
     def test_timeout_stops_process(self):
         with tempfile.TemporaryDirectory() as folder:
             with self.assertRaises(subprocess.TimeoutExpired):

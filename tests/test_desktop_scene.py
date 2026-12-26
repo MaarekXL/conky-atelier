@@ -14,6 +14,9 @@ import app
 import library as lib
 import motion
 import performance
+import rules
+import scene_canvas
+import scene_player
 import scene_store as store
 from desktop import DesktopCase
 from PyQt6.QtTest import QTest
@@ -82,6 +85,31 @@ class DesktopSceneTests(DesktopCase):
         window.deactivate_uid(uid)
         self.assertEqual(self.titles(), [])
         self.assertEqual(list(temp.glob("atelier-scene-*")), [])
+
+    def test_a_theme_never_shows_the_values_of_the_studio(self):
+        _, path = self.project("Mesure")
+        scene, project, _ = store.load(path, store.Assets(self.work))
+        gauge = store.item("Gauge", value=68)
+        scene["objects"] = [gauge]
+        scene["bindings"] = [{**motion.binding("memory.used", gauge["id"], "value"), "out_low": 5, "out_high": 5}]
+        scene["rules"] = [rules.rule("memory.used", gauge["id"], "above", 0)]
+        store.write(path, scene, store.Assets(self.work), project, overwrite=True)
+        seen = []
+
+        class Watched(scene_canvas.Canvas):
+            def show(self):
+                seen.append(self.frames)
+                self.measure.wait()
+                QTest.qWait(50)
+                self.advance(0)
+                seen.append(self.frames)
+                raise InterruptedError
+
+        with patch.object(scene_player, "Canvas", Watched), patch.object(scene_player, "QApplication", return_value=self.qt), \
+                patch.object(scene_player.signal, "signal"), patch.object(scene_player.wayland, "choose"), \
+                patch.object(sys, "argv", ["scene_player.py", str(path)]), self.assertRaises(InterruptedError):
+            scene_player.main()
+        self.assertEqual(seen, [[{"missing": True, "fade": 1}], [{"value": 5, "fade": 0.3}]])
 
     def test_failed_scene_restores_the_previous_desktop(self):
         window = self.manager()

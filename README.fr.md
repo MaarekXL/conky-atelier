@@ -2,7 +2,11 @@
 
 Des tableaux de bord animés pour votre bureau Linux : heure, météo, musique et mesures du système, en 2D ou en 3D. Choisissez un modèle ou composez le vôtre, sans programmer. [English](README.md)
 
-**[Télécharger la version 1.13.0](https://github.com/MaarekXL/conky-atelier/releases/latest)** · [Guide](docs/guide.fr.md) · [Signaler un problème](https://github.com/MaarekXL/conky-atelier/issues)
+**[Télécharger la version 1.13.1](https://github.com/MaarekXL/conky-atelier/releases/latest)** · [Guide](docs/guide.fr.md) · [Signaler un problème](https://github.com/MaarekXL/conky-atelier/issues)
+
+![Choisir un modèle, l’accorder au fond d’écran, puis changer les couleurs et la police dans le Studio](docs/images/demo-fr.webp)
+
+Filmé sans coupure sur un bureau virtuel.
 
 | ![Cerisiers](atelier/examples/gallery/fr-Cherry%20trees.jpg) | ![Anneaux](atelier/examples/gallery/fr-Rings.jpg) | ![Feu de camp](atelier/examples/gallery/fr-Campfire.jpg) |
 |:---:|:---:|:---:|
@@ -25,10 +29,10 @@ Cinnamon sous X11 est le bureau de référence. GNOME, KDE Plasma, Xfce et MATE 
 
 ### Paquet Debian
 
-Téléchargez le [paquet Debian](packages/conky-atelier_1.13.0-1_all.deb), puis exécutez cette commande depuis le dossier de téléchargement.
+Téléchargez le [paquet Debian](packages/conky-atelier_1.13.1-1_all.deb), puis exécutez cette commande depuis le dossier de téléchargement.
 
 ```sh
-sudo apt install ./conky-atelier_1.13.0-1_all.deb
+sudo apt install ./conky-atelier_1.13.1-1_all.deb
 ```
 
 ### Flatpak

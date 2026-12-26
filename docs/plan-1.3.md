@@ -118,7 +118,7 @@ Le [guide du Studio 1.2.8](studio-1.2.8.md) décrit les commandes disponibles. L
 - [x] Combiner la 3D avec du texte, une horloge, une date, une image, une icône, une jauge, une barre de progression, un graphique ou un compteur.
 - [x] Prévoir des matériaux de base — métal brossé, chrome, plastique, carbone et néon.
 - [x] Exposer les couleurs, la transparence, la réflexion, la rugosité, l’aspect métallique, l’émission lumineuse, la texture et les ombres.
-- [ ] Réserver les effets plus coûteux, notamment le verre réfractif, le cristal, l’hologramme, l’énergie et la lave, aux essais de la 1.3.2.
+- [x] Réserver les effets plus coûteux, notamment le verre réfractif, le cristal, l’hologramme, l’énergie et la lave, à une version suivante. Ajoutés dans la 1.7.0, avec leur [coût mesuré](performances-1.2.10.md#effets-3d-de-la-170).
 
 **Validation** — Créer une scène avec un modèle importé, une lumière et une valeur numérique. Annuler une modification, la rétablir, enregistrer puis vérifier le rendu après réouverture.
 
@@ -143,7 +143,7 @@ L’étape 4 du parcours, activer la scène sur le bureau sans superposition, es
 
 - [x] Ajouter lecture, pause, durée et répétition.
 - [x] Permettre de tester une animation avec une valeur simulée avant de la relier aux mesures réelles.
-- [ ] Pour la 1.3.1, prévoir les images clés, la lecture inversée, les courbes d’accélération et la synchronisation de plusieurs objets.
+- [x] Prévoir les images clés, la lecture inversée, les courbes d’accélération et la synchronisation de plusieurs objets. Ajoutées dans la 1.7.0.
 
 ### Sources de données à raccorder
 
