@@ -2,7 +2,7 @@
 
 Un dépôt Flatpak est un dossier de fichiers signés, servi par un site ordinaire. Les utilisateurs l’ajoutent une fois, puis reçoivent les nouvelles versions avec `flatpak update` ou leur logithèque. Il ne dépend pas de Flathub, qui fournit seulement l’environnement KDE.
 
-**État :** essayé en local avec une clé provisoire. Rien n’est en ligne.
+**État :** en ligne depuis le 26 décembre 2026, avec la 1.13.1. La clé de signature a pour empreinte `77E745D5DD3F080C58A10F91F4167BD9A70DA588`.
 
 Ce guide utilise un dépôt GitHub séparé, `MaarekXL/flatpak`, publié par GitHub Pages à l’adresse `https://maarekxl.github.io/flatpak`. Les fichiers binaires restent ainsi hors du dépôt d’Atelier.
 
@@ -51,7 +51,7 @@ Ce guide utilise un dépôt GitHub séparé, `MaarekXL/flatpak`, publié par Git
    ```
 
 6. Dans les réglages du dépôt sur GitHub, ouvrez **Pages**, choisissez **Deploy from a branch**, puis la branche principale et le dossier `/ (root)`.
-7. Quand la page répond, essayez la commande d’installation qu’elle affiche. Ajoutez ensuite cette commande aux README.
+7. Quand la page répond, essayez la commande d’installation qu’elle affiche.
 
 ## Versions suivantes
 
@@ -78,4 +78,6 @@ Dans un conteneur Ubuntu 24.04 avec Flatpak 1.14.6 et un serveur local :
 - fiche de la 1.13.1 lue par les logithèques ;
 - dépôt envoyé dans git, cloné, puis complété par une nouvelle version.
 
-Non essayés : GitHub Pages, une vraie logithèque et la mise à jour sur un vrai bureau.
+Depuis la vraie adresse, dans des conteneurs Ubuntu 24.04 et Linux Mint 22 : installation et démarrage de la 1.13.1. Les 618 fichiers en ligne sont identiques à ceux du dossier.
+
+Non essayés : une vraie logithèque, un vrai bureau et une mise à jour depuis la vraie adresse.

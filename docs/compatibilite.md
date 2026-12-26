@@ -72,13 +72,13 @@ Non essayés dans ces sessions : le verrouillage de GNOME et de KDE sous X11, de
 
 ## Flatpak
 
-Construit avec la 1.13.1 le 26 décembre 2026 sur Debian 13, avec Qt 6.11 et Conky 1.22.1. Il se télécharge depuis la [page de la version](https://github.com/MaarekXL/conky-atelier/releases/tag/v1.13.1). Le fichier pèse 9,7 Mo, sans l’environnement KDE partagé entre les applications, qui se télécharge depuis Flathub à la première installation. Il est prévu pour les processeurs x86_64.
+Construit avec la 1.13.1 le 26 décembre 2026 sur Debian 13, avec Qt 6.11 et Conky 1.22.1. Il s’installe depuis le [dépôt Flatpak d’Atelier](https://maarekxl.github.io/flatpak/), et se télécharge aussi depuis la [page de la version](https://github.com/MaarekXL/conky-atelier/releases/tag/v1.13.1). Le fichier pèse 9,7 Mo, sans l’environnement KDE partagé entre les applications, qui se télécharge depuis Flathub à la première installation. Il est prévu pour les processeurs x86_64.
 
 ```sh
-flatpak install --user ./conky-atelier_1.13.1_x86_64.flatpak
+flatpak install --user https://maarekxl.github.io/flatpak/conky-atelier.flatpakref
 ```
 
-La fiche de l’application et les licences des logiciels embarqués sont dans le Flatpak. Un fichier installé ainsi ne se met pas à jour tout seul : il faut installer le suivant avec la même commande. Le passage de la 1.13.0 à la 1.13.1 a gardé les thèmes et les réglages.
+La fiche de l’application et les licences des logiciels embarqués sont dans le Flatpak. Les versions suivantes arrivent avec `flatpak update`. Un Flatpak installé depuis un fichier téléchargé ne se met pas à jour tout seul. La mise en ligne est décrite dans [Dépôt Flatpak d’Atelier](depot-flatpak.md). Le passage de la 1.13.0 à la 1.13.1 a gardé les thèmes et les réglages.
 
 Cette recette n’est pas destinée à Flathub. Ses [règles](https://docs.flathub.org/docs/for-app-authors/requirements) refusent une recette écrite avec une IA et demandent de déclarer le code qui l’est.
 

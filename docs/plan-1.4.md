@@ -95,6 +95,8 @@ Chaque modèle est une scène modifiable, créée pour Atelier, avec sa miniatur
 - [x] Essayer le Flatpak sur Ubuntu 24.04 et Linux Mint 22, avec les fichiers ouverts par le portail, dans des conteneurs.
 - [x] Construire le Flatpak de la 1.13.0, puis celui de la 1.13.1, avec sa fiche et ses licences, et choisir la licence GPL-3.0-or-later.
 - [x] Proposer le Flatpak en téléchargement, à côté du paquet Debian, dans le dépôt public.
+- [x] Ouvrir un [dépôt Flatpak signé](depot-flatpak.md), pour installer Atelier en une commande et recevoir les mises à jour.
+- [ ] Confirmer une mise à jour depuis ce dépôt, à la prochaine version.
 - [ ] Déposer la demande sur Flathub, avec une recette écrite sans IA.
 - [x] Accepter les modèles de la communauté, avec contrôle du fichier et licence obligatoire.
 - [ ] Ouvrir un catalogue en ligne de ces modèles.
