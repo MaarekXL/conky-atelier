@@ -72,13 +72,13 @@ Non essayés dans ces sessions : le verrouillage de GNOME et de KDE sous X11, de
 
 ## Flatpak
 
-Construit avec la 1.13.0 le 25 décembre 2026 sur Debian 13, avec Qt 6.11 et Conky 1.22.1. Il se télécharge depuis la [page de la version](https://github.com/MaarekXL/conky-atelier/releases/tag/v1.13.0). Le fichier pèse 9,7 Mo, sans l’environnement KDE partagé entre les applications, qui se télécharge depuis Flathub à la première installation. Il est prévu pour les processeurs x86_64.
+Construit avec la 1.13.1 le 26 décembre 2026 sur Debian 13, avec Qt 6.11 et Conky 1.22.1. Il se télécharge depuis la [page de la version](https://github.com/MaarekXL/conky-atelier/releases/tag/v1.13.1). Le fichier pèse 9,7 Mo, sans l’environnement KDE partagé entre les applications, qui se télécharge depuis Flathub à la première installation. Il est prévu pour les processeurs x86_64.
 
 ```sh
-flatpak install --user ./conky-atelier_1.13.0_x86_64.flatpak
+flatpak install --user ./conky-atelier_1.13.1_x86_64.flatpak
 ```
 
-La fiche de l’application et les licences des logiciels embarqués sont dans le Flatpak. Un fichier installé ainsi ne se met pas à jour tout seul : il faut installer le suivant.
+La fiche de l’application et les licences des logiciels embarqués sont dans le Flatpak. Un fichier installé ainsi ne se met pas à jour tout seul : il faut installer le suivant avec la même commande. Le passage de la 1.13.0 à la 1.13.1 a gardé les thèmes et les réglages.
 
 Cette recette n’est pas destinée à Flathub. Ses [règles](https://docs.flathub.org/docs/for-app-authors/requirements) refusent une recette écrite avec une IA et demandent de déclarer le code qui l’est.
 
@@ -98,7 +98,7 @@ Cette recette n’est pas destinée à Flathub. Ses [règles](https://docs.flath
 - Ubuntu 24.04.5 et Linux Mint 22.3, dans des conteneurs, avec un compte ordinaire et Flatpak 1.14.6 : installation, premier thème en 1,3 seconde au plus, activation d’une scène 3D et ouverture d’un fichier `.atelier` par la commande du bureau.
 - Fichiers ouverts par le portail sur ces deux systèmes, avec la vraie boîte de dialogue GTK : import d’une archive, d’un dossier, d’un modèle `.glb`, d’un `.gltf` et d’une image, ajout à la galerie, enregistrement, export, ouverture et modification d’un projet. Cet essai a révélé que l’enregistrement et l’export échouaient. Ils passent maintenant par un fichier provisoire, car le portail refuse de créer un dossier à côté du document.
 - Entrée de démarrage écrite par le portail de Linux Mint.
-- Trente suites de tests ont tourné dans le bac à sable avec la 1.13.0, dont vingt-cinq sans échec. Dans les cinq autres, les échecs viennent :
+- Trente suites de tests ont tourné dans le bac à sable avec la 1.13.1, dont vingt-cinq sans échec. Dans les cinq autres, les échecs viennent :
   - de l’outillage absent du Flatpak : `dbus-daemon` pour `test_autostart.py`, `xprop` pour `test_performance.py` ;
   - d’un dossier de session au chemin trop long pour `test_transfer.py` ;
   - des limites ci-dessous, que les tests ne prévoient pas : fond d’écran pour `test_wallpaper.py`, programmes les plus actifs pour `test_studio_2d.py`.
